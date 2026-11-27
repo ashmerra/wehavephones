@@ -601,6 +601,9 @@ local function PositionActionTooltip(button)
     -- Only the native Inspect mode requests hotbar tooltips.
     if not actionTooltips then GameTooltip:Hide() return end
     if not ChatFrame1 then return end
+    -- The default anchor kept a Tooltip position the player moved in Edit Mode. Leave it there.
+    if GameTooltipDefaultContainer and GameTooltip:GetNumPoints() > 0
+        and select(2, GameTooltip:GetPoint(1)) == GameTooltipDefaultContainer then return end
     -- Keep the owner and spell contents while replacing WoW's corner anchor.
     GameTooltip:SetAnchorType("ANCHOR_NONE")
     GameTooltip:ClearAllPoints()
@@ -628,6 +631,20 @@ end
 
 local function PositionDefaultTooltip(tooltip)
     if not enabled or tooltip ~= GameTooltip or not ChatFrame1 then return end
+    -- A Tooltip position the player set in Edit Mode wins over the touch layout.
+    local container = GameTooltipDefaultContainer
+    local ok, default = pcall(function() return not container.IsInDefaultPosition or container:IsInDefaultPosition() end)
+    if container and ok and not default then
+        for index = 1, tooltip:GetNumPoints() do
+            local point, relativeTo, relativePoint, x, y = tooltip:GetPoint(index)
+            if relativeTo == container then
+                -- Keep only Blizzard's corner, without a point left from an earlier touch tooltip.
+                tooltip:ClearAllPoints()
+                tooltip:SetPoint(point, container, relativePoint, x, y)
+                return
+            end
+        end
+    end
     -- Blizzard's default anchor adds the Edit Mode corner without clearing the point set here
     -- for the last tooltip. Clear first, so a failure below can never leave both points and
     -- stretch the tooltip across the screen.

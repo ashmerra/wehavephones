@@ -1099,6 +1099,48 @@ do
         "a secret target position falls back to chat instead of keeping Blizzard's extra corner point")
     TargetFrame.GetLeft,TargetFrame.GetChildren=getLeft,getChildren
     GameTooltip_SetDefaultAnchor(GameTooltip)
+    -- Retail-based clients anchor the tooltip to its Edit Mode container and keep older points.
+    local container=CreateFrame("Frame","GameTooltipDefaultContainer",UIParent)
+    local moved=false
+    function container:IsInDefaultPosition() return not moved end
+    local points={}
+    local saved={GameTooltip.SetPoint,GameTooltip.ClearAllPoints,GameTooltip.GetPoint,GameTooltip.GetNumPoints}
+    function GameTooltip:SetPoint(...) points[#points+1]={...} self.point={...} end
+    function GameTooltip:ClearAllPoints() points={} self.point=nil end
+    function GameTooltip:GetPoint(index) return unpack(points[index or 1]) end
+    function GameTooltip:GetNumPoints() return #points end
+    -- Blizzard adds the container corner, then the touch hook runs.
+    local function show()
+        GameTooltip:SetPoint("TOPRIGHT",container,"TOPRIGHT",0,0)
+        GameTooltip_SetDefaultAnchor(GameTooltip)
+    end
+    GameTooltip:ClearAllPoints()
+    show()
+    assert(#points==1 and points[1][1]=="TOPLEFT" and points[1][2]==UIParent,
+        "the default Edit Mode tooltip position keeps the touch position below the target frame")
+    moved=true
+    show()
+    assert(#points==1 and points[1][1]=="TOPRIGHT" and points[1][2]==container,
+        "a tooltip moved in Edit Mode opens there, without the earlier touch point stretching it")
+    menuChord("SHIFT-F8")
+    show()
+    ActionButton1:SetTooltip()
+    for _,point in ipairs(points) do
+        assert(point[2]~=ChatFrame1,"Inspect hotbar tooltips also open at the Edit Mode position")
+    end
+    assert(points[1][2]==container,"Inspect hotbar tooltips keep the Edit Mode corner")
+    GameTooltip:ClearAllPoints()
+    moved=false
+    ActionButton1:SetTooltip()
+    assert(#points==1 and points[1][2]==ChatFrame1,"without an Edit Mode position, Inspect tooltips cover chat")
+    moved=true
+    menuChord("SHIFT-F9")
+    moved=false
+    show()
+    assert(#points==1 and points[1][2]==UIParent,"resetting the Edit Mode tooltip brings back the touch position")
+    GameTooltip.SetPoint,GameTooltip.ClearAllPoints,GameTooltip.GetPoint,GameTooltip.GetNumPoints=unpack(saved)
+    _G.GameTooltipDefaultContainer=nil
+    GameTooltip_SetDefaultAnchor(GameTooltip)
 end
 assert(objects.WeHavePhonesTouchPointerRest.visible and objects.WeHavePhonesTouchPointerRest.mouse
     and objects.WeHavePhonesTouchPointerRest.point[1]=="TOPLEFT","a blank frame catches the pointer after camera drags")
