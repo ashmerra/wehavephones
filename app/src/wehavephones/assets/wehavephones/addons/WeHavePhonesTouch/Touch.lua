@@ -617,23 +617,27 @@ local function BelowTarget()
     local top = unitBottom
     if TargetFrame:IsShown() and TargetFrame.GetChildren then
         for _, child in ipairs({TargetFrame:GetChildren()}) do
-            if child:IsShown() and child:GetBottom() then top = math.max(top, height-child:GetBottom()*Relative(child)) end
+            -- Restricted auras can make a child's position secret in combat. Skip that child.
+            pcall(function()
+                if child:IsShown() and child:GetBottom() then top = math.max(top, height-child:GetBottom()*Relative(child)) end
+            end)
         end
     end
     return TargetFrame:GetLeft()*Relative(TargetFrame), top+4
 end
 
 local function PositionDefaultTooltip(tooltip)
-    if not enabled or tooltip ~= GameTooltip then return end
-    local left, top = BelowTarget()
-    if left then
+    if not enabled or tooltip ~= GameTooltip or not ChatFrame1 then return end
+    -- Blizzard's default anchor adds the Edit Mode corner without clearing the point set here
+    -- for the last tooltip. Clear first, so a failure below can never leave both points and
+    -- stretch the tooltip across the screen.
+    tooltip:SetAnchorType("ANCHOR_NONE")
+    tooltip:ClearAllPoints()
+    local ok, left, top = pcall(BelowTarget)
+    if ok and left then
         local relative = tooltip:GetEffectiveScale()/UIParent:GetEffectiveScale()
-        tooltip:SetAnchorType("ANCHOR_NONE")
-        tooltip:ClearAllPoints()
         tooltip:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left/relative, -top/relative)
-    elseif ChatFrame1 then
-        tooltip:SetAnchorType("ANCHOR_NONE")
-        tooltip:ClearAllPoints()
+    else
         tooltip:SetPoint("BOTTOMLEFT", ChatFrame1, "BOTTOMLEFT", 0, 0)
     end
 end

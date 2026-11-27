@@ -1083,6 +1083,22 @@ do
     assert(GameTooltip.anchor=="ANCHOR_NONE" and GameTooltip.point[1]=="TOPLEFT" and GameTooltip.point[2]==UIParent
         and math.abs(tooltipLeft-targetLeft)<.01 and tooltipTop<=targetBottom,
         "default world and experience tooltips open below the target frame, clear of the right side")
+    -- Restricted auras can make positions secret in combat. Reading one errors in addon code.
+    local secret=CreateFrame("Frame",nil,TargetFrame)
+    secret:Show()
+    secret.GetBottom=function() error("attempt to perform arithmetic on a secret value") end
+    local getChildren=TargetFrame.GetChildren
+    TargetFrame.GetChildren=function() return secret end
+    GameTooltip_SetDefaultAnchor(GameTooltip)
+    assert(GameTooltip.point[1]=="TOPLEFT" and GameTooltip.point[2]==UIParent,
+        "a target child with a secret position keeps the tooltip below the target frame")
+    local getLeft=TargetFrame.GetLeft
+    TargetFrame.GetLeft=function() error("attempt to perform arithmetic on a secret value") end
+    GameTooltip_SetDefaultAnchor(GameTooltip)
+    assert(GameTooltip.point[2]==ChatFrame1 and GameTooltip.point[1]=="BOTTOMLEFT",
+        "a secret target position falls back to chat instead of keeping Blizzard's extra corner point")
+    TargetFrame.GetLeft,TargetFrame.GetChildren=getLeft,getChildren
+    GameTooltip_SetDefaultAnchor(GameTooltip)
 end
 assert(objects.WeHavePhonesTouchPointerRest.visible and objects.WeHavePhonesTouchPointerRest.mouse
     and objects.WeHavePhonesTouchPointerRest.point[1]=="TOPLEFT","a blank frame catches the pointer after camera drags")
