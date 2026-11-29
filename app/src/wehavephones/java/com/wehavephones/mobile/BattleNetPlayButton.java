@@ -31,7 +31,22 @@ public final class BattleNetPlayButton {
     /** Play fill at or below this fraction of the gear fill is the disabled style. */
     static final double DISABLED_RATIO = 0.72;
 
+    /**
+     * At or above this brightness the license dropdown's chevron has painted.
+     * Battle.net paints its Play panel in stages: the accent fill comes first,
+     * over a grey skeleton where the dropdowns will be, and the dropdowns about
+     * two seconds later. A click in that gap opens no menu. Measured on the
+     * S23 on 2026-11-28 (screenshots): skeleton 43, half painted 57. The
+     * painted chevron probe read 93 in the X buffer.
+     */
+    static final int MIN_CHEVRON = 80;
+
     private BattleNetPlayButton() {}
+
+    /** True when the dropdown's chevron ({@code 0xRRGGBB}, -1 unreadable) has painted. */
+    public static boolean chevronPainted(int chevron) {
+        return chevron >= 0 && brightness(chevron) >= MIN_CHEVRON;
+    }
 
     /**
      * @param playFill average fill colour of the Play button ({@code 0xRRGGBB}, -1 unreadable)

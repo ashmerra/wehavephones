@@ -145,6 +145,10 @@ public final class LaunchSelfTest {
                 BattleNetPlayButton.classify(-1, enabled));
         check("unreadable gear is unknown", BattleNetPlayButton.State.UNKNOWN,
                 BattleNetPlayButton.classify(enabled, -1));
+        check("skeleton dropdown is not painted", false, BattleNetPlayButton.chevronPainted(0x2B2422));
+        check("half-painted dropdown is not painted", false, BattleNetPlayButton.chevronPainted(0x393230));
+        check("painted dropdown chevron", true, BattleNetPlayButton.chevronPainted(0x5D5857));
+        check("unreadable chevron is not painted", false, BattleNetPlayButton.chevronPainted(-1));
         check("blank page is unknown", BattleNetPlayButton.State.UNKNOWN,
                 BattleNetPlayButton.classify(0x000000, 0x000000));
         check("dark page background is unknown", BattleNetPlayButton.State.UNKNOWN,

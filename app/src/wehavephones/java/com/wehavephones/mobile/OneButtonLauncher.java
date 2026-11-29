@@ -73,9 +73,13 @@ public final class OneButtonLauncher {
      */
     private static final int PLAY_FILL_OFFSET = -95;
     private static final int GEAR_FILL_OFFSET = 140;
+    /** The license dropdown's chevron, right of the Play click point (above the gear). */
+    private static final int CHEVRON_OFFSET = 140;
     private static final int PROBE_RADIUS = 2;
     /** How long the license menu may take to open (Battle.net may paint at 2-3 FPS). */
     private static final long ACCOUNT_OPEN_WAIT_MS = 8000L;
+    /** How long Battle.net may take to log the license a row click selected. */
+    private static final long ACCOUNT_SELECTED_WAIT_MS = 3000L;
     /** Readings this far left and right of the row's centre, inside the menu (about 230 wide). */
     private static final int ROW_PROBE_SPREAD = 70;
 
@@ -651,9 +655,9 @@ public final class OneButtonLauncher {
      * selected. Battle.net keeps its choice to itself, so this goes through
      * its Play panel: a click on the license dropdown above Play opens its
      * menu upward, and a click on the chosen row (rows are sorted by name)
-     * selects it. Battle.net logs its selection when it starts
-     * but not a change in the dropdown, so the switch is checked when the game
-     * starts instead ({@link #checkLaunchedAccount}). With no choice saved (or
+     * selects it. Battle.net logs the new selection when the row takes, and
+     * the license it starts is checked again when the game starts
+     * ({@link #checkLaunchedAccount}). With no choice saved (or
      * one Battle.net does not list) Battle.net's own selection stays.
      */
     private enum AccountStep {
@@ -707,10 +711,34 @@ public final class OneButtonLauncher {
         int dropdownY = playY - plan.accountFromPlay;
         int rowY = dropdownY - plan.accountLastRowAbove
                 - (rows - 1 - snapshot.accounts.indexOf(wanted)) * plan.accountRowHeight;
-        // The page keeps loading for a moment after Play paints.
-        sleep(2000);
-        if (!running) return AccountStep.STOP;
+        // Play's fill paints before the dropdowns, which start as a grey
+        // skeleton. A click on the skeleton opens nothing, and the page
+        // painting under the row spot then passes for an open menu.
+        long paintedBy = SystemClock.elapsedRealtime() + ACCOUNT_OPEN_WAIT_MS;
+        int chevron;
+        while (!BattleNetPlayButton.chevronPainted(chevron = SessionInput.averagePixel(xServer, playX + CHEVRON_OFFSET, dropdownY, PROBE_RADIUS))) {
+            if (!running) return AccountStep.STOP;
+            if (SystemClock.elapsedRealtime() > paintedBy) {
+                event("Battle.net's license dropdown has not painted (chevron " + BattleNetPlayButton.hex(chevron) + "); "
+                        + wanted.name + " not selected yet");
+                return AccountStep.RETRY;
+            }
+            sleep(500);
+        }
+        event("license dropdown painted (chevron " + BattleNetPlayButton.hex(chevron) + ")");
+        // Click only once the row spot holds still, so a change after the click is the menu.
         int[] before = rowPixels(xServer, playX, rowY);
+        for (int still = 0; still < 2; ) {
+            sleep(700);
+            if (!running) return AccountStep.STOP;
+            int[] now = rowPixels(xServer, playX, rowY);
+            still = java.util.Arrays.equals(before, now) ? still + 1 : 0;
+            before = now;
+            if (SystemClock.elapsedRealtime() > paintedBy) {
+                event("Battle.net's Play panel is still painting; " + wanted.name + " not selected yet");
+                return AccountStep.RETRY;
+            }
+        }
         SessionInput.click(xServer, playX, dropdownY);
         event("clicked the license dropdown at X " + playX + "," + dropdownY + " to select " + wanted.name
                 + " (Battle.net " + (current != null ? current.name : "unknown")
@@ -734,9 +762,33 @@ public final class OneButtonLauncher {
         }
         if (!running) return AccountStep.STOP;
         sleep(500);
+        int selectionsBefore = log.accountSelections(product.uid);
         SessionInput.click(xServer, playX, rowY);
         event("clicked license row " + wanted.name + " at X " + playX + "," + rowY + " (row pixels "
                 + describe(before) + " -> " + describe(after) + ")");
+        // Battle.net logs the new selection when the row takes. A menu that
+        // did not really open leaves its selection as it was.
+        long selectedBy = SystemClock.elapsedRealtime() + ACCOUNT_SELECTED_WAIT_MS;
+        while (running && log.accountSelections(product.uid) == selectionsBefore
+                && SystemClock.elapsedRealtime() < selectedBy) {
+            sleep(250);
+            log = pollLog(logsDir);
+        }
+        if (!running) return AccountStep.STOP;
+        BattleNetGameAccounts.Account selected = log.accountSelections(product.uid) > selectionsBefore
+                ? log.accountSelection(product.uid) : null;
+        if (selected == null) {
+            event("Battle.net logged no new license selection; checking the license it launches instead");
+        }
+        else if (!wanted.equals(selected)) {
+            event("Battle.net selected " + selected.name + " instead of " + wanted.name + "; trying again");
+            SessionInput.key(xServer, XKeycode.KEY_ESC);
+            accountMenuMisses++;
+            return AccountStep.RETRY;
+        }
+        else {
+            event("Battle.net selected license " + selected.name);
+        }
         accountSwitchedIn = tail.file;
         sleep(1500);
         return running ? AccountStep.DONE : AccountStep.STOP;
