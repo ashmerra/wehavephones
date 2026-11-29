@@ -103,6 +103,12 @@ public final class OneButtonLauncher {
     private final JSONArray attemptsJson = new JSONArray();
     private final long startedAt = SystemClock.elapsedRealtime();
     private long gameSeenAt;
+    /** When the running Battle.net was started (the launch start when it was already open). */
+    private long bnetStartedAt = startedAt;
+    /** When the running Battle.net passed the ready gate, or 0 before that. */
+    private long readyAt;
+    /** The running Battle.net's Play button has painted (enabled or greyed out). */
+    private boolean playPainted;
     /**
      * Stop the ladder instead of retrying: Battle.net's Play button reads as
      * greyed out, or the WoW license chosen on Play could not be selected.
@@ -284,6 +290,7 @@ public final class OneButtonLauncher {
                 fail(appContext.getString(R.string.wehavephones_stage_launch_failed));
                 return;
             }
+            bnetStartedAt = SystemClock.elapsedRealtime();
             event("Battle.net started inside the live session");
         }
 
@@ -312,7 +319,7 @@ public final class OneButtonLauncher {
                     sleep(plan.playSettleMs);
                 }
             }
-            if (runLadder(ladder, tried) || !running) return;
+            if (runLadder(ladder, tried, start < plan.launcherRestarts) || !running) return;
             if (start >= plan.launcherRestarts || ladder.isEmpty() || ladder.get(0).path != WeHavePhonesLaunchPlan.Path.PLAY) break;
             // Battle.net sometimes hangs before its page renders (spinner, log silent).
             event("Battle.net did not start the game; restarting it (" + (start + 1) + "/" + plan.launcherRestarts + ")");
@@ -323,6 +330,9 @@ public final class OneButtonLauncher {
             logsNewerThan = newestLogName(logsDir);
             tail = null;
             bnetStartedHere = true;
+            readyAt = 0;
+            playPainted = false;
+            bnetStartedAt = SystemClock.elapsedRealtime();
             if (!execInSession(liveWinHandler(), WeHavePhonesLaunchPlan.START_BAT_GUEST)) break;
         }
         bringSessionToFront();
@@ -333,8 +343,12 @@ public final class OneButtonLauncher {
         fail(appContext.getString(R.string.wehavephones_launch_failed, String.join(", ", tried)));
     }
 
-    /** Runs the attempts; true once the game started (or the run ended another way). */
-    private boolean runLadder(ArrayList<WeHavePhonesLaunchPlan.Attempt> ladder, Set<String> tried) {
+    /**
+     * Runs the attempts; true once the game started (or the run ended another
+     * way). False when they failed, or early when Battle.net's page never
+     * painted and a restart is left ({@code restartLeft}).
+     */
+    private boolean runLadder(ArrayList<WeHavePhonesLaunchPlan.Attempt> ladder, Set<String> tried, boolean restartLeft) {
         for (WeHavePhonesLaunchPlan.Attempt attempt : ladder) {
             if (!running) return true;
             tried.add(attempt.describe());
@@ -351,6 +365,7 @@ public final class OneButtonLauncher {
             }
             event("attempt " + attempt.describe() + (sent ? " did not start the game" : " could not be sent"));
             if (launchStopped) return true;
+            if (attempt.path == WeHavePhonesLaunchPlan.Path.PLAY && unpaintedTooLong(restartLeft)) return false;
         }
         return false;
     }
@@ -424,6 +439,7 @@ public final class OneButtonLauncher {
                         stage(Stage.CHECKING_UPDATES, appContext.getString(R.string.wehavephones_launch_checking));
                     }
                     else if (now - readySince >= plan.timeouts.settleSeconds * 1000L) {
+                        readyAt = now;
                         put("readyAfterMs", now - startedAt);
                         put("updateGate", "UpToDate and Agent update_complete");
                         event("ready: " + product.uid + " UpToDate playable=1 (log " + tail.file.getName() + ")");
@@ -593,26 +609,9 @@ public final class OneButtonLauncher {
         }
         sleep(500);
         final XServer xServer = session.getXServer();
-        final WinHandler winHandler = session.getWinHandler();
         final int[] target = new int[2];
-        final String[] found = {null};
-        SessionInput.runOnMainAndWait(() -> {
-            try (XLock lock = xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.INPUT_DEVICE)) {
-                Window main = null;
-                ArrayList<Window> mapped = new ArrayList<>();
-                SessionInput.collectMapped(xServer.windowManager.rootWindow, mapped, 0, 3);
-                for (Window window : mapped) {
-                    if (!window.getClassName().toLowerCase(Locale.ROOT).contains("battle.net")) continue;
-                    if (main == null || window.getWidth() * window.getHeight() > main.getWidth() * main.getHeight()) main = window;
-                }
-                if (main == null) return;
-                target[0] = main.getRootX() + plan.playFromLeft;
-                target[1] = main.getRootY() + main.getHeight() - plan.playFromBottom;
-                if (winHandler != null) SessionInput.focus(xServer, winHandler, main);
-                found[0] = main.getWidth() + "x" + main.getHeight() + " at " + main.getRootX() + "," + main.getRootY();
-            }
-        });
-        if (found[0] == null) {
+        String found = locatePlay(xServer, session.getWinHandler(), target);
+        if (found == null) {
             event("no Battle.net window among the mapped X windows; " + label + " not clicked");
             return false;
         }
@@ -646,7 +645,7 @@ public final class OneButtonLauncher {
         }
         if (!running) return false;
         SessionInput.click(xServer, target[0], target[1]);
-        event("clicked " + label + " at X " + target[0] + "," + target[1] + " (Battle.net window " + found[0] + ")");
+        event("clicked " + label + " at X " + target[0] + "," + target[1] + " (Battle.net window " + found + ")");
         return true;
     }
 
@@ -879,10 +878,58 @@ public final class OneButtonLauncher {
         return true;
     }
 
+    /**
+     * Finds Battle.net's main window and stores its Play click point in
+     * {@code target}; focuses the window when {@code focusWith} is set.
+     * Returns the window's size and position, or null without one.
+     */
+    private String locatePlay(XServer xServer, WinHandler focusWith, int[] target) {
+        final String[] found = {null};
+        SessionInput.runOnMainAndWait(() -> {
+            try (XLock lock = xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.INPUT_DEVICE)) {
+                Window main = null;
+                ArrayList<Window> mapped = new ArrayList<>();
+                SessionInput.collectMapped(xServer.windowManager.rootWindow, mapped, 0, 3);
+                for (Window window : mapped) {
+                    if (!window.getClassName().toLowerCase(Locale.ROOT).contains("battle.net")) continue;
+                    if (main == null || window.getWidth() * window.getHeight() > main.getWidth() * main.getHeight()) main = window;
+                }
+                if (main == null) return;
+                target[0] = main.getRootX() + plan.playFromLeft;
+                target[1] = main.getRootY() + main.getHeight() - plan.playFromBottom;
+                if (focusWith != null) SessionInput.focus(xServer, focusWith, main);
+                found[0] = main.getWidth() + "x" + main.getHeight() + " at " + main.getRootX() + "," + main.getRootY();
+            }
+        });
+        return found[0];
+    }
+
+    /**
+     * Restarts a Battle.net whose page never painted well before the click
+     * ladder ends ({@link WeHavePhonesLaunchPlan#restartUnpainted}). Reads the
+     * button once more first, since the last read was a click ago.
+     */
+    private boolean unpaintedTooLong(boolean restartLeft) {
+        if (readyAt <= 0) return false;
+        long now = SystemClock.elapsedRealtime();
+        if (!plan.restartUnpainted(now - readyAt, readyAt - bnetStartedAt, playPainted, restartLeft)) return false;
+        XServerDisplayActivity session = liveSession();
+        if (session != null && session.getXServer() != null) {
+            int[] target = new int[2];
+            if (locatePlay(session.getXServer(), null, target) != null) readPlayButton(session.getXServer(), target[0], target[1]);
+        }
+        if (playPainted) return false;
+        event("Play has not painted " + (now - readyAt) / 1000 + " s after the ready gate (Battle.net took "
+                + (readyAt - bnetStartedAt) / 1000 + " s to get ready)");
+        put("unpaintedRestarts", record.optInt("unpaintedRestarts") + 1);
+        return true;
+    }
+
     private BattleNetPlayButton.State readPlayButton(XServer xServer, int playX, int playY) {
         int playFill = SessionInput.averagePixel(xServer, playX + PLAY_FILL_OFFSET, playY, PROBE_RADIUS);
         int gearFill = SessionInput.averagePixel(xServer, playX + GEAR_FILL_OFFSET, playY, PROBE_RADIUS);
         BattleNetPlayButton.State state = BattleNetPlayButton.classify(playFill, gearFill);
+        if (state != BattleNetPlayButton.State.UNKNOWN) playPainted = true;
         put("playFill", BattleNetPlayButton.hex(playFill));
         put("gearFill", BattleNetPlayButton.hex(gearFill));
         put("playButton", state.name().toLowerCase(Locale.ROOT));

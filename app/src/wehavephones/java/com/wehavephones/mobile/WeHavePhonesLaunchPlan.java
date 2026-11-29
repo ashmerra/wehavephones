@@ -211,6 +211,13 @@ public final class WeHavePhonesLaunchPlan {
      * sometimes hangs before its page renders (spinner, log silent).
      */
     public int launcherRestarts = 2;
+    /**
+     * Least wait, in seconds after the ready gate, before a Battle.net whose
+     * Play button never painted is restarted. 0 keeps the full click ladder.
+     * It is checked after each click's wait, so on the S23 the restart comes
+     * with the click about 35 s after the gate. See {@link #restartUnpainted}.
+     */
+    public int unpaintedRestartSeconds = 30;
     /** Wait after an in-session {@code --game=<uid>} before clicking, for the page to show. */
     public int playSettleMs = 4000;
     /**
@@ -279,6 +286,7 @@ public final class WeHavePhonesLaunchPlan {
             playAttempts = Math.max(1, play.optInt("attempts", playAttempts));
             playWaitSeconds = Math.max(1, play.optInt("waitSeconds", playWaitSeconds));
             launcherRestarts = Math.max(0, play.optInt("restarts", launcherRestarts));
+            unpaintedRestartSeconds = Math.max(0, play.optInt("unpaintedRestartSeconds", unpaintedRestartSeconds));
             playSettleMs = play.optInt("settleMs", playSettleMs);
         }
         JSONObject updateRetry = root.optJSONObject("updateRetry");
@@ -331,6 +339,21 @@ public final class WeHavePhonesLaunchPlan {
         String trimmed = dir.replaceAll("^_+|_+$", "").toLowerCase(Locale.ROOT);
         if (trimmed.isEmpty() || trimmed.equals("retail")) return "wow";
         return "wow_" + trimmed;
+    }
+
+    /**
+     * True when Battle.net should be restarted before the click ladder ends.
+     * It sometimes hangs before its page renders and never recovers: on the
+     * S23 none of 21 hangs painted Play within 70 s, while every good start
+     * painted within 25 s of the ready gate, at most 0.84 of the time it took
+     * to get ready. So a page still unpainted after as long again as Battle.net
+     * took to get ready, and at least {@link #unpaintedRestartSeconds}, is
+     * hung. Slower phones wait longer, never past the full ladder. The last
+     * allowed start keeps the full ladder.
+     */
+    public boolean restartUnpainted(long sinceReadyMs, long readyTookMs, boolean painted, boolean restartLeft) {
+        if (painted || !restartLeft || unpaintedRestartSeconds <= 0 || sinceReadyMs < 0) return false;
+        return sinceReadyMs >= Math.max(unpaintedRestartSeconds * 1000L, readyTookMs);
     }
 
     /**

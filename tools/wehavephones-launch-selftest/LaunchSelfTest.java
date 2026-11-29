@@ -81,6 +81,13 @@ public final class LaunchSelfTest {
         check("play attempts", 6, plan.playAttempts);
         check("launcher restarts", 2, plan.launcherRestarts);
         check("play wait", 10, plan.playWaitSeconds);
+        check("unpainted restart floor", 30, plan.unpaintedRestartSeconds);
+        check("unpainted page waits for the floor", false, plan.restartUnpainted(29_000, 20_000, false, true));
+        check("unpainted page past the floor restarts", true, plan.restartUnpainted(35_000, 30_000, false, true));
+        check("slow Battle.net waits as long as it took to get ready", false, plan.restartUnpainted(46_000, 60_000, false, true));
+        check("slow Battle.net restarts after that", true, plan.restartUnpainted(60_000, 60_000, false, true));
+        check("painted page is never restarted", false, plan.restartUnpainted(120_000, 30_000, true, true));
+        check("last Battle.net start keeps every click", false, plan.restartUnpainted(120_000, 30_000, false, false));
         check("case-insensitive dir", "wow", plan.resolve("_RETAIL_").uid);
         check("null dir defaults to retail", "wow", plan.resolve(null).uid);
 
@@ -105,6 +112,8 @@ public final class LaunchSelfTest {
         check("override play button", 200, moved.playFromLeft);
         check("override keeps the other play offset", 108, moved.playFromBottom);
         check("at least one play attempt", 1, moved.playAttempts);
+        WeHavePhonesLaunchPlan full = WeHavePhonesLaunchPlan.parse(products, "{\"playButton\":{\"unpaintedRestartSeconds\":0}}");
+        check("override 0 keeps the full click ladder", false, full.restartUnpainted(120_000, 30_000, false, true));
     }
 
     private static void ladderOrdering(String products) throws Exception {

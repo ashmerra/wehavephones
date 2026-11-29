@@ -553,11 +553,16 @@ saved or entered password into it. That path is gone.)
      and restarting Battle.net for nothing: this is the state of a
      pre-installed pre-release such as the Forever Stress Test, where
      Battle.net itself shows *This game cannot be played yet* (S23,
-     2026-10-17). About one start in four Battle.net
-     hangs before its page renders (spinner under 1 FPS, its log silent), so
-     after six clicks it is closed and started again in the same session, up
-     to twice (`playButton.restarts`). It signs in again from its own saved
-     login. Only a game Battle.net launched this way gets Battle.net's
+     2026-10-17). Battle.net sometimes hangs before its page renders (spinner
+     under 1 FPS, its log silent), about one start in eight on the S23 in
+     November 2026, and such a page never paints. When Play has not painted
+     `playButton.unpaintedRestartSeconds` (30) after the ready gate, or as long
+     after it as Battle.net took to get ready if that is longer, Battle.net is
+     closed and started again in the same session, up to twice
+     (`playButton.restarts`). The check follows each click, so on the S23 the
+     restart comes about 35 s after the gate instead of after six clicks. The
+     last start keeps all six clicks. Battle.net signs in again from its own
+     saved login. Only a game Battle.net launched this way gets Battle.net's
      sign-in: on Battle.net 2.53 `--exec="launch <code>"` and `--game=<uid>`
      only select the game, `--launch` is an Xbox launch (Battle.net waits for
      an external sign-in token and starts minimized), and a directly started
