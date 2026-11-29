@@ -10,7 +10,7 @@ These are shipped in `app/src/main/assets/fexcore/fexcore-<version>.tzst` and ex
 
 This is **not** a traditional Linux FEX build (no `FEXInterpreter`/`FEXBash`). We build the Windows DLLs.
 
-## One-Command Build (Docker, linux/arm64)
+## One-Command Build (Docker)
 
 The FEX tree already includes a reference toolchain + config in:
 
@@ -32,7 +32,9 @@ Outputs:
 
 Notes:
 
-- Toolchain is downloaded and cached under `out/_cache/`.
+- Toolchain is downloaded and cached under `out/_cache/`. Its llvm-mingw build
+  follows the machine's architecture (`uname -m`, aarch64 or x86_64). Override it
+  with `--toolchain-arch`.
 - Docker base image defaults to `ubuntu:latest` (override with `--docker-image`).
   This matters because the llvm-mingw toolchain is built on Ubuntu 22.04 and requires a newer glibc than 20.04.
 

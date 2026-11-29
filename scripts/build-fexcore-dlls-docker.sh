@@ -16,6 +16,10 @@ set -euo pipefail
 # Usage:
 #   scripts/build-fexcore-dlls-docker.sh
 #   scripts/build-fexcore-dlls-docker.sh --fexcore-version 2508 --update-assets
+#   scripts/build-fexcore-dlls-docker.sh --toolchain-arch x86_64
+#
+# The llvm-mingw toolchain must match the Docker host's architecture. It
+# defaults to this machine's (uname -m: aarch64 or x86_64).
 #
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,6 +28,7 @@ cd "${ROOT_DIR}"
 FEXCORE_VERSION="2508"
 UPDATE_ASSETS="0"
 DOCKER_IMAGE="winlator-fexbuilder:22.04"
+TOOLCHAIN_ARCH="$(uname -m)"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -37,6 +42,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --docker-image)
       DOCKER_IMAGE="${2:?missing value for --docker-image}"
+      shift 2
+      ;;
+    --toolchain-arch)
+      TOOLCHAIN_ARCH="${2:?missing value for --toolchain-arch}"
       shift 2
       ;;
     -h|--help)
@@ -66,7 +75,15 @@ mkdir -p "${OUT_DIR}" "${CACHE_DIR}"
 
 # Keep the toolchain in sync with FEX's own WineOnArm nix shell.
 TOOLCHAIN_TAG="20250920"
-TOOLCHAIN_TAR="llvm-mingw-${TOOLCHAIN_TAG}-ucrt-ubuntu-22.04-aarch64.tar.xz"
+case "${TOOLCHAIN_ARCH}" in
+  aarch64|arm64) TOOLCHAIN_ARCH="aarch64" ;;
+  x86_64|amd64) TOOLCHAIN_ARCH="x86_64" ;;
+  *)
+    echo "Unsupported toolchain arch: ${TOOLCHAIN_ARCH} (use aarch64 or x86_64)" >&2
+    exit 2
+    ;;
+esac
+TOOLCHAIN_TAR="llvm-mingw-${TOOLCHAIN_TAG}-ucrt-ubuntu-22.04-${TOOLCHAIN_ARCH}.tar.xz"
 TOOLCHAIN_URL="https://github.com/bylaws/llvm-mingw/releases/download/${TOOLCHAIN_TAG}/${TOOLCHAIN_TAR}"
 
 cat <<EOF
