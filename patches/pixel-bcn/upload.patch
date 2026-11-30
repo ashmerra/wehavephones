@@ -1,0 +1,95 @@
+diff --git a/src/dxvk/dxvk_context.cpp b/src/dxvk/dxvk_context.cpp
+index dcaa7cb..77014e7 100644
+--- a/src/dxvk/dxvk_context.cpp
++++ b/src/dxvk/dxvk_context.cpp
+@@ -4,8 +4,15 @@
+ 
+ #include "dxvk_device.h"
+ #include "dxvk_context.h"
++#include "pixel_bcn.h"
++#include "../util/util_env.h"
+ 
+ namespace dxvk {
++
++  static bool pixelBcn(VkFormat format) {
++    static const bool enabled = env::getEnvVar("WHP_DXVK_CPU_BCN") == "1";
++    return enabled && pixel_bcn::texelSize(format);
++  }
+   
+   DxvkContext::DxvkContext(const Rc<DxvkDevice>& device, DxvkContextType type)
+   : m_device      (device),
+@@ -495,6 +502,18 @@ namespace dxvk {
+ 
+     auto srcSlice = srcBuffer->getSliceHandle(srcOffset, 0);
+ 
++    if (pixelBcn(dstImage->info().format)) {
++      // The normal D3D11 upload buffer is persistently mapped and coherent.
++      // Do not read it on the CPU while a prior GPU write is pending.
++      if (!(srcBuffer->memFlags() & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) || !srcBuffer->mapPtr(0))
++        throw DxvkError("Pixel BC texture upload requires a host-coherent source");
++      if (srcBuffer->isInUse(DxvkAccess::Write)) {
++        flushCommandList(nullptr);
++        m_device->waitForResource(srcBuffer, DxvkAccess::Write);
++      }
++      srcSlice.length = srcBuffer->info().size - srcOffset;
++    }
++
+     // We may copy to only one aspect at a time, but pipeline
+     // barriers need to have all available aspect bits set
+     auto dstFormatInfo = dstImage->formatInfo();
+@@ -666,6 +685,11 @@ namespace dxvk {
+ 
+     auto dstSlice = dstBuffer->getSliceHandle(dstOffset, 0);
+ 
++    // The Pixel wrapper exposes compressed images with uncompressed storage.
++    // A raw image-to-buffer read would exceed a BC-sized destination.
++    if (pixelBcn(srcImage->info().format))
++      throw DxvkError("Pixel BC texture readback requires the original compressed blocks");
++
+     // We may copy to only one aspect of a depth-stencil image,
+     // but pipeline barriers need to have all aspect bits set
+     auto srcFormatInfo = srcImage->formatInfo();
+@@ -1466,7 +1490,12 @@ namespace dxvk {
+ 
+       auto formatInfo = image->formatInfo();
+ 
+-      if (formatInfo->flags.any(DxvkFormatFlag::BlockCompressed, DxvkFormatFlag::MultiPlane)) {
++      if (pixelBcn(image->info().format)) {
++        VkClearColorValue clear = {};
++        if (image->info().format <= VK_FORMAT_BC1_RGBA_SRGB_BLOCK)
++          clear.float32[3] = 1.0f;
++        m_cmd->cmdClearColorImage(image->handle(), clearLayout, &clear, 1, &subresources);
++      } else if (formatInfo->flags.any(DxvkFormatFlag::BlockCompressed, DxvkFormatFlag::MultiPlane)) {
+         for (auto aspects = formatInfo->aspectMask; aspects; ) {
+           auto aspect = vk::getNextAspect(aspects);
+           auto extent = image->mipLevelExtent(subresources.baseMipLevel);
+@@ -3175,6 +3204,29 @@ namespace dxvk {
+           copyInfo.regionCount = 1;
+           copyInfo.pRegions = &copyRegion;
+ 
++          if (pixelBcn(image->info().format)) {
++            const auto format = image->info().format;
++            const auto slices = VkDeviceSize(layers) * copyRegion.imageExtent.depth;
++            const auto relativeOffset = aspectOffset - bufferSlice.offset;
++            const auto sourceBytes = (slices - 1) * slicePitch + (blockCount.height - 1) * rowPitch
++              + VkDeviceSize(blockCount.width) * elementSize;
++            if (!bufferSlice.mapPtr || relativeOffset > bufferSlice.length || sourceBytes > bufferSlice.length - relativeOffset)
++              throw DxvkError("Pixel BC texture upload outside its source slice");
++
++            const auto& extent = copyRegion.imageExtent;
++            const auto bytes = VkDeviceSize(extent.width) * extent.height * slices * pixel_bcn::texelSize(format);
++            auto decoded = m_staging.alloc(CACHE_LINE_SIZE, bytes);
++            auto target = decoded.getSliceHandle();
++            pixel_bcn::decode(format, static_cast<const uint8_t*>(bufferSlice.mapPtr) + relativeOffset,
++              rowPitch, slicePitch, static_cast<uint8_t*>(target.mapPtr), extent.width, extent.height, slices);
++            static std::once_flag firstUpload;
++            std::call_once(firstUpload, [] { Logger::info("Pixel: uploaded CPU-decoded BC texture"); });
++            copyInfo.srcBuffer = target.handle;
++            copyRegion.bufferOffset = target.offset;
++            copyRegion.bufferRowLength = 0;
++            copyRegion.bufferImageHeight = 0;
++            m_cmd->trackResource<DxvkAccess::Read>(decoded.buffer());
++          }
+           m_cmd->cmdCopyBufferToImage(cmd, &copyInfo);
+         } else {
+           VkCopyImageToBufferInfo2 copyInfo = { VK_STRUCTURE_TYPE_COPY_IMAGE_TO_BUFFER_INFO_2 };

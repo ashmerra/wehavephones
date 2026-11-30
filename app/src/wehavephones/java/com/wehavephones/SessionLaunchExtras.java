@@ -11,6 +11,7 @@ import com.wehavephones.mobile.InputBridgeCompanion;
 import com.wehavephones.mobile.LaunchOverlayController;
 import com.wehavephones.mobile.WeHavePhonesConfig;
 import com.wehavephones.mobile.WeHavePhonesLaunchPlan;
+import com.wehavephones.mobile.WeHavePhonesShortcuts;
 import com.wehavephones.mobile.devices.DeviceProfileSelector;
 import com.wehavephones.core.GraphicsPlan;
 import com.wehavephones.core.FileUtils;
@@ -33,6 +34,14 @@ public final class SessionLaunchExtras {
     private static final String ASSET = "wehavephones/wcrun.exe";
 
     private SessionLaunchExtras() {}
+
+    public static boolean useBattleNetSoftwareDisplay(String shortcutPath) {
+        String target = shortcutPath.replace('/', '\\');
+        return WeHavePhonesShortcuts.SETUP_TARGET.equalsIgnoreCase(target)
+                || WeHavePhonesShortcuts.BN_TARGET.equalsIgnoreCase(target)
+                || WeHavePhonesShortcuts.QT_BNET_TARGET.equalsIgnoreCase(target)
+                || BattleNetAgentJobs.AGENT_BAT_GUEST.equalsIgnoreCase(target);
+    }
 
     /** Imports own the container until the complete game folder is published. */
     public static boolean canStartSession(XServerDisplayActivity activity) {

@@ -106,6 +106,11 @@ public class XClient implements XResourceManager.OnResourceLifecycleListener {
         sequenceNumber++;
     }
 
+    public void traceStartup(String operation) {
+        com.wehavephones.core.Callback<String> trace = xServer.startupTrace;
+        if (trace != null) trace.call("[X11] Client " + resourceIDBase + " #" + (getSequenceNumber() & 65535) + " " + operation);
+    }
+
     public short getSequenceNumber() {
         return sequenceNumber;
     }

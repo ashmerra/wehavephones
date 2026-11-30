@@ -1,0 +1,167 @@
+diff --git a/src/d3d11/d3d11_context.cpp b/src/d3d11/d3d11_context.cpp
+index b1399b7..cacc13d 100644
+--- a/src/d3d11/d3d11_context.cpp
++++ b/src/d3d11/d3d11_context.cpp
+@@ -584,6 +584,15 @@ namespace dxvk {
+     clearValue.color.float32[2] = Values[2];
+     clearValue.color.float32[3] = Values[3];
+ 
++    // BGRA8 images whose UAVs use an RGBA8 view (see GetUavViewFormat)
++    // need red and blue swapped so the stored bytes come out right.
++    if (imgView != nullptr && imgView->info().format == VK_FORMAT_R8G8B8A8_UNORM) {
++      VkFormat imageFormat = imgView->image()->info().format;
++
++      if (imageFormat == VK_FORMAT_B8G8R8A8_UNORM || imageFormat == VK_FORMAT_B8G8R8A8_SRGB)
++        std::swap(clearValue.color.float32[0], clearValue.color.float32[2]);
++    }
++
+     if (uav->GetResourceType() == D3D11_RESOURCE_DIMENSION_BUFFER) {
+       EmitCs([
+         cClearValue = clearValue,
+diff --git a/src/d3d11/d3d11_texture.cpp b/src/d3d11/d3d11_texture.cpp
+index 4bf4398..b6d9c82 100644
+--- a/src/d3d11/d3d11_texture.cpp
++++ b/src/d3d11/d3d11_texture.cpp
+@@ -79,6 +79,28 @@ namespace dxvk {
+       formatFamily.Add(VK_FORMAT_R32_SINT);
+     }
+ 
++    // Some drivers (e.g. PowerVR) cannot use BGRA8 as a storage image.
++    // Create such images anyway and back their UAVs with RGBA8 views,
++    // which have the same size and are usually storage-capable.
++    bool bgraUavFallback = false;
++
++    if ((m_desc.BindFlags & D3D11_BIND_UNORDERED_ACCESS)
++     && (formatInfo.Format == VK_FORMAT_B8G8R8A8_UNORM || formatInfo.Format == VK_FORMAT_B8G8R8A8_SRGB)
++     && !CheckFormatFeatureSupport(formatInfo.Format, VK_FORMAT_FEATURE_2_STORAGE_IMAGE_BIT)
++     && CheckFormatFeatureSupport(VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_FEATURE_2_STORAGE_IMAGE_BIT)) {
++      bgraUavFallback = true;
++
++      if (!formatFamily.FormatCount)
++        formatFamily.Add(formatInfo.Format);
++
++      formatFamily.Add(VK_FORMAT_R8G8B8A8_UNORM);
++
++      static bool s_logged = false;
++
++      if (!std::exchange(s_logged, true))
++        Logger::warn("D3D11: BGRA8 storage images not supported, using RGBA8 views for UAVs");
++    }
++
+     // The image must be marked as mutable if it can be reinterpreted
+     // by a view with a different format. Depth-stencil formats cannot
+     // be reinterpreted in Vulkan, so we'll ignore those.
+@@ -126,6 +148,10 @@ namespace dxvk {
+       // but we can still create linear views for the image
+       if (formatProperties->flags.test(DxvkFormatFlag::ColorSpaceSrgb))
+         imageInfo.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
++
++      // The base format itself does not support storage usage
++      if (bgraUavFallback)
++        imageInfo.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
+     }
+ 
+     // Multi-plane formats need views to be created with color formats, and
+@@ -354,6 +380,30 @@ namespace dxvk {
+   }
+ 
+ 
++  VkFormat D3D11CommonTexture::GetUavViewFormat(VkFormat ViewFormat) const {
++    if (ViewFormat != VK_FORMAT_B8G8R8A8_UNORM && ViewFormat != VK_FORMAT_B8G8R8A8_SRGB)
++      return ViewFormat;
++
++    if (m_image == nullptr)
++      return ViewFormat;
++
++    const DxvkImageCreateInfo& imageInfo = m_image->info();
++
++    if (!(imageInfo.flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT))
++      return ViewFormat;
++
++    if (CheckFormatFeatureSupport(ViewFormat, VK_FORMAT_FEATURE_2_STORAGE_IMAGE_BIT))
++      return ViewFormat;
++
++    for (uint32_t i = 0; i < imageInfo.viewFormatCount; i++) {
++      if (imageInfo.viewFormats[i] == VK_FORMAT_R8G8B8A8_UNORM)
++        return VK_FORMAT_R8G8B8A8_UNORM;
++    }
++
++    return ViewFormat;
++  }
++
++
+   DXGI_VK_FORMAT_MODE D3D11CommonTexture::GetFormatMode() const {
+     if (m_desc.BindFlags & D3D11_BIND_RENDER_TARGET)
+       return DXGI_VK_FORMAT_MODE_COLOR;
+@@ -381,7 +431,10 @@ namespace dxvk {
+     DXGI_VK_FORMAT_MODE formatMode = GetFormatMode();
+     DXGI_VK_FORMAT_INFO viewFormat = m_device->LookupFormat(Format,        formatMode);
+     DXGI_VK_FORMAT_INFO baseFormat = m_device->LookupFormat(m_desc.Format, formatMode);
+-    
++
++    if (BindFlags & D3D11_BIND_UNORDERED_ACCESS)
++      viewFormat.Format = GetUavViewFormat(viewFormat.Format);
++
+     // Check whether the plane index is valid for the given format
+     uint32_t planeCount = GetPlaneCount();
+ 
+diff --git a/src/d3d11/d3d11_texture.h b/src/d3d11/d3d11_texture.h
+index 3708d14..b9bb37f 100644
+--- a/src/d3d11/d3d11_texture.h
++++ b/src/d3d11/d3d11_texture.h
+@@ -436,7 +436,19 @@ namespace dxvk {
+             UINT                BindFlags,
+             DXGI_FORMAT         Format,
+             UINT                Plane) const;
+-    
++
++    /**
++     * \brief Picks the Vulkan format to use for a storage (UAV) view
++     *
++     * Some drivers (e.g. PowerVR) do not support storage images with
++     * BGRA8 formats. Such images are created as mutable with an RGBA8
++     * view format, and UAVs use that RGBA8 format instead.
++     * \param [in] ViewFormat Vulkan format requested for the UAV
++     * \returns Format to actually use for the view
++     */
++    VkFormat GetUavViewFormat(
++            VkFormat            ViewFormat) const;
++
+     /**
+      * \brief Retrieves D3D11on12 resource info
+      * \returns 11on12 resource info
+diff --git a/src/d3d11/d3d11_view_uav.cpp b/src/d3d11/d3d11_view_uav.cpp
+index 9f1c2c0..bc6c248 100644
+--- a/src/d3d11/d3d11_view_uav.cpp
++++ b/src/d3d11/d3d11_view_uav.cpp
+@@ -57,7 +57,7 @@ namespace dxvk {
+       auto formatInfo = pDevice->LookupFormat(pDesc->Format, texture->GetFormatMode());
+       
+       DxvkImageViewCreateInfo viewInfo;
+-      viewInfo.format  = formatInfo.Format;
++      viewInfo.format  = texture->GetUavViewFormat(formatInfo.Format);
+       viewInfo.aspect  = formatInfo.Aspect;
+       viewInfo.usage   = VK_IMAGE_USAGE_STORAGE_BIT;
+ 
+diff --git a/src/dxgi/dxgi_adapter.cpp b/src/dxgi/dxgi_adapter.cpp
+index 2ee5d2c..fbf5600 100644
+--- a/src/dxgi/dxgi_adapter.cpp
++++ b/src/dxgi/dxgi_adapter.cpp
+@@ -416,6 +416,17 @@ namespace dxvk {
+       pVideoMemoryInfo->AvailableForReservation += memInfo.heaps[i].heapSize / 2;
+     }
+ 
++    // On unified memory the heap budget is most of system RAM, and games that size their
++    // texture caches from it can push the device into swap. Honour the configured limits.
++    const DxgiOptions* options = m_factory->GetOptions();
++    VkDeviceSize budgetLimit = (heapFlags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)
++      ? options->maxDeviceMemory : options->maxSharedMemory;
++
++    if (budgetLimit > 0) {
++      pVideoMemoryInfo->Budget = std::min<UINT64>(pVideoMemoryInfo->Budget, budgetLimit);
++      pVideoMemoryInfo->AvailableForReservation = std::min<UINT64>(pVideoMemoryInfo->AvailableForReservation, budgetLimit / 2);
++    }
++
+     // We don't implement reservation, but the observable
+     // behaviour should match that of Windows drivers
+     uint32_t segmentId = uint32_t(MemorySegmentGroup);

@@ -46,6 +46,11 @@ public class PresentExtension implements Extension {
     private boolean hidden;
     private boolean bootFrameCap;
     private boolean smallWindowFrameCap;
+    private boolean uploadWindowTexture;
+
+    public void setUploadWindowTexture(boolean enabled) {
+        uploadWindowTexture = enabled;
+    }
 
     private static abstract class ClientOpcodes {
         private static final byte QUERY_VERSION = 0;
@@ -195,7 +200,10 @@ public class PresentExtension implements Extension {
         Window window = client.xServer.windowManager.getWindow(windowId);
         if (window == null) throw new BadWindow(windowId);
 
-        if (GPUImage.isSupported() && !mask.isEmpty()) {
+        // On PowerVR, presenting writes into the window while GL may still be
+        // sampling its shared hardware buffer. The ordinary Texture uploads
+        // the complete drawable under renderLock before submitting the draw.
+        if (!uploadWindowTexture && GPUImage.isSupported() && !mask.isEmpty()) {
             Drawable content = window.getContent();
             final Texture oldTexture = content.getTexture();
             client.xServer.getRenderer().xServerView.queueEvent(oldTexture::destroy);

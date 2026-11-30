@@ -728,6 +728,8 @@ LAYER_EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL WeHavePhonesVulkanCompat_G
     DeviceEntry entry = findDevice(device);
     if (!strcmp(name, "vkCmdCopyBufferToImage2") && entry.copyBufferToImage2) return (PFN_vkVoidFunction)layerCmdCopyBufferToImage2;
     if (!strcmp(name, "vkCmdCopyBufferToImage2KHR") && entry.copyBufferToImage2Khr) return (PFN_vkVoidFunction)layerCmdCopyBufferToImage2Khr;
+    // PowerVR uses the format and upload fixes only. Keep its original shader pipeline.
+    if (getenv("WHP_SINGLE_POWERVR_GPU")) return entry.nextGdpa ? entry.nextGdpa(device, name) : NULL;
     if (!strcmp(name, "vkCreateShaderModule") && entry.createShaderModule) return (PFN_vkVoidFunction)layerCreateShaderModule;
     if (!strcmp(name, "vkCreateGraphicsPipelines") && entry.createGraphicsPipelines) return (PFN_vkVoidFunction)layerCreateGraphicsPipelines;
     if (!strcmp(name, "vkCreateComputePipelines") && entry.createComputePipelines) return (PFN_vkVoidFunction)layerCreateComputePipelines;

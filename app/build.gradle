@@ -9,6 +9,7 @@ android {
         targetSdkVersion 28
         versionCode 14
         versionName "0.0.14"
+        buildConfigField "boolean", "PIXEL_RUNTIME", "false"
 
         ndk {
             // Ludashi/vanilla-aligned native stack (adrenotools, etc.) is arm64-only.
@@ -34,6 +35,13 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        pixel {
+            initWith release
+            applicationIdSuffix '.pixelforever'
+            buildConfigField "boolean", "PIXEL_RUNTIME", "true"
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
         }
     }
 
@@ -76,6 +84,18 @@ dependencies {
     implementation 'org.apache.commons:commons-compress:1.20'
 }
 
+androidComponents.beforeVariants(androidComponents.selector().withName('wehavephonesPixel')) { variant ->
+    variant.targetSdk = 36
+}
+
+androidComponents.beforeVariants(androidComponents.selector().withName('runtimePixel')) { it.enable = false }
+androidComponents.onVariants(androidComponents.selector().withName('wehavephonesPixel')) { variant ->
+    variant.outputs.each { output ->
+        output.versionCode.set(33)
+        output.versionName.set('0.0.33')
+    }
+}
+
 // Package the canonical notices without maintaining a second copy in assets.
 def wehavephonesNoticesDir = layout.buildDirectory.dir('generated/wehavephones-notices')
 def licenseTexts = fileTree('../docs/licenses') { include '*.txt' }
@@ -103,7 +123,7 @@ def prepareWeHavePhonesSharedAssets = tasks.register('prepareWeHavePhonesSharedA
 android.sourceSets.main.assets.setSrcDirs([])
 android.sourceSets.runtime.assets.srcDir('src/main/assets')
 android.sourceSets.wehavephones.assets.srcDir(wehavephonesSharedAssetsDir)
-tasks.matching { it.name == 'preWehavephonesDebugBuild' || it.name == 'preWehavephonesReleaseBuild' }.configureEach {
+tasks.matching { it.name in ['preWehavephonesDebugBuild', 'preWehavephonesReleaseBuild', 'preWehavephonesPixelBuild'] }.configureEach {
     dependsOn(generateWeHavePhonesNotices)
     dependsOn(prepareWeHavePhonesSharedAssets)
 }

@@ -1,5 +1,6 @@
 package com.wehavephones.mobile;
 
+import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -20,11 +21,16 @@ import androidx.fragment.app.Fragment;
 
 import com.wehavephones.BuildConfig;
 import com.wehavephones.R;
+import com.wehavephones.core.SessionLogs;
+import com.wehavephones.xenvironment.ImageFs;
 import com.wehavephones.mobile.devices.DeviceIdentity;
 import com.wehavephones.mobile.devices.DeviceReport;
 import com.wehavephones.mobile.devices.DeviceRulesStore;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -33,6 +39,7 @@ import java.util.concurrent.Executors;
 
 public class DiagnosticsFragment extends Fragment {
     private static final long SAMPLE_INTERVAL_MS = 2000L;
+    private static final int EXPORT_WINE_LOG = 124;
     private static final int MAX_SAMPLES = 300;
 
     private WeHavePhonesActivity activity;
@@ -68,6 +75,7 @@ public class DiagnosticsFragment extends Fragment {
         memoryView = view.findViewById(R.id.TVMemoryPanel);
         view.findViewById(R.id.BTRefresh).setOnClickListener((v) -> refresh());
         view.findViewById(R.id.BTCopy).setOnClickListener((v) -> copyToClipboard());
+        view.findViewById(R.id.BTExportWine).setOnClickListener(v -> exportWineLog());
         view.findViewById(R.id.BTSaveMemory).setOnClickListener((v) -> saveMemoryReport());
         view.findViewById(R.id.BTDeviceUpdate).setOnClickListener((v) -> checkDeviceUpdates());
         view.findViewById(R.id.BTDeviceReport).setOnClickListener((v) -> reportProblem());
@@ -130,6 +138,42 @@ public class DiagnosticsFragment extends Fragment {
                 if (memoryView != null && sample != null) memoryView.setText(panelText(sample));
             });
         });
+    }
+
+    private File wineLog(Context context) {
+        return new File(SessionLogs.getLogDir(ImageFs.find(context)), "wine.log");
+    }
+
+    private void exportWineLog() {
+        File source = wineLog(requireContext());
+        if (!source.isFile() || source.length() == 0) {
+            Toast.makeText(requireContext(), R.string.wehavephones_diag_no_wine_log, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "wine-session.txt");
+        startActivityForResult(save, EXPORT_WINE_LOG);
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != EXPORT_WINE_LOG || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        Context context = requireContext().getApplicationContext();
+        Uri target = data.getData();
+        new Thread(() -> {
+            String status;
+            try (OutputStream out = context.getContentResolver().openOutputStream(target, "wt")) {
+                if (out == null) throw new IOException("Could not open the destination");
+                long bytes = Files.copy(wineLog(context).toPath(), out);
+                if (bytes == 0) throw new IOException("Wine log is empty");
+                status = context.getString(R.string.wehavephones_diag_wine_saved, bytes);
+            } catch (IOException | RuntimeException e) {
+                status = context.getString(R.string.wehavephones_diag_wine_failed, e.getMessage());
+            }
+            String message = status;
+            handler.post(() -> Toast.makeText(context, message, Toast.LENGTH_LONG).show());
+        }, "wine-log-export").start();
     }
 
     private void saveMemoryReport() {

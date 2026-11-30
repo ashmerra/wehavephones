@@ -317,6 +317,35 @@ current user keeps full access, which is what Battle.net checks.
 - Its exported and static symbols match the layer's server, apart from the
   now unused `anonymous_logon_sid` and compiler inlining differences.
 
+### Pixel APK targeting Android API 36
+
+Build the optional Pixel variant from a checkout prepared by the standard
+WeHavePhones build:
+
+```sh
+source .tools/env.sh
+./gradlew :app:assembleWehavephonesPixel \
+    "-Pandroid.aapt2FromMavenOverride=$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
+```
+
+The APK is written under `app/build/outputs/apk/wehavephones/pixel/` and uses
+the builder's local debug signing key. On Pixel 11 and Pixel 11 Pro with PowerVR,
+the profile selects Direct3D 11, CPU BC texture decoding and complete window
+texture uploads. Battle.net uses Qt software OpenGL. To rebuild the ARM64 DXVK
+overlay, pass `--pixel-dxvk --skip-vkd3d --package-dxvk` to
+`scripts/build-arm-graphics-dlls-docker.sh`.
+
+The Pixel APK packages `wine`, `wine-preloader` and `wineserver` as ARM64
+executables in its native library directory. The first two executables come
+from the pinned GE 10.0-34 WCP. For the server, use the same Wine source and
+protocol generation steps above, apply `patches/wine/server-android-nls-directory.patch`
+after the file-owner patch, and cross-build with NDK 22.1.7171670 and 16 KiB
+load alignment. Strip and install the output as
+`app/src/wehavephonesPixel/jniLibs/arm64-v8a/libwhp_wineserver.so`.
+`PackagedWine` refreshes the three container links when Android moves the APK.
+The launcher supplies `WHP_WINE_NLS_DIR` so the server can find the layer's
+locale tables independently of the APK installation path.
+
 ## The win32u and user32 WM_COPYDATA backport
 
 `patches/wine/win32u-large-copydata-wine10.patch` backports upstream Wine

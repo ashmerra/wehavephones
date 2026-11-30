@@ -1,0 +1,16 @@
+diff --git a/server/unicode.c b/server/unicode.c
+--- a/server/unicode.c
++++ b/server/unicode.c
+@@ -276,6 +276,12 @@ static char *get_nls_dir(void)
+ {
+     char *p, *dir, *ret;
+ 
++#ifdef __ANDROID__
++    /* Android installs the executable separately from the Wine data tree. */
++    const char *nls_dir = getenv( "WHP_WINE_NLS_DIR" );
++    if (nls_dir && nls_dir[0] == '/') return strdup( nls_dir );
++#endif
++
+ #if defined(__linux__) || defined(__FreeBSD_kernel__) || defined(__NetBSD__)
+     dir = realpath( "/proc/self/exe", NULL );
+ #elif defined (__FreeBSD__) || defined(__DragonFly__)

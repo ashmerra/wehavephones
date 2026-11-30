@@ -11,6 +11,7 @@ import java.util.Locale;
 
 public final class WeHavePhonesShortcuts {
     public static final String BN_TARGET = "C:\\bnet.bat";
+    public static final String QT_BNET_TARGET = "C:\\whp-bnet-gl\\start.bat";
     public static final String WOW_TARGET = "C:\\wow.bat";
     public static final String SETUP_TARGET = "C:\\wehavephones-bnet-setup.bat";
 
@@ -30,6 +31,10 @@ public final class WeHavePhonesShortcuts {
 
     public static File ensureBnetShortcut(Container container) {
         return ensureStableLauncherShortcut(container, "Battle.net", BN_TARGET);
+    }
+
+    public static File ensureQtBnetShortcut(Container container) {
+        return ensureStableLauncherShortcut(container, "Pixel Battle.net", QT_BNET_TARGET);
     }
 
     public static File ensureWowShortcut(Container container) {

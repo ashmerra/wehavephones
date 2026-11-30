@@ -356,6 +356,19 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
 
         if (isArm64ecWine) {
             String command = wineBinPath + "/" + guestExecutable;
+            File wineRoot = new File(winePathResolved);
+            if (com.wehavephones.core.PackagedWine.applies(context, wineRoot)) {
+                try {
+                    com.wehavephones.core.PackagedWine.prepare(context, wineRoot);
+                } catch (java.io.IOException e) {
+                    Log.e(TAG, "Could not prepare the installed Wine runtime", e);
+                    if (terminationCallback != null) terminationCallback.call(-1);
+                    return -1;
+                }
+                envVars.put("WHP_WINE_NLS_DIR", new File(wineRoot, "share/wine/nls").getPath());
+                envVars.put("WINEDLLPATH", new File(wineRoot, "lib/wine").getPath());
+                envVars.put("WINESERVER", wineBinPath + "/wineserver");
+            }
             // For the desktop session startup we launch Wine's shell and then keep the Android
             // activity alive until the Wine server exits. On arm64ec builds our shell bootstrap
             // may exit quickly with status 0 after spawning winhandler/wfm, which is expected.
@@ -368,6 +381,9 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             // Snapshot envp early. The activity clears its EnvVars instance after startup, but
             // we still need the original environment for follow-up keepalive processes.
             final String[] envp = envVars.toStringArray();
+            if ("1".equals(envVars.get("PIXEL_INSTALLER_X11_PROBE"))) {
+                ProcessHelper.exec(nativeLibraryDir + "/libpixel_x11_probe.so", envp, rootDir);
+            }
             lastRootDir = rootDir;
             lastEnvp = envp;
             lastWineBinPath = wineBinPath;

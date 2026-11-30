@@ -14,6 +14,7 @@ import com.wehavephones.core.FileUtils;
 import com.wehavephones.winhandler.WinHandler;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 
@@ -170,13 +171,24 @@ public final class WeHavePhonesPlayController {
     public static void openBattleNet(WeHavePhonesActivity activity, WeHavePhonesActivity.StageUpdater listener) {
         if (blockDuringImport(activity)) return;
         listener.onStageUpdate(activity.getString(R.string.wehavephones_bnet_launching), false);
-        XServerDisplayActivity live = XServerDisplayActivity.getActiveInstance();
-        if (live != null && live.isSessionActive()) {
-            Container container = WeHavePhonesContainers.resolve(activity);
-            if (container != null) WeHavePhonesSessionLauncher.launch(activity, container, null);
-            return;
-        }
         Executors.newSingleThreadExecutor().execute(() -> {
+            XServerDisplayActivity live = XServerDisplayActivity.getActiveInstance();
+            if (live != null && live.isSessionActive()) {
+                Container container = live.getContainer();
+                // Forward an explicit Open request even when only a Battle.net helper remains.
+                if (BuildConfig.PIXEL_RUNTIME && !BattleNetAgentJobs.isRunning() && !OneButtonLauncher.isRunning() && !RuntimeStageController.isRunning() &&
+                        ProcessScanner.findWowProcess() == null) {
+                    if (!prepareQtLauncher(activity, container, listener)) return;
+                    WinHandler handler = live.getWinHandler();
+                    if (handler == null) {
+                        activity.runOnUiThread(() -> listener.onStageUpdate(activity.getString(R.string.wehavephones_stage_launch_failed), true));
+                        return;
+                    }
+                    handler.exec(WeHavePhonesLaunchPlan.winHandlerCommand(WeHavePhonesShortcuts.QT_BNET_TARGET));
+                }
+                activity.runOnUiThread(() -> WeHavePhonesSessionLauncher.launch(activity, container, null));
+                return;
+            }
             WeHavePhonesRuntimeApplier.Result result = WeHavePhonesRuntimeApplier.apply(activity, WeHavePhonesRuntimeApplier.Stage.BATTLE_NET);
             if (!result.success) {
                 final String message = activity.getString(R.string.wehavephones_stage_apply_failed) + ": " + result.errors;
@@ -186,9 +198,16 @@ public final class WeHavePhonesPlayController {
             final Container container = result.container;
             WeHavePhonesStatus status = WeHavePhonesStatus.load(activity.getApplicationContext());
             BattleNetGames.Game selected = BattleNetGames.pick(status.games, WeHavePhonesConfig.getProductDir(activity));
-            final File shortcut = WeHavePhonesShortcuts.ensureBnetShortcut(container);
-            String javascriptMode = BuildConfig.DEBUG && shortcut != null
-                    ? new EnvVars(new Shortcut(container, shortcut).getExtra("envVars")).get("WHP_BNET_V8_MODE") : "";
+            if (BuildConfig.PIXEL_RUNTIME && !prepareQtLauncher(activity, container, listener)) return;
+            final File shortcut = BuildConfig.PIXEL_RUNTIME ? WeHavePhonesShortcuts.ensureQtBnetShortcut(container)
+                    : WeHavePhonesShortcuts.ensureBnetShortcut(container);
+            if (shortcut == null) {
+                activity.runOnUiThread(() -> listener.onStageUpdate(activity.getString(R.string.wehavephones_stage_launch_failed), true));
+                return;
+            }
+            File configuredShortcut = BuildConfig.DEBUG ? WeHavePhonesShortcuts.findBnetShortcut(container) : null;
+            String javascriptMode = configuredShortcut != null
+                    ? new EnvVars(new Shortcut(container, configuredShortcut).getExtra("envVars")).get("WHP_BNET_V8_MODE") : "";
             String flags = WeHavePhonesLaunchPlan.openFlags(selected != null ? selected.bnetGameId() : null,
                     javascriptMode, BuildConfig.DEBUG);
             if (!flags.isEmpty()) {
@@ -213,6 +232,17 @@ public final class WeHavePhonesPlayController {
                 else listener.onStageUpdate(activity.getString(R.string.wehavephones_stage_launch_failed), true);
             });
         });
+    }
+
+    private static boolean prepareQtLauncher(WeHavePhonesActivity activity, Container container,
+                                             WeHavePhonesActivity.StageUpdater listener) {
+        try {
+            BattleNetManager.stageQtLauncher(activity, container);
+            return true;
+        } catch (IOException e) {
+            activity.runOnUiThread(() -> listener.onStageUpdate("Battle.net Software-OpenGL: " + e.getMessage(), true));
+            return false;
+        }
     }
 
     /** Closes Battle.net once WoW runs. */

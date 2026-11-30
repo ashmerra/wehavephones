@@ -47,6 +47,9 @@ public final class DeviceProfileSelector {
         boolean ensureAvailable(Context context, DeviceRules.Driver driver);
     }
 
+    private static final java.util.List<String> PIXEL_SINGLE_GPU_MODELS =
+            java.util.Arrays.asList("Pixel 11", "Pixel 11 Pro");
+
     private DeviceProfileSelector() {}
 
     /** Never throws and never returns null; call it off the UI thread when a probe may be needed. */
@@ -131,6 +134,15 @@ public final class DeviceProfileSelector {
         plan.env.putAll(profile.env);
         plan.vulkanCompatLayer = profile.vulkanCompatLayer;
         plan.wowApiArg = profile.wowApiArg;
+        if (BuildConfig.PIXEL_RUNTIME && "Google".equalsIgnoreCase(identity.manufacturer) && PIXEL_SINGLE_GPU_MODELS.contains(identity.model)
+                && DeviceIdentity.VENDOR_POWERVR.equals(identity.gpuVendor)) {
+            plan.driverId = DeviceRules.SYSTEM_DRIVER;
+            plan.useAdrenotools = false;
+            plan.vulkanCompatLayer = false;
+            plan.env.put("WHP_SINGLE_POWERVR_GPU", "1");
+            plan.wowApiArg = "-d3d11";
+            plan.env.put("DXVK_CONFIG", "dxgi.maxDeviceMemory=2048;dxgi.maxSharedMemory=2048");
+        }
         note(plan, "driver " + plan.driverId + (plan.useAdrenotools ? " (adrenotools)" : " (system)")
             + " compatLayer=" + plan.vulkanCompatLayer + " env=" + plan.env);
         return plan;

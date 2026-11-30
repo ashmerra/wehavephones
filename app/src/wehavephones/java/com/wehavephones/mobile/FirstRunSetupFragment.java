@@ -97,6 +97,15 @@ public class FirstRunSetupFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         activity = (WeHavePhonesActivity)getActivity();
+        view.findViewById(R.id.BTStartupReport).setOnClickListener(v -> {
+            String report = activity.getSharedPreferences("startup_diagnostics", 0).getString("report",
+                    "Noch kein Startprotokoll vorhanden. Einmal Install Battle.net starten.");
+            new android.app.AlertDialog.Builder(activity).setTitle("Letzter Start").setMessage(report)
+                    .setPositiveButton("Kopieren", (dialog, which) -> {
+                        android.content.ClipboardManager clipboard = activity.getSystemService(android.content.ClipboardManager.class);
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Pixel Forever", report));
+                    }).setNegativeButton("Schließen", null).show();
+        });
         setupLog = view.findViewById(R.id.TVSetupLog);
         progressBar = view.findViewById(R.id.PBSetup);
 

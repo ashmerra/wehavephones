@@ -66,3 +66,5 @@ target_link_libraries(wehavephones_vulkan_compat dl)
 # GuestProgramLauncherComponent.
 add_library(wehavephones_fdsan SHARED wehavephones_fdsan/wehavephones_fdsan.c)
 target_link_libraries(wehavephones_fdsan dl)
+add_library(pixel_game_icd SHARED wehavephones/pixel_game_icd.c)
+target_link_libraries(pixel_game_icd dl)

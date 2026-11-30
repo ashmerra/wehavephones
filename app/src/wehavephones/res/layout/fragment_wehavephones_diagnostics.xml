@@ -101,6 +101,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+                <Button
+                    android:id="@+id/BTExportWine"
+                    style="@style/WeHavePhonesButtonSmall"
+                    android:layout_width="match_parent"
+                    android:text="@string/wehavephones_diag_export_wine" />
                 <TextView
                     style="@style/WeHavePhonesSectionLabel"
                     android:layout_marginTop="0dp"

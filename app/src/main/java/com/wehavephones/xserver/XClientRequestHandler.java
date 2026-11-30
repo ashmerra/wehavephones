@@ -171,6 +171,7 @@ public class XClientRequestHandler implements RequestHandler {
         try {
             switch (opcode) {
                 case ClientOpcodes.CREATE_WINDOW:
+                    client.traceStartup("CreateWindow");
                     try (XLock lock = client.xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.DRAWABLE_MANAGER, XServer.Lockable.INPUT_DEVICE, XServer.Lockable.CURSOR_MANAGER)) {
                         WindowRequests.createWindow(client, inputStream, outputStream);
                     }
@@ -200,6 +201,7 @@ public class XClientRequestHandler implements RequestHandler {
                     }
                     break;
                 case ClientOpcodes.MAP_WINDOW:
+                    client.traceStartup("MapWindow");
                     try (XLock lock = client.xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.INPUT_DEVICE)) {
                         WindowRequests.mapWindow(client, inputStream, outputStream);
                     }
@@ -424,12 +426,14 @@ public class XClientRequestHandler implements RequestHandler {
                     client.skipRequest();
                     break;
                 case ClientOpcodes.GET_MODIFIER_MAPPING:
+                    client.traceStartup("GetModifierMapping");
                     KeyboardRequests.getModifierMapping(client, inputStream, outputStream);
                     break;
                 case ClientOpcodes.NO_OPERATION:
                     client.skipRequest();
                     break;
                 case ClientOpcodes.GET_POINTER_MAPPING:
+                    client.traceStartup("GetPointerMapping");
                     CursorRequests.getPointerMaping(client, inputStream, outputStream);
                     break;
                 case 36: // X_GrabServer
@@ -454,11 +458,16 @@ public class XClientRequestHandler implements RequestHandler {
                         Extension extension = client.xServer.extensions.get(opcode);
                         if (extension != null) extension.handleRequest(client, inputStream, outputStream);
                     }
-                    else Log.d("XClientRequestHandler", "Unsupported opcode " + opcode);
+                    else {
+                        if (client.xServer.startupTrace != null) client.traceStartup("Unsupported opcode " + opcode);
+                        Log.d("XClientRequestHandler", "Unsupported opcode " + opcode);
+                    }
                     break;
             }
         }
         catch (XRequestError e) {
+            if (client.xServer.startupTrace != null)
+                client.traceStartup(e.getClass().getSimpleName() + " opcode=" + (opcode & 255));
             client.skipRequest();
             e.sendError(client, opcode);
         }

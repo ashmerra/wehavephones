@@ -17,6 +17,8 @@ public abstract class ExtensionRequests {
         inputStream.skip(2);
         String name = inputStream.readString8(length);
         Extension extension = client.xServer.getExtensionByName(name);
+        if (client.xServer.startupTrace != null)
+            client.traceStartup("QueryExtension " + name + (extension != null ? " vorhanden" : " fehlt"));
         try (XStreamLock lock = outputStream.lock()) {
             outputStream.writeByte(RESPONSE_CODE_SUCCESS);
             outputStream.writeByte((byte)0);

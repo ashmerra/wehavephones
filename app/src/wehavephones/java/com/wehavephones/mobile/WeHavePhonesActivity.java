@@ -264,6 +264,7 @@ public class WeHavePhonesActivity extends AppCompatActivity {
     }
 
     private boolean hasStoragePermissions() {
+        if (android.os.Build.VERSION.SDK_INT >= 29 && !android.os.Environment.isExternalStorageLegacy()) return true;
         return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
