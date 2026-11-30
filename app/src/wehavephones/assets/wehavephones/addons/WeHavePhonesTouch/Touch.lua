@@ -1040,8 +1040,9 @@ local function RestoreStanceGrid()
     stanceAnchors = {}
 end
 
-local stanceHooked
-local function PlaceStances(object)
+local stanceHooked = {}
+-- The grid is centered at centerY and at most tallest high. By default it has the whole corner.
+local function PlaceStances(object, centerY, tallest)
     local hubX, hubY, wheelUnit = DefaultWheelHub()
     local left = hubX+WHEEL_HUB_X*wheelUnit+8
     local containers = object.shownButtonContainers or {}
@@ -1052,7 +1053,8 @@ local function PlaceStances(object)
         or object:GetHeight()
     -- Jump keeps its bottom edge at every control size, so the grid never reaches higher
     -- than it does at the default size.
-    local tallest = math.min(STANCE_HEIGHT*wheelUnit, 2*((WHEEL_HUB_Y+STANCE_HEIGHT/2)*UIParent:GetHeight()-hubY))
+    tallest = tallest or math.min(STANCE_HEIGHT*wheelUnit, 2*((WHEEL_HUB_Y+STANCE_HEIGHT/2)*UIParent:GetHeight()-hubY))
+    centerY = centerY or hubY
     local size = math.min(STANCE_SIZE*wheelUnit, (UIParent:GetWidth()-8-left)/(columns+(columns-1)*STANCE_GAP),
         tallest/(rows+(rows-1)*STANCE_GAP))
     local scale = math.max(.1, size/math.max(1, unit))
@@ -1073,15 +1075,15 @@ local function PlaceStances(object)
         scale = math.max(.1, math.min(scale, (UIParent:GetWidth()-8-left)/math.max(1, object:GetWidth())))
         SetRelativeScale(object, scale)
         Unanchor(object)
-        Anchor(object, "LEFT", UIParent, "BOTTOMLEFT", left/scale, hubY/scale)
+        Anchor(object, "LEFT", UIParent, "BOTTOMLEFT", left/scale, centerY/scale)
     else
         local gridHeight = (rows+(rows-1)*STANCE_GAP)*size
         Unanchor(object)
-        Anchor(object, "TOPLEFT", UIParent, "BOTTOMLEFT", left/scale, (hubY+gridHeight/2)/scale)
+        Anchor(object, "TOPLEFT", UIParent, "BOTTOMLEFT", left/scale, (centerY+gridHeight/2)/scale)
     end
-    if not stanceHooked and object.UpdateGridLayout then
+    if not stanceHooked[object] and object.UpdateGridLayout then
         hooksecurefunc(object, "UpdateGridLayout", function() if not InCombatLockdown() then QueueHud() end end)
-        stanceHooked = true
+        stanceHooked[object] = true
     end
 end
 
@@ -1090,14 +1092,56 @@ local function PositionClassBars()
     if not enabled or InCombatLockdown() or positioningClassBars then return end
     positioningClassBars = true
     local bars, total = {}, 0
-    for _, name in ipairs({"StanceBar", "PetActionBar"}) do
+    -- Forever's totem bar is an Edit Mode system that Blizzard leaves at the bottom left.
+    -- It goes with the stances. Edit Mode moves it again whenever it shows or hides.
+    local totems = MultiCastActionBarFrame
+    if totems and not totems.SetPointBase then totems = nil end
+    if totems and not stanceHooked[totems] then
+        totems:HookScript("OnShow", QueueHud)
+        totems:HookScript("OnHide", QueueHud)
+        hooksecurefunc(totems, "SetPoint", QueueHud)
+        -- New totems add buttons to the bar.
+        if MultiCastActionBarFrame_Update then hooksecurefunc("MultiCastActionBarFrame_Update", QueueHud) end
+        stanceHooked[totems] = true
+    end
+    if totems and not totems:IsShown() then totems = nil end
+    for _, name in ipairs({"StanceBar", "MultiCastActionBarFrame", "PetActionBar"}) do
         local object = _G[name]
+        if name == "MultiCastActionBarFrame" then object = totems end
         if object then
             RememberHud(name)
-            -- With the wheel, stances and forms sit in the lower right corner beside it instead.
-            if name == "StanceBar" and CornerStances() then PlaceStances(object)
+            -- With the wheel, stances, forms and totems sit in the lower right corner beside it
+            -- instead. Stances and totems share it in two bands when both are shown.
+            local shared = totems and StanceBar and StanceBar:IsShown()
+            local hubX, hubY, wheelUnit = DefaultWheelHub()
+            local tallest = math.min(STANCE_HEIGHT*wheelUnit, 2*((WHEEL_HUB_Y+STANCE_HEIGHT/2)*UIParent:GetHeight()-hubY))
+            if name == "StanceBar" and CornerStances() then
+                PlaceStances(object, shared and hubY+tallest/4, shared and tallest/2)
+            elseif object == totems and CornerStances() then
+                local left = hubX+WHEEL_HUB_X*wheelUnit+8
+                local band = shared and tallest/2 or tallest
+                -- The bar keeps its full width with only a few totems known. Fit the buttons it shows,
+                -- in the bar's own units, from Blizzard's layout: summon at 3, the active slots packed
+                -- from 36 with 8 between them, and recall after the last active slot.
+                local slots, size = object.numActiveSlots or 0, MultiCastSlotButton1 and MultiCastSlotButton1:GetWidth() or 30
+                local from = MultiCastSummonSpellButton and MultiCastSummonSpellButton:IsShown() and 3 or 36
+                local to = 36+slots*(size+8)-8
+                if MultiCastRecallSpellButton and MultiCastRecallSpellButton:IsShown() then
+                    to = to+8+MultiCastRecallSpellButton:GetWidth()
+                end
+                if slots == 0 then from, to = 0, object:GetWidth() end
+                -- A totem button is no larger than a stance button. The bar's own height adds a margin.
+                local scale = math.max(.1, math.min(STANCE_SIZE*wheelUnit/30, band/math.max(1, object:GetHeight()),
+                    (UIParent:GetWidth()-8-left)/math.max(1, to-from)))
+                SetRelativeScale(object, scale)
+                -- The bar is clamped to the screen, and its empty right end would push the buttons
+                -- back over the wheel. Clamp only the buttons.
+                object:SetClampRectInsets(from, to-object:GetWidth(), 0, 0)
+                Unanchor(object)
+                Anchor(object, "LEFT", UIParent, "BOTTOMLEFT", left/scale-from, (shared and hubY-tallest/4 or hubY)/scale)
             else
                 if name == "StanceBar" then RestoreStanceGrid() end
+                if object == totems then object:SetClampRectInsets(0, 0, 0, 0) end
                 bars[#bars+1] = object
                 total = total+object:GetWidth()
             end
