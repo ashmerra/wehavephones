@@ -116,7 +116,7 @@ public final class WeHavePhonesDiagnostics {
             tail.readAll(4);
             builder.append("Log: ").append(mainLog.getName()).append('\n');
             builder.append(tail.log.authenticationSummary());
-            builder.append("\n-- Battle.net Grafik --\n").append(tail.log.graphicsSummary());
+            builder.append("\n-- Battle.net graphics --\n").append(tail.log.graphicsSummary());
         }
         else builder.append("No main-client log found\n");
 

@@ -60,7 +60,7 @@ public class XEnvironment implements Iterable<EnvironmentComponent> {
     public void startEnvironmentComponents(java.util.function.Consumer<String> progress) {
         FileUtils.clear(getTmpDir());
         for (EnvironmentComponent component : this) {
-            if (progress != null) progress.accept("Starte " + component.getClass().getSimpleName());
+            if (progress != null) progress.accept("Starting " + component.getClass().getSimpleName());
             component.start();
         }
     }

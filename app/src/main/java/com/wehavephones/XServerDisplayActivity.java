@@ -321,7 +321,7 @@ import java.util.concurrent.Executors;
         }
 
         if (SessionLaunchExtras.showStartupPreloader(this)) {
-            if (BuildConfig.PIXEL_RUNTIME) preloaderDialog.showStartup();
+            if (BuildConfig.MODERN_WINE_RUNTIME) preloaderDialog.showStartup();
             else preloaderDialog.show(R.string.starting_up);
         }
 
@@ -391,14 +391,14 @@ import java.util.concurrent.Executors;
 
         Executors.newSingleThreadExecutor().execute(() -> {
             if (!isGenerateWineprefix()) {
-                preloaderDialog.stage("Wine-Systemdateien vorbereiten");
+                preloaderDialog.stage("Preparing Wine system files");
                 setupWineSystemFiles();
-                preloaderDialog.stage("Grafiktreiber entpacken");
+                preloaderDialog.stage("Extracting graphics drivers");
                 extractGraphicsDriverFiles();
-                preloaderDialog.stage("Audiotreiber einrichten");
+                preloaderDialog.stage("Configuring audio drivers");
                 changeWineAudioDriver();
             }
-            preloaderDialog.stage("Wine-Umgebung und Grafik konfigurieren");
+            preloaderDialog.stage("Configuring Wine and graphics");
             setupXEnvironment();
         });
     }
@@ -743,7 +743,7 @@ import java.util.concurrent.Executors;
             containerDataChanged = true;
         }
 
-        if (!BuildConfig.PIXEL_RUNTIME) ensureWinHandlerLiteInstalled(imageFs.getRootDir());
+        if (!BuildConfig.MODERN_WINE_RUNTIME) ensureWinHandlerLiteInstalled(imageFs.getRootDir());
         ensureUrlOpenerInstalled(imageFs.getRootDir());
         if (containerDataChanged) container.saveData();
     }
@@ -930,14 +930,14 @@ import java.util.concurrent.Executors;
                 PresentExtension present = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
                 present.setUploadWindowTexture(true);
                 // Battle.net and Wine start in software. Only the native game loads the single-GPU ICD.
-                File manifest = new File(imageFs.getTmpDir(), "pixel-game-icd.json");
+                File manifest = new File(imageFs.getTmpDir(), "whp-game-icd.json");
                 String nativeDir = getApplicationInfo().nativeLibraryDir;
-                String gate = JSONObject.quote(nativeDir + "/libpixel_game_icd.so");
+                String gate = JSONObject.quote(nativeDir + "/libwhp_game_icd.so");
                 if (!FileUtils.writeString(manifest, "{\"file_format_version\":\"1.0.0\",\"ICD\":{"
                         + "\"api_version\":\"1.3.289\",\"library_path\":" + gate + "}}")) {
-                    throw new IllegalStateException("Could not prepare the Pixel Vulkan manifest");
+                    throw new IllegalStateException("Could not prepare the game Vulkan manifest");
                 }
-                envVars.put("WHP_GAME_WRAPPER", nativeDir + "/libpixel_single_gpu.so");
+                envVars.put("WHP_GAME_WRAPPER", nativeDir + "/libwhp_powervr_wrapper.so");
                 envVars.put("VK_DRIVER_FILES", manifest.getAbsolutePath());
                 envVars.put("VK_ICD_FILENAMES", manifest.getAbsolutePath());
                 // DXVK expands host texture uploads before recording the transfer.
@@ -950,7 +950,7 @@ import java.util.concurrent.Executors;
                 String overrides = envVars.get("WINEDLLOVERRIDES");
                 envVars.put("WINEDLLOVERRIDES", (overrides.isEmpty() ? "" : overrides + ";") + "d3d12,d3d12core=d");
             }
-            else if (BuildConfig.PIXEL_RUNTIME && shortcut != null && SessionLaunchExtras.useBattleNetSoftwareDisplay(shortcut.path)) {
+            else if (BuildConfig.MODERN_WINE_RUNTIME && shortcut != null && SessionLaunchExtras.useBattleNetSoftwareDisplay(shortcut.path)) {
                 // Keep Wine's early X11 GPU enumeration on the known working empty directory.
                 // Only bnet.bat publishes the wrapper on an explicit launcher start. Opening
                 // the setup window can happen before the Update Agent has even started.
@@ -966,7 +966,7 @@ import java.util.concurrent.Executors;
                         driverDir = stagedDir;
                         envVars.put("WHP_BNET_STAGED_ICD", "1");
                     } catch (IOException e) {
-                        preloaderDialog.stage("Vulkan-Wrapper konnte nicht vorbereitet werden: " + e.getMessage());
+                        preloaderDialog.stage("Could not prepare the Vulkan wrapper: " + e.getMessage());
                         Log.e(TAG_GUEST_DEBUG, "Could not stage the Battle.net Vulkan driver", e);
                     }
                 }
@@ -975,9 +975,9 @@ import java.util.concurrent.Executors;
                 envVars.put("DISABLE_WEHAVEPHONES_VULKAN_COMPAT", "1");
                 envVars.put("VK_LOADER_DEBUG", "error,warn,driver");
             }
-            if (BuildConfig.PIXEL_RUNTIME && shortcut != null && "WeHavePhones Installer".equals(shortcut.name)) {
+            if (BuildConfig.MODERN_WINE_RUNTIME && shortcut != null && "WeHavePhones Installer".equals(shortcut.name)) {
                 envVars.put("VK_LOADER_DEBUG", "error,warn,driver");
-                envVars.put("PIXEL_INSTALLER_X11_PROBE", "1");
+                envVars.put("WHP_INSTALLER_X11_PROBE", "1");
                 xServer.startupTrace = preloaderDialog::record;
                 envVars.put("WINEDEBUG", "-all,err+all,warn+module,warn+x11drv,trace+x11drv,warn+winediag,warn+system,warn+vulkan,trace+xrandr,trace+xvidmode,trace+xim,warn+seh,trace+seh");
             }
@@ -1070,9 +1070,9 @@ import java.util.concurrent.Executors;
         if (companionProgram != null) winHandler.exec(companionProgram);
         if (wineRequestHandler == null) wineRequestHandler = new WineRequestHandler(this);
         wineRequestHandler.start();
-        if (!BuildConfig.PIXEL_RUNTIME) queueWinHandlerLiteStart();
+        if (!BuildConfig.MODERN_WINE_RUNTIME) queueWinHandlerLiteStart();
         environment.startEnvironmentComponents(preloaderDialog::stage);
-        preloaderDialog.stage("Warte auf das erste sichtbare Fenster");
+        preloaderDialog.stage("Waiting for the first visible window");
         envVars.clear();
         dxwrapperConfig = null;
         audioDriverConfig = null;
@@ -1288,7 +1288,7 @@ import java.util.concurrent.Executors;
     private void typeSignInText(CharSequence text) {
         KeyEvent[] events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toString().toCharArray());
         if (events == null) {
-            if (!BuildConfig.PIXEL_RUNTIME) {
+            if (!BuildConfig.MODERN_WINE_RUNTIME) {
                 sendImeTextToBridge(text.toString(), false);
                 return;
             }
@@ -1346,7 +1346,7 @@ import java.util.concurrent.Executors;
     }
 
     private void sendImeTextToBridge(String text, boolean submit) {
-        if (!BuildConfig.PIXEL_RUNTIME) {
+        if (!BuildConfig.MODERN_WINE_RUNTIME) {
             if (winHandler != null) winHandler.imeCommitText(text == null ? "" : text, submit);
             return;
         }
@@ -1958,7 +1958,7 @@ import java.util.concurrent.Executors;
         if (dxwrapper.startsWith("dxvk")) {
             String ver = resolveDxvkVersion();
             // A new cache id makes existing containers extract the overlay.
-            if (getDxvkAarch64Overlay(ver) != null) ver += BuildConfig.PIXEL_RUNTIME ? "+aarch64-pixel-bcn1" : "+aarch64-notrace";
+            if (getDxvkAarch64Overlay(ver) != null) ver += BuildConfig.MODERN_WINE_RUNTIME ? "+aarch64-powervr-bcn1" : "+aarch64-notrace";
             if (dxwrapper.equals("dxvk+vkd3d")) {
                 // Vanilla default: dxvk enabled, vkd3d not installed (vkd3dVersion=None).
                 return "dxvk-" + ver + ";vkd3d-None";
@@ -2233,7 +2233,7 @@ import java.util.concurrent.Executors;
         TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "container_pattern_common.tzst", rootDir, onExtractFileListener);
         // Vanilla: install native input helper (libfakeinput.so) into imagefs so it can be LD_PRELOAD'ed.
         ensureFakeInputInstalled(rootDir);
-        if (!BuildConfig.PIXEL_RUNTIME) ensureWinHandlerLiteInstalled(rootDir);
+        if (!BuildConfig.MODERN_WINE_RUNTIME) ensureWinHandlerLiteInstalled(rootDir);
         ensureUrlOpenerInstalled(rootDir);
         TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "pulseaudio.tzst", new File(getFilesDir(), "pulseaudio"));
         WineUtils.applySystemTweaks(this, wineInfo);

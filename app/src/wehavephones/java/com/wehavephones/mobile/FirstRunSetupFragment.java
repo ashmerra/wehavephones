@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.wehavephones.BuildConfig;
 import com.wehavephones.R;
 import com.wehavephones.XServerDisplayActivity;
 import com.wehavephones.container.Container;
@@ -97,14 +98,16 @@ public class FirstRunSetupFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         activity = (WeHavePhonesActivity)getActivity();
-        view.findViewById(R.id.BTStartupReport).setOnClickListener(v -> {
+        View startupLog = view.findViewById(R.id.BTStartupReport);
+        startupLog.setVisibility(BuildConfig.MODERN_WINE_RUNTIME ? View.VISIBLE : View.GONE);
+        startupLog.setOnClickListener(v -> {
             String report = activity.getSharedPreferences("startup_diagnostics", 0).getString("report",
-                    "Noch kein Startprotokoll vorhanden. Einmal Install Battle.net starten.");
-            new android.app.AlertDialog.Builder(activity).setTitle("Letzter Start").setMessage(report)
-                    .setPositiveButton("Kopieren", (dialog, which) -> {
+                    getString(R.string.wehavephones_startup_log_empty));
+            new android.app.AlertDialog.Builder(activity).setTitle(R.string.wehavephones_startup_log).setMessage(report)
+                    .setPositiveButton(R.string.wehavephones_diag_copy, (dialog, which) -> {
                         android.content.ClipboardManager clipboard = activity.getSystemService(android.content.ClipboardManager.class);
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Pixel Forever", report));
-                    }).setNegativeButton("Schließen", null).show();
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.wehavephones_startup_log), report));
+                    }).setNegativeButton(android.R.string.ok, null).show();
         });
         setupLog = view.findViewById(R.id.TVSetupLog);
         progressBar = view.findViewById(R.id.PBSetup);

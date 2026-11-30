@@ -136,7 +136,7 @@ public final class BattleNetManager {
         // Qt's cached GDI surface overwrites CEF after focus. Direct drawing avoids
         // that surface; restrict it to this new client's executable, including
         // the installer child which bypasses bnet.bat.
-        String bat = WeHavePhonesLaunchPlan.installerBat(resolvedGuestPath, freshInstall, bnetFlags, BuildConfig.PIXEL_RUNTIME);
+        String bat = WeHavePhonesLaunchPlan.installerBat(resolvedGuestPath, freshInstall, bnetFlags, BuildConfig.MODERN_WINE_RUNTIME);
         File batFile = WeHavePhonesPaths.setupBat(container);
         if (!FileUtils.write(batFile, bat.getBytes(StandardCharsets.UTF_8))) {
             error.append("Could not write ").append(batFile.getName());
@@ -197,7 +197,7 @@ public final class BattleNetManager {
             return;
         }
         try {
-            if (BuildConfig.PIXEL_RUNTIME) stageQtLauncher(activity, container);
+            if (BuildConfig.MODERN_WINE_RUNTIME) stageQtLauncher(activity, container);
             String guestPath = toGuestPath(container, installer);
             if (guestPath.toLowerCase(Locale.US).startsWith("c:\\")) {
                 File target = new File(WeHavePhonesPaths.driveC(container), installer.getName());

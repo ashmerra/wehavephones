@@ -43,7 +43,7 @@ TOOLCHAIN_URL="https://github.com/bylaws/llvm-mingw/releases/download/${TOOLCHAI
 
 OUT_DIR="out/arm-graphics"
 CACHE_DIR="out/_cache"
-PIXEL_DXVK=0
+POWERVR_DXVK=0
 SKIP_DXVK=0
 SKIP_VKD3D=0
 SWAPTRACE=0
@@ -63,7 +63,7 @@ Options:
   --vkd3d-version <tag>     Default: v2.8
   --skip-dxvk               Build only vkd3d-proton
   --skip-vkd3d              Build only dxvk
-  --pixel-dxvk              Apply Pixel PowerVR patches and select the Pixel APK overlay
+  --powervr-dxvk              Apply the PowerVR patches and select the modern Wine overlay
   --swaptrace               Add the per-frame SWAPTRACE debug logging (debugging only)
   --package-dxvk            Pack the DXVK DLLs into the app's aarch64 overlay
                             (app/src/main/assets/dxwrapper/aarch64/dxvk-2.3.1.tzst)
@@ -93,9 +93,9 @@ while [[ $# -gt 0 ]]; do
       SKIP_VKD3D=1
       shift
       ;;
-    --pixel-dxvk)
-      PIXEL_DXVK=1
-      DXVK_OVERLAY="app/src/wehavephonesPixel/assets/dxwrapper/aarch64/dxvk-2.3.1.tzst"
+    --powervr-dxvk)
+      POWERVR_DXVK=1
+      DXVK_OVERLAY="app/src/modernWine/assets/dxwrapper/aarch64/dxvk-2.3.1.tzst"
       shift
       ;;
     --swaptrace)
@@ -133,8 +133,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "${PIXEL_DXVK}" == 1 && ( "${SKIP_DXVK}" == 1 || "${DXVK_VERSION}" != v2.3.1 ) ]]; then
-  echo "--pixel-dxvk requires DXVK v2.3.1." >&2
+if [[ "${POWERVR_DXVK}" == 1 && ( "${SKIP_DXVK}" == 1 || "${DXVK_VERSION}" != v2.3.1 ) ]]; then
+  echo "--powervr-dxvk requires DXVK v2.3.1." >&2
   exit 1
 fi
 
@@ -568,7 +568,7 @@ EOF
 if [[ "${SKIP_DXVK}" != "1" ]]; then
   echo "==> Building DXVK ${DXVK_VERSION} (aarch64)"
   run_with_proxy_fallback git clone --depth 1 --branch "${DXVK_VERSION}" "${DXVK_REPO_URL}" "${DXVK_SRC}"
-  if [[ "${PIXEL_DXVK}" == 1 ]]; then
+  if [[ "${POWERVR_DXVK}" == 1 ]]; then
     git -C "${DXVK_SRC}" apply /work/patches/pixel11-dxvk.patch
     git -C "${DXVK_SRC}" apply /work/patches/pixel-bcn/upload.patch
     cp /work/patches/pixel-bcn/{bcdec,pixel_bcn}.h "${DXVK_SRC}/src/dxvk/"
@@ -691,7 +691,7 @@ docker exec -t \
   -e "DXVK_REPO_URL=${DXVK_REPO_URL}" -e "DXVK_VERSION=${DXVK_VERSION}" \
   -e "VKD3D_REPO_URL=${VKD3D_REPO_URL}" -e "VKD3D_VERSION=${VKD3D_VERSION}" \
   -e "TOOLCHAIN_TAR=${TOOLCHAIN_TAR}" -e "TOOLCHAIN_URL=${TOOLCHAIN_URL}" \
-  -e "PIXEL_DXVK=${PIXEL_DXVK}" \
+  -e "POWERVR_DXVK=${POWERVR_DXVK}" \
   -e "SKIP_DXVK=${SKIP_DXVK}" -e "SKIP_VKD3D=${SKIP_VKD3D}" -e "SWAPTRACE=${SWAPTRACE}" \
   -e "VKD3D_WINE_ARM64_WORKAROUND=${VKD3D_WINE_ARM64_WORKAROUND:-0}" \
   "${DOCKER_CONTAINER_NAME}" \

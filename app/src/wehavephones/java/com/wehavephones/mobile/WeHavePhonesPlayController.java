@@ -176,7 +176,7 @@ public final class WeHavePhonesPlayController {
             if (live != null && live.isSessionActive()) {
                 Container container = live.getContainer();
                 // Forward an explicit Open request even when only a Battle.net helper remains.
-                if (BuildConfig.PIXEL_RUNTIME && !BattleNetAgentJobs.isRunning() && !OneButtonLauncher.isRunning() && !RuntimeStageController.isRunning() &&
+                if (BuildConfig.MODERN_WINE_RUNTIME && !BattleNetAgentJobs.isRunning() && !OneButtonLauncher.isRunning() && !RuntimeStageController.isRunning() &&
                         ProcessScanner.findWowProcess() == null) {
                     if (!prepareQtLauncher(activity, container, listener)) return;
                     WinHandler handler = live.getWinHandler();
@@ -198,8 +198,8 @@ public final class WeHavePhonesPlayController {
             final Container container = result.container;
             WeHavePhonesStatus status = WeHavePhonesStatus.load(activity.getApplicationContext());
             BattleNetGames.Game selected = BattleNetGames.pick(status.games, WeHavePhonesConfig.getProductDir(activity));
-            if (BuildConfig.PIXEL_RUNTIME && !prepareQtLauncher(activity, container, listener)) return;
-            final File shortcut = BuildConfig.PIXEL_RUNTIME ? WeHavePhonesShortcuts.ensureQtBnetShortcut(container)
+            if (BuildConfig.MODERN_WINE_RUNTIME && !prepareQtLauncher(activity, container, listener)) return;
+            final File shortcut = BuildConfig.MODERN_WINE_RUNTIME ? WeHavePhonesShortcuts.ensureQtBnetShortcut(container)
                     : WeHavePhonesShortcuts.ensureBnetShortcut(container);
             if (shortcut == null) {
                 activity.runOnUiThread(() -> listener.onStageUpdate(activity.getString(R.string.wehavephones_stage_launch_failed), true));
@@ -240,7 +240,7 @@ public final class WeHavePhonesPlayController {
             BattleNetManager.stageQtLauncher(activity, container);
             return true;
         } catch (IOException e) {
-            activity.runOnUiThread(() -> listener.onStageUpdate("Battle.net Software-OpenGL: " + e.getMessage(), true));
+            activity.runOnUiThread(() -> listener.onStageUpdate("Could not prepare Battle.net software OpenGL: " + e.getMessage(), true));
             return false;
         }
     }

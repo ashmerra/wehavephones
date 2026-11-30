@@ -124,18 +124,18 @@ public final class BattleNetLauncherLog {
     private int loginFormLoads;
     private final ArrayList<String> authenticationEvents = new ArrayList<>();
 
-    private String rendererList = "unbekannt";
+    private String rendererList = "unknown";
     private boolean softwareOpenGlRequested, softwareQuickRequested, uiStarted, uiUnwinding;
 
     public String graphicsSummary() {
-        return "Chromium-Startflags im Battle.net-Log: " + (commandLine.isEmpty() ? "unbekannt" :
+        return "Chromium flags in the Battle.net log: " + (commandLine.isEmpty() ? "unknown" :
                 "disable-software-rasterizer=" + commandLine.contains("--disable-software-rasterizer")
                 + ", disable-gpu-compositing=" + commandLine.contains("--disable-gpu-compositing"))
-                + "\nQt Quick Software im Log: " + softwareQuickRequested
-                + "\nQt OpenGL Software im Log: " + softwareOpenGlRequested
-                + "\nAngeforderte Renderer: " + rendererList
-                + "\nUI-Initialisierung im Log: " + uiStarted
-                + "\nUI-Abbau im Log: " + uiUnwinding + "\n";
+                + "\nQt Quick software backend requested: " + softwareQuickRequested
+                + "\nQt software OpenGL requested: " + softwareOpenGlRequested
+                + "\nRequested renderers: " + rendererList
+                + "\nUI initialization logged: " + uiStarted
+                + "\nUI teardown logged: " + uiUnwinding + "\n";
     }
 
     public void feed(String line) {

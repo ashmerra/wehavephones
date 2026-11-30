@@ -34,7 +34,7 @@ public final class WeHavePhonesShortcuts {
     }
 
     public static File ensureQtBnetShortcut(Container container) {
-        return ensureStableLauncherShortcut(container, "Pixel Battle.net", QT_BNET_TARGET);
+        return ensureStableLauncherShortcut(container, "Battle.net Software OpenGL", QT_BNET_TARGET);
     }
 
     public static File ensureWowShortcut(Container container) {

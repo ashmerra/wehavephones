@@ -1,4 +1,4 @@
-"""Regenerate the Pixel one-device variant from the pinned guest wrapper (Python 3.14+)."""
+"""Regenerate the PowerVR single-device library from the pinned guest wrapper (Python 3.14+)."""
 from hashlib import sha256
 from pathlib import Path
 import tarfile
@@ -12,4 +12,4 @@ if sha256(library).hexdigest() != "fd7e6efc219b63017dab830ccfb58f36d141faaa45b81
 offset = 0xD0C20 - 0x4000
 assert library[offset:offset + 4] == bytes.fromhex("08 02 80 52")  # mov w8, #16
 library[offset:offset + 4] = bytes.fromhex("28 00 80 52")  # mov w8, #1
-(root.parent / "wehavephonesPixel/jniLibs/arm64-v8a/libpixel_single_gpu.so").write_bytes(library)
+(root.parent / "modernWine/jniLibs/arm64-v8a/libwhp_powervr_wrapper.so").write_bytes(library)

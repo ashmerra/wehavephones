@@ -49,7 +49,7 @@
                 android:id="@+id/BTStartupReport"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Startprotokoll" />
+                android:text="@string/wehavephones_startup_log" />
             <TextView
                 android:id="@+id/TVFirstRunLabel"
                 android:layout_width="wrap_content"

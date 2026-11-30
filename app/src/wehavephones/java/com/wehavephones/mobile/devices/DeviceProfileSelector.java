@@ -134,7 +134,7 @@ public final class DeviceProfileSelector {
         plan.env.putAll(profile.env);
         plan.vulkanCompatLayer = profile.vulkanCompatLayer;
         plan.wowApiArg = profile.wowApiArg;
-        if (BuildConfig.PIXEL_RUNTIME && "Google".equalsIgnoreCase(identity.manufacturer) && PIXEL_SINGLE_GPU_MODELS.contains(identity.model)
+        if (BuildConfig.MODERN_WINE_RUNTIME && "Google".equalsIgnoreCase(identity.manufacturer) && PIXEL_SINGLE_GPU_MODELS.contains(identity.model)
                 && DeviceIdentity.VENDOR_POWERVR.equals(identity.gpuVendor)) {
             plan.driverId = DeviceRules.SYSTEM_DRIVER;
             plan.useAdrenotools = false;

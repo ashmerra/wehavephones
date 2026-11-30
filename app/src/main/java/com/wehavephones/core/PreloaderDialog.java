@@ -20,7 +20,7 @@ public class PreloaderDialog {
     private final Callback<String> guestLine = line -> {
         if (!line.trim().isEmpty()) record(line);
     };
-    private volatile String stage = "X-Server initialisieren";
+    private volatile String stage = "Initializing the X server";
     private long started;
     private final StringBuilder probe = new StringBuilder();
     private final java.util.ArrayDeque<String> requests = new java.util.ArrayDeque<>();
@@ -35,7 +35,7 @@ public class PreloaderDialog {
 
     public synchronized void record(String value) {
         String line = value.substring(0, Math.min(320, value.length()));
-        if (line.startsWith("[X11-Test]")) {
+        if (line.startsWith("[X11 probe]")) {
             if (probe.length() < 3000) probe.append(line).append('\n');
             return;
         }
@@ -47,7 +47,7 @@ public class PreloaderDialog {
             repeated++;
             return;
         }
-        if (repeated > 0) lines.addLast("(+" + repeated + " Wiederholungen)");
+        if (repeated > 0) lines.addLast("(+" + repeated + " repeats)");
         repeated = 0;
         while (lines.size() >= 100) lines.removeFirst();
         lines.addLast(line);
@@ -58,8 +58,8 @@ public class PreloaderDialog {
     }
 
     private String history() {
-        return probe.toString() + "X11-Anfragen (zuletzt)\n" + android.text.TextUtils.join("\n", requests)
-                + "\nProzessverlauf\n" + android.text.TextUtils.join("\n", lines)
+        return probe.toString() + "Recent X11 requests\n" + android.text.TextUtils.join("\n", requests)
+                + "\nProcess output\n" + android.text.TextUtils.join("\n", lines)
                 + (repeated > 0 ? " (+" + repeated + ")" : "");
     }
 
@@ -78,8 +78,8 @@ public class PreloaderDialog {
         label.setOnClickListener(v -> {
             android.content.ClipboardManager clipboard = activity.getSystemService(android.content.ClipboardManager.class);
             long seconds = (android.os.SystemClock.elapsedRealtime() - started) / 1000;
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Startprotokoll", report(seconds)));
-            android.widget.Toast.makeText(activity, "Startprotokoll kopiert", android.widget.Toast.LENGTH_SHORT).show();
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Startup log", report(seconds)));
+            android.widget.Toast.makeText(activity, "Startup log copied", android.widget.Toast.LENGTH_SHORT).show();
         });
         ProcessHelper.addDebugCallback(guestLine);
         Runnable refresh = new Runnable() {
@@ -89,12 +89,12 @@ public class PreloaderDialog {
                 String output;
                 synchronized (PreloaderDialog.this) {
                     String[] copy = lines.toArray(new String[0]);
-                    output = copy.length == 0 ? "Noch keine Prozessausgabe" :
+                    output = copy.length == 0 ? "Waiting for process output" :
                         android.text.TextUtils.join("\n", java.util.Arrays.copyOfRange(copy, Math.max(0, copy.length - 4), copy.length));
-                    if (attachFailure != null) output = "Wine konnte den X11-Treiber nicht starten.\n" + attachFailure;
+                    if (attachFailure != null) output = "Wine could not initialize its X11 driver.\n" + attachFailure;
                 }
                 long seconds = (android.os.SystemClock.elapsedRealtime() - started) / 1000;
-                label.setText("Start · " + seconds + " s\n" + stage + "\n\n" + output + "\n\nZum Kopieren auf den Text tippen");
+                label.setText("Start · " + seconds + " s\n" + stage + "\n\n" + output + "\n\nTap to copy the startup log");
                 if (seconds / 5 != lastSaved) {
                     lastSaved = seconds / 5;
                     activity.getSharedPreferences("startup_diagnostics", 0).edit().putString("report", report(seconds)).apply();

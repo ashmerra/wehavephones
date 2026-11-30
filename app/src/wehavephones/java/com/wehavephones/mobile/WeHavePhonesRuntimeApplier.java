@@ -96,13 +96,11 @@ public final class WeHavePhonesRuntimeApplier {
         if (!checkWineLayer(context, profile, result)) return result;
 
         File wineRoot = new File(WeHavePhonesPaths.imageFsDir(context), "opt/" + profile.wineVersion);
-        if (com.wehavephones.core.PackagedWine.applies(context, wineRoot)) {
-            try {
-                com.wehavephones.core.PackagedWine.prepare(context, wineRoot);
-            } catch (java.io.IOException e) {
-                result.fail("Could not prepare the installed Wine runtime: " + e.getMessage());
-                return result;
-            }
+        try {
+            com.wehavephones.core.PackagedWine.prepare(context, wineRoot);
+        } catch (java.io.IOException e) {
+            result.fail("Could not prepare the Wine runtime: " + e.getMessage());
+            return result;
         }
 
         try {
@@ -284,7 +282,7 @@ public final class WeHavePhonesRuntimeApplier {
             // Later artifacts can depend on earlier ones, so stop at the
             // first failure.
             if (result.errors.size() > errorsBefore) break;
-            // The modern Pixel APK provides the patched server in nativeLibraryDir.
+            // The modern Wine runtime provides the patched server in nativeLibraryDir.
             if ("opt/{wineVersion}/bin/wineserver".equals(artifact.target)
                     && com.wehavephones.core.PackagedWine.applies(context, new File(imageFsDir, "opt/" + profile.wineVersion))) continue;
             File target = resolveTarget(imageFsDir, container, profile, artifact.target);

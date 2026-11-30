@@ -66,7 +66,7 @@ public class WineInfo implements Parcelable {
             if (this == MAIN_WINE_VERSION || (path != null && PackagedWine.applies(context, new File(path)))) {
                 return "wine";
             }
-            return (new File(path, "/bin/wine")).isFile() ? "wine" : "wine64";
+            return (new File(path, "bin/wine").isFile() || new File(path, "bin/wine.pre-apk").isFile()) ? "wine" : "wine64";
         }
         if (this == MAIN_WINE_VERSION) {
             File wineBinDir = new File(ImageFs.find(context).getRootDir(), "/opt/wine/bin");
