@@ -15,15 +15,15 @@
   "wowBat": "@echo off\r\ncd /d \"{wowDir}\\{productDir}\"\r\ncopy /Y \"C:\\arm64-vkd3d.dll\" \"C:\\windows\\system32\\d3d12.dll\" >NUL\r\nif errorlevel 1 exit /b 1\r\ncopy /Y \"C:\\arm64-libc++.dll\" \"C:\\windows\\system32\\libc++.dll\" >NUL\r\nif errorlevel 1 exit /b 1\r\ncopy /Y \"C:\\arm64-libunwind.dll\" \"C:\\windows\\system32\\libunwind.dll\" >NUL\r\nif errorlevel 1 exit /b 1\r\n{exe} {apiArg}\r\n",
   "profiles": {
     "p10-ge34": {
-      "description": "Verified single runtime: GE-Proton 10.0-34 arm64ec with the copyable-syscall/grace ntdll pair, whose unix side lets WoW reuse unnamed esync events. Battle.net uses an in-process CEF network service to avoid utility-process crashes; WoW runs with no runtime switch.",
+      "description": "Verified single runtime: GE-Proton 10.0-34 arm64ec with the copyable-syscall/grace ntdll pair, whose unix side lets WoW reuse unnamed esync events. Battle.net uses an in-process CEF network service to avoid utility-process crashes, FEX multiblock and no V8 optimizing compiler, which start it faster. WoW runs with no runtime switch.",
       "wineVersion": "proton-10.0-34-arm64ec",
       "env": {
-        "FEX_MULTIBLOCK": "0",
+        "FEX_MULTIBLOCK": "1",
         "MESA_SHADER_CACHE_DISABLE": "false",
         "WINE_FDSAN_LEVEL": "off",
         "WINE_ESYNC_RECYCLE": "wow-arm64.exe,wowt-arm64.exe,wowb-arm64.exe,wowclassic-arm64.exe,wowclassict-arm64.exe,wowclassicb-arm64.exe"
       },
-      "bnetFlags": "--disable-gpu --enable-features=NetworkServiceInProcess2",
+      "bnetFlags": "--disable-gpu --enable-features=NetworkServiceInProcess2 --js-flags=--no-opt",
       "layer": {
         "name": "proton-10.0-34-arm64ec",
         "archive": "GE-proton-10.0-34-arm64ec.wcp",

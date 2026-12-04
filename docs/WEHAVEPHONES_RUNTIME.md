@@ -31,8 +31,8 @@ The profile is
 | Setting | Value |
 | --- | --- |
 | `wineVersion` | `proton-10.0-34-arm64ec` |
-| Battle.net flags (`bnet.bat`) | `--disable-gpu --enable-features=NetworkServiceInProcess2` |
-| Environment | `FEX_MULTIBLOCK=0`, `MESA_SHADER_CACHE_DISABLE=false`, `WINE_FDSAN_LEVEL=off`, `WINE_ESYNC_RECYCLE=` the WoW executables (see [Event reuse](#event-reuse-in-ntdll)) |
+| Battle.net flags (`bnet.bat`) | `--disable-gpu --enable-features=NetworkServiceInProcess2 --js-flags=--no-opt` |
+| Environment | `FEX_MULTIBLOCK=1`, `MESA_SHADER_CACHE_DISABLE=false`, `WINE_FDSAN_LEVEL=off`, `WINE_ESYNC_RECYCLE=` the WoW executables (see [Event reuse](#event-reuse-in-ntdll)) |
 | Graphics driver | `turnip26.3.0-devel-1b51639c20` |
 
 Artifacts it installs:
@@ -104,8 +104,16 @@ available for an explicit rollback trial.
   (`--enable-features=NetworkServiceInProcess2`) allowed sign-in and the game
   install confirmation to render. The feature name comes from
   [Chromium 108's feature definition](https://chromium.googlesource.com/chromium/src/+/refs/tags/108.0.5359.125/content/public/common/content_features.cc).
-- **FEX.** The profile sets `FEX_MULTIBLOCK=0` itself: a fresh container's FEX
-  preset would otherwise enable multiblock.
+  `--js-flags=--no-opt` turns off V8's optimizing compiler. Battle.net's client
+  and browser are 32-bit x86 code under FEX, so V8's optimized x86 code would be
+  translated a second time. Without it the S23 painted Battle.net's Play button
+  about 3.6 s sooner (5 against 5 starts, November 2026).
+- **FEX.** The profile turns multiblock on (`FEX_MULTIBLOCK=1`). Container
+  values win over every preset, so the Stability shortcuts get it too. On the S23
+  Battle.net signed in about 4 s sooner and painted Play about 7 s sooner with it
+  (5 against 5 starts, November 2026). With both changes 19 of 20 Play starts
+  reached WoW. The one failure was a freeze before sign-in that also happens
+  with multiblock off. WoW is native ARM64 and does not use FEX.
   The archive's asset ID is `2508`, but both bundled bridges identify as
   `FEX-2601-116-g1268a39` ([source revision](https://github.com/FEX-Emu/FEX/tree/1268a3910cae02ceb1f3854b647a2397a24f7df7)).
   Use that revision when checking supported controls. In particular, code
@@ -118,7 +126,9 @@ available for an explicit rollback trial.
   and apply to the Wine session and its children. They are not isolated to
   Battle.net if a game is subsequently started in the same session.
   An overnight boot screen on the S23+
-  found no speed gain from strict split locks or multiblock. `FEX_SMCCHECKS=full`
+  found no speed gain from strict split locks. Its screenshot timing varied by
+  tens of seconds between starts, too much to show the multiblock gain that
+  timing from Battle.net's own log found later. `FEX_SMCCHECKS=full`
   stalled before rendering in all five clean trials. Retain `mtrack` on this
   setup. That screen did not reproduce the baseline's intermittent hang and
   did not include WoW validation.
