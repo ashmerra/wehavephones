@@ -355,9 +355,19 @@ public final class OneButtonLauncher {
             stage(Stage.LAUNCHING, appContext.getString(R.string.wehavephones_launch_launching, attempt.describe()));
             long attemptStart = SystemClock.elapsedRealtime();
             int launchesBefore = tail != null ? tail.log.getLaunches().size() : 0;
+            int requestsBefore = tail != null ? tail.log.launchRequests(product.uid) : 0;
             boolean sent = perform(attempt, liveWinHandler());
             int waitSeconds = attempt.path == WeHavePhonesLaunchPlan.Path.PLAY ? plan.playWaitSeconds : plan.timeouts.spawnSeconds;
             boolean spawned = sent && waitForSpawn(waitSeconds * 1000L, launchesBefore);
+            if (!spawned && sent && attempt.path == WeHavePhonesLaunchPlan.Path.PLAY && launchAccepted(requestsBefore)) {
+                // Battle.net took the click but first pauses other games' downloads and
+                // waits for Agent (18 s on the S23 with a Retail patch downloading). Its
+                // Play button stays dimmed meanwhile, and another probe would read it as
+                // greyed out and end the launch.
+                event("Battle.net accepted Play and is still starting the game. Waiting up to "
+                        + plan.timeouts.spawnSeconds + " s");
+                spawned = waitForSpawn(plan.timeouts.spawnSeconds * 1000L, launchesBefore);
+            }
             recordAttempt(attempt.path.id(), attempt.code, spawned, SystemClock.elapsedRealtime() - attemptStart);
             if (spawned) {
                 finishLaunched(attempt.describe());
@@ -936,6 +946,12 @@ public final class OneButtonLauncher {
         event("Play button probe: " + state + " (fill " + BattleNetPlayButton.hex(playFill)
                 + ", gear " + BattleNetPlayButton.hex(gearFill) + ")");
         return state;
+    }
+
+    /** Battle.net logged a new {@code LaunchBinary} for the game since {@code requestsBefore}. */
+    private boolean launchAccepted(int requestsBefore) {
+        BattleNetLauncherLog log = pollLog(WeHavePhonesPaths.bnetLogsDir(container));
+        return log != null && log.launchRequests(product.uid) > requestsBefore;
     }
 
     private boolean waitForSpawn(long timeoutMs, int launchesBefore) {

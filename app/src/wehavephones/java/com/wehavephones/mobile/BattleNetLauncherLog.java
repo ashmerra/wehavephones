@@ -84,6 +84,7 @@ public final class BattleNetLauncherLog {
     private static final Pattern FIELD = Pattern.compile("(?:^|\\s)([A-Za-z][A-Za-z0-9_]*)=");
     private static final Pattern LAUNCHED = Pattern.compile("\\[InstallManager\\].*? Launched (.+?) with args: (.*), pid: (\\d+)");
     private static final Pattern GAME_RUNNING = Pattern.compile("Game is running: (\\S+)");
+    private static final Pattern LAUNCH_BINARY = Pattern.compile("\\[GameLaunchController\\].*? LaunchBinary: uid=(\\S+)");
     private static final Pattern UPDATE_STARTING = Pattern.compile("\\[InstallManager\\].*? Starting \\[\\w+\\] (?:UPDATE|INSTALL|REPAIR) operation for \"([^\"]+)\"");
     private static final Pattern UPDATE_FAILED = Pattern.compile("\\[InstallManager\\].*? (?:Update|Install|Repair) failed: (\\S+)");
     private static final Pattern AGENT_ERROR = Pattern.compile("\\[InstallManager\\].*? An agent error occurred: ([^,\\s]+), code=(\\d+) url=/(?:update|install|repair)/");
@@ -106,6 +107,7 @@ public final class BattleNetLauncherLog {
     private final HashMap<String, LinkedHashMap<String, String>> products = new HashMap<>();
     private final ArrayList<Launch> launches = new ArrayList<>();
     private final ArrayList<String> runningGames = new ArrayList<>();
+    private final HashMap<String, Integer> launchRequests = new HashMap<>();
     private final HashMap<String, Integer> updateStarts = new HashMap<>();
     private final HashMap<String, Integer> updateFailures = new HashMap<>();
     private final HashMap<String, String> agentErrors = new HashMap<>();
@@ -185,6 +187,11 @@ public final class BattleNetLauncherLog {
         matcher = GAME_RUNNING.matcher(line);
         if (matcher.find()) {
             runningGames.add(matcher.group(1).toLowerCase(Locale.ROOT));
+            return;
+        }
+        matcher = LAUNCH_BINARY.matcher(line);
+        if (matcher.find()) {
+            launchRequests.merge(normalize(matcher.group(1)), 1, Integer::sum);
             return;
         }
         matcher = UPDATE_STARTING.matcher(line);
@@ -461,6 +468,16 @@ public final class BattleNetLauncherLog {
             if (wanted.isEmpty() || wanted.equals(launch.uid)) return launch;
         }
         return null;
+    }
+
+    /**
+     * How many launches of {@code uid} Battle.net accepted ({@code LaunchBinary},
+     * logged when its Play button is pressed). The game can start well after it:
+     * Battle.net first pauses other products' downloads and waits for Agent.
+     */
+    public int launchRequests(String uid) {
+        Integer count = launchRequests.get(normalize(uid));
+        return count != null ? count : 0;
     }
 
     /** How many update, install or repair operations Battle.net started for {@code uid}. */

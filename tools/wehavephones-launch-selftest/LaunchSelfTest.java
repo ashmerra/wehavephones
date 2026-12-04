@@ -202,6 +202,8 @@ public final class LaunchSelfTest {
         check("warm: game running", true, log.isGameRunning("wow"));
         check("warm: era not installed -> updating", true, log.isUpdating("wow_classic_era"));
         check("warm: no launch for other uid", true, log.lastLaunch("wow_classic") == null);
+        check("warm: Play click accepted", 1, log.launchRequests("wow"));
+        check("warm: no Play click for other uid", 0, log.launchRequests("wow_classic"));
         check("warm: installPath with spaces", "C:/Program Files (x86)/World of Warcraft", log.productFields("wow").get("installPath"));
     }
 

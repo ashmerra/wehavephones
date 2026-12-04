@@ -542,7 +542,12 @@ saved or entered password into it. That path is gone.)
      pixels from its bottom-left corner (`wehavephones-launch-products.json`),
      every 10 s until the launcher logs `Launched … pid: N` or a WoW process
      appears: after sign-in the page can take tens of seconds to render on the
-     phone and drops clicks until then. Before each click the button's own
+     phone and drops clicks until then. When Battle.net has logged
+     `LaunchBinary` for the game, it took the click, and Play waits up to
+     `timeouts.spawnSeconds` (30) for the game instead of clicking again. It
+     first pauses other games' downloads and waits for Agent, 18 s on the S23
+     with a Retail patch downloading, and its dimmed Play button would read as
+     greyed out meanwhile. Before each click the button's own
      pixels are checked (`BattleNetPlayButton`): Battle.net paints Play in the
      game's accent colour and dims it to about half when the game cannot
      launch, and the settings gear beside it keeps the accent colour, so the
