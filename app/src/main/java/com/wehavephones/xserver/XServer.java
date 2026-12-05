@@ -18,6 +18,7 @@ import java.util.EnumMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class XServer {
+    public volatile com.wehavephones.core.Callback<String> startupTrace;
     private static final byte IME_BRIDGE_KEYCODE_START = (byte)120;
     private static final byte IME_BRIDGE_KEYCODE_END = (byte)127;
     private static final String IME_LOG_TAG = "ImeBridge";

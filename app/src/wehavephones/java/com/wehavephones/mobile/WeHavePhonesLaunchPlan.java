@@ -46,7 +46,7 @@ public final class WeHavePhonesLaunchPlan {
     public static final String WOW_DIR = "C:\\Program Files\\World of Warcraft";
 
     /** Configure only a new Battle.net installation before its automatic client launch. */
-    public static String installerBat(String executable, boolean freshInstall, String bnetFlags) {
+    public static String installerBat(String executable, boolean freshInstall, String bnetFlags, boolean softwareRenderer) {
         String graphics = freshInstall
                 ? "reg.exe add \"HKCU\\Software\\Wine\\AppDefaults\\Battle.net.exe\\X11 Driver\""
                     + " /v ClientSideGraphics /t REG_SZ /d N /f >NUL\r\n"
@@ -55,7 +55,8 @@ public final class WeHavePhonesLaunchPlan {
         // The bootstrapper forwards these arguments to its automatic client
         // launch, which otherwise bypasses the runtime profile's bnet.bat.
         String flags = freshInstall && bnetFlags != null ? bnetFlags.trim() : "";
-        return "@echo off\r\n" + graphics + "\"" + executable + "\""
+        String renderer = softwareRenderer ? "setlocal\r\ncall \"C:\\whp-bnet-gl\\renderer-env.bat\"\r\nif errorlevel 1 exit /b 1\r\n" : "";
+        return "@echo off\r\n" + renderer + graphics + "\"" + executable + "\""
                 + (flags.isEmpty() ? "" : " " + flags) + "\r\n";
     }
 

@@ -327,6 +327,45 @@ current user keeps full access, which is what Battle.net checks.
 - Its exported and static symbols match the layer's server, apart from the
   now unused `anonymous_logon_sid` and compiler inlining differences.
 
+### Running Wine with Android target SDK 36
+
+To build the WeHavePhones debug APK with the packaged Wine runtime, run:
+
+```sh
+scripts/build-wehavephones.sh --modern-runtime
+```
+
+Use `--release --modern-runtime` for a signed release. The equivalent Gradle
+property is `-PwehavephonesModernRuntime=true` for either WeHavePhones build
+type. The usual APK paths, app IDs, version and signing settings apply.
+The default build targets API 28.
+
+In the API 36 build, the profile for Pixel 11 and Pixel 11 Pro with PowerVR selects Direct3D 11, CPU BC texture decoding and complete window
+texture uploads. Battle.net uses Qt software OpenGL. To rebuild the ARM64 DXVK
+overlay, pass `--powervr-dxvk --skip-vkd3d --package-dxvk` to
+`scripts/build-arm-graphics-dlls-docker.sh`.
+
+The API 36 build packages `wine`, `wine-preloader` and `wineserver` as ARM64
+executables in its native library directory. The first two executables come
+from the pinned GE 10.0-34 WCP. For the server, use the same Wine source and
+protocol generation steps above, apply `patches/wine/server-android-nls-directory.patch`
+after the file-owner patch, and cross-build with NDK 22.1.7171670 and 16 KiB
+load alignment. Strip and install the output as
+`app/src/modernWine/jniLibs/arm64-v8a/libwhp_wineserver.so`.
+`PackagedWine` refreshes the three container links when Android moves the APK.
+The launcher supplies `WHP_WINE_NLS_DIR` so the server can find the layer's
+locale tables independently of the APK installation path.
+
+To rebuild the X11 startup probe with the Android NDK toolchain configured
+by `scripts/setup-dev.sh`:
+
+```sh
+source .tools/env.sh
+"$AARCH64_CC" -O2 -fPIE -pie -Wl,-z,max-page-size=16384 -s \
+    app/src/main/cpp/wehavephones/x11_probe.c -ldl \
+    -o app/src/modernWine/jniLibs/arm64-v8a/libwhp_x11_probe.so
+```
+
 ## The win32u and user32 WM_COPYDATA backport
 
 `patches/wine/win32u-large-copydata-wine10.patch` backports upstream Wine

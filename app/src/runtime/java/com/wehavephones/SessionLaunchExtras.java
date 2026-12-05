@@ -10,6 +10,10 @@ import java.io.File;
 public final class SessionLaunchExtras {
     private SessionLaunchExtras() {}
 
+    public static boolean useBattleNetSoftwareDisplay(String shortcutPath) {
+        return false;
+    }
+
     public static boolean canStartSession(XServerDisplayActivity activity) { return true; }
 
     /** Changes to the stopped Wine prefix before the session starts; this flavor makes none. */

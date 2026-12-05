@@ -3,11 +3,17 @@ package com.wehavephones.mobile;
 import android.app.Activity;
 import android.os.Environment;
 
+import com.wehavephones.BuildConfig;
 import com.wehavephones.container.Container;
 import com.wehavephones.core.FileUtils;
 import com.wehavephones.core.HttpUtils;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -130,7 +136,7 @@ public final class BattleNetManager {
         // Qt's cached GDI surface overwrites CEF after focus. Direct drawing avoids
         // that surface; restrict it to this new client's executable, including
         // the installer child which bypasses bnet.bat.
-        String bat = WeHavePhonesLaunchPlan.installerBat(resolvedGuestPath, freshInstall, bnetFlags);
+        String bat = WeHavePhonesLaunchPlan.installerBat(resolvedGuestPath, freshInstall, bnetFlags, BuildConfig.MODERN_WINE_RUNTIME);
         File batFile = WeHavePhonesPaths.setupBat(container);
         if (!FileUtils.write(batFile, bat.getBytes(StandardCharsets.UTF_8))) {
             error.append("Could not write ").append(batFile.getName());
@@ -171,12 +177,27 @@ public final class BattleNetManager {
         }
     }
 
+    static void stageQtLauncher(Activity activity, Container container) throws IOException {
+        Path directory = new File(WeHavePhonesPaths.driveC(container), "whp-bnet-gl").toPath();
+        Files.createDirectories(directory);
+        for (String name : new String[]{"opengl32sw.dll", "renderer-env.bat", "start.bat"}) {
+            Path temp = Files.createTempFile(directory, name, ".tmp");
+            try (InputStream source = activity.getAssets().open("wehavephones/bnet-gl/" + name)) {
+                Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp, directory.resolve(name), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+        }
+    }
+
     private static void finish(Activity activity, Container container, File installer, String source, Callback callback) {
         if (container == null) {
             postError(activity, callback, "No container available for the installer");
             return;
         }
         try {
+            if (BuildConfig.MODERN_WINE_RUNTIME) stageQtLauncher(activity, container);
             String guestPath = toGuestPath(container, installer);
             if (guestPath.toLowerCase(Locale.US).startsWith("c:\\")) {
                 File target = new File(WeHavePhonesPaths.driveC(container), installer.getName());
@@ -204,7 +225,8 @@ public final class BattleNetManager {
 
     private static File chooseDestination(Activity activity, String name) {
         File publicDownload = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-        if (publicDownload.isDirectory() && publicDownload.canWrite()) {
+        if ((android.os.Build.VERSION.SDK_INT < 29 || Environment.isExternalStorageLegacy())
+                && publicDownload.isDirectory() && publicDownload.canWrite()) {
             return new File(publicDownload, name);
         }
         File privateDir = WeHavePhonesPaths.installerDir(activity);

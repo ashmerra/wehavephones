@@ -1,5 +1,7 @@
 apply plugin: 'com.android.application'
 
+def modernWineRuntime = providers.gradleProperty('wehavephonesModernRuntime').map { it.toBoolean() }.getOrElse(false)
+
 android {
     compileSdk 36
 
@@ -7,6 +9,7 @@ android {
         applicationId 'com.wehavephones'
         minSdkVersion 26
         targetSdkVersion 28
+        buildConfigField "boolean", "MODERN_WINE_RUNTIME", "false"
         versionCode 14
         versionName "0.0.14"
 
@@ -47,6 +50,17 @@ android {
             dimension 'vendor'
             // Its own application ID, so it installs alongside upstream Winlator builds.
             applicationId 'com.wehavephones'
+            buildConfigField "boolean", "MODERN_WINE_RUNTIME", modernWineRuntime.toString()
+            manifestPlaceholders = [legacyStorageMaxSdk: modernWineRuntime ? 28 : Integer.MAX_VALUE]
+            if (modernWineRuntime) targetSdkVersion 36
+        }
+    }
+
+    if (modernWineRuntime) {
+        ['wehavephonesDebug', 'wehavephonesRelease'].each { name ->
+            def sources = sourceSets.maybeCreate(name)
+            sources.assets.srcDir('src/modernWine/assets')
+            sources.jniLibs.srcDir('src/modernWine/jniLibs')
         }
     }
 

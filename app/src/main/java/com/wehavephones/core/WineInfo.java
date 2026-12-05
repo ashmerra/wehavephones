@@ -63,10 +63,10 @@ public class WineInfo implements Parcelable {
 
     public String getExecutable(Context context, boolean wow64Mode) {
         if (isArm64EC()) {
-            if (this == MAIN_WINE_VERSION) {
+            if (this == MAIN_WINE_VERSION || (path != null && PackagedWine.applies(context, new File(path)))) {
                 return "wine";
             }
-            return (new File(path, "/bin/wine")).isFile() ? "wine" : "wine64";
+            return (new File(path, "bin/wine").isFile() || new File(path, "bin/wine.pre-apk").isFile()) ? "wine" : "wine64";
         }
         if (this == MAIN_WINE_VERSION) {
             File wineBinDir = new File(ImageFs.find(context).getRootDir(), "/opt/wine/bin");

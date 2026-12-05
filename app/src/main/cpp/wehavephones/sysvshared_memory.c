@@ -11,32 +11,8 @@
 #include <sys/ipc.h>
 #include <sys/syscall.h>
 #include <jni.h>
-#include <android/log.h>
-
-#define __u32 uint32_t
-#include <linux/ashmem.h>
-
-#define printf(...) __android_log_print(ANDROID_LOG_DEBUG, "System.out", __VA_ARGS__);
-
-static int ashmemCreateRegion(const char* name, int64_t size) {
-    int fd = open("/dev/ashmem", O_RDWR);
-    if (fd < 0) return -1;
-
-    char nameBuffer[ASHMEM_NAME_LEN] = {0};
-    strncpy(nameBuffer, name, sizeof(nameBuffer));
-    nameBuffer[sizeof(nameBuffer) - 1] = 0;
-
-    int ret = ioctl(fd, ASHMEM_SET_NAME, nameBuffer);
-    if (ret < 0) goto error;
-
-    ret = ioctl(fd, ASHMEM_SET_SIZE, size);
-    if (ret < 0) goto error;
-
-    return fd;
-    error:
-    close(fd);
-    return -1;
-}
+#include <android/sharedmem.h>
+#include <linux/memfd.h>
 
 static int memfd_create(const char *name, unsigned int flags) {
 #ifdef __NR_memfd_create
@@ -47,11 +23,10 @@ static int memfd_create(const char *name, unsigned int flags) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_wehavephones_sysvshm_SysVSharedMemory_ashmemCreateRegion(JNIEnv *env, jobject obj, jint index,
-                                                              jlong size) {
+Java_com_wehavephones_sysvshm_SysVSharedMemory_createRegion(JNIEnv *env, jclass cls, jint index, jlong size) {
     char name[32];
-    sprintf(name, "sysvshm-%d", index);
-    return ashmemCreateRegion(name, size);
+    snprintf(name, sizeof(name), "sysvshm-%d", index);
+    return size > 0 ? ASharedMemory_create(name, (size_t)size) : -1;
 }
 
 JNIEXPORT jobject JNICALL

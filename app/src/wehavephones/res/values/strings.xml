@@ -593,4 +593,10 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <!-- Battle.net controller pointer mode -->
     <string name="wehavephones_pad_pointer_on">Pointer on: left stick moves, A clicks, X right-clicks, B goes back. View turns it off.</string>
     <string name="wehavephones_pad_pointer_off">Pointer off. The controller moves Battle.net\'s highlight again.</string>
+    <string name="wehavephones_startup_log">Startup log</string>
+    <string name="wehavephones_startup_log_empty">No startup log yet. Start the Battle.net installer to record one.</string>
+    <string name="wehavephones_diag_export_wine">Export Wine log</string>
+    <string name="wehavephones_diag_no_wine_log">No readable Wine log is available.</string>
+    <string name="wehavephones_diag_wine_saved">Wine log saved (%1$d bytes).</string>
+    <string name="wehavephones_diag_wine_failed">Export failed (%1$s).</string>
 </resources>

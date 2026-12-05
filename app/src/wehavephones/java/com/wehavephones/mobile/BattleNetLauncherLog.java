@@ -126,9 +126,35 @@ public final class BattleNetLauncherLog {
     private int loginFormLoads;
     private final ArrayList<String> authenticationEvents = new ArrayList<>();
 
+    private String rendererList = "unknown";
+    private boolean softwareOpenGlRequested, softwareQuickRequested, uiStarted, uiUnwinding;
+
+    public String graphicsSummary() {
+        return "Chromium flags in the Battle.net log: " + (commandLine.isEmpty() ? "unknown" :
+                "disable-software-rasterizer=" + commandLine.contains("--disable-software-rasterizer")
+                + ", disable-gpu-compositing=" + commandLine.contains("--disable-gpu-compositing"))
+                + "\nQt Quick software backend requested: " + softwareQuickRequested
+                + "\nQt software OpenGL requested: " + softwareOpenGlRequested
+                + "\nRequested renderers: " + rendererList
+                + "\nUI initialization logged: " + uiStarted
+                + "\nUI teardown logged: " + uiUnwinding + "\n";
+    }
+
     public void feed(String line) {
         if (line == null) return;
         lineCount++;
+        if (line.contains("[Frontend]")) {
+            if (line.contains("QT_QUICK_BACKEND environment variable set with value 'software'")) softwareQuickRequested = true;
+            if (line.endsWith("(QT_OPENGL): software") || line.endsWith("Overriding requested renderer: software")) softwareOpenGlRequested = true;
+            String marker = "Supplying list of renderers: ";
+            int pos = line.indexOf(marker);
+            if (pos >= 0) {
+                String list = line.substring(pos + marker.length()).trim();
+                if (list.matches("[a-zA-Z0-9, _-]{1,80}")) rendererList = list;
+            }
+        }
+        if (line.contains("[UI] {Main}")) uiStarted = true;
+        if (line.endsWith("Destroying ObserverRecord: FullScreenExperience")) uiUnwinding = true;
         recordAuthentication(line);
         if (line.contains(LOGGED_IN)) {
             if (!loggedIn) {

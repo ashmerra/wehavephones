@@ -27,7 +27,7 @@ usage() {
 Build the WeHavePhones APK (wehavephones flavor).
 
 Usage:
-  scripts/build-wehavephones.sh [--release] [--reset-gradle]
+  scripts/build-wehavephones.sh [--release] [--modern-runtime] [--reset-gradle]
 
 Without --release this builds the debug APK. It installs as com.wehavephones.dev
 ("WeHavePhones Dev"), next to a release build, and is signed with your local debug
@@ -46,6 +46,7 @@ manifest and writes
 
 Options:
   --release        Build, verify and stage the signed release APK.
+  --modern-runtime  Target API 36 and package the Wine executables and graphics overlay.
   --reset-gradle   Clear Gradle native and wrapper caches (~/.gradle) before build.
 USAGE
 }
@@ -167,6 +168,9 @@ for arg in "$@"; do
   case "$arg" in
     --release)
       RELEASE=1
+      ;;
+    --modern-runtime)
+      export ORG_GRADLE_PROJECT_wehavephonesModernRuntime=true
       ;;
     --reset-gradle)
       GRADLE_RESET=1

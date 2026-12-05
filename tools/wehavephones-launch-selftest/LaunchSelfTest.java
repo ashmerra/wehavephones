@@ -438,14 +438,16 @@ public final class LaunchSelfTest {
 
     private static void firstLoginConfig() throws Exception {
         String installer = "D:\\Installer Folder\\Battle.net-Setup.exe";
-        String flags = "--disable-gpu --enable-features=NetworkServiceInProcess2";
-        String batch = WeHavePhonesLaunchPlan.installerBat(installer, true, flags);
+        String flags = "--disable-gpu --disable-software-rasterizer --disable-gpu-compositing --enable-features=NetworkServiceInProcess2";
+        check("standard installer uses default renderer", "@echo off\r\n\"" + installer + "\"\r\n",
+                WeHavePhonesLaunchPlan.installerBat(installer, false, flags, false));
+        String batch = WeHavePhonesLaunchPlan.installerBat(installer, true, flags, true);
         check("first installer: runtime flags forwarded with quoted installer path",
                 "\"" + installer + "\" " + flags, lastLine(batch));
         check("first installer: empty profile flags add no arguments", "\"" + installer + "\"",
-                lastLine(WeHavePhonesLaunchPlan.installerBat(installer, true, "")));
+                lastLine(WeHavePhonesLaunchPlan.installerBat(installer, true, "", true)));
         check("first installer: absent profile flags add no arguments", "\"" + installer + "\"",
-                lastLine(WeHavePhonesLaunchPlan.installerBat(installer, true, null)));
+                lastLine(WeHavePhonesLaunchPlan.installerBat(installer, true, null, true)));
         check("first installer: graphics scoped to Battle.net", true,
                 batch.contains("HKCU\\Software\\Wine\\AppDefaults\\Battle.net.exe\\X11 Driver"));
         check("first installer: direct GDI before automatic client launch", true,
@@ -453,8 +455,8 @@ public final class LaunchSelfTest {
                         && batch.indexOf("reg.exe add") < batch.indexOf("\"" + installer + "\""));
         check("first installer: failed registry preparation blocks launch", true,
                 batch.contains("if errorlevel 1 exit /b 1\r\n\"" + installer + "\""));
-        check("existing install: runtime settings left alone", "@echo off\r\n\"" + installer + "\"\r\n",
-                WeHavePhonesLaunchPlan.installerBat(installer, false, flags));
+        check("existing install: runtime settings left alone", "@echo off\r\nsetlocal\r\ncall \"C:\\whp-bnet-gl\\renderer-env.bat\"\r\nif errorlevel 1 exit /b 1\r\n\"" + installer + "\"\r\n",
+                WeHavePhonesLaunchPlan.installerBat(installer, false, flags, true));
         File dir = Files.createTempDirectory("bnet-first-login-").toFile();
         File roaming = new File(dir, "Battle.net");
         File config = new File(roaming, WeHavePhonesBnetConfig.CONFIG_NAME);

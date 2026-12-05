@@ -1,7 +1,8 @@
 package com.wehavephones.mobile;
 
 import android.content.Context;
-import android.os.Environment;
+import com.wehavephones.core.SessionLogs;
+import com.wehavephones.xenvironment.ImageFs;
 import android.view.InputDevice;
 
 import com.wehavephones.BuildConfig;
@@ -100,9 +101,9 @@ public final class WeHavePhonesDiagnostics {
         builder.append(controls(context));
 
         builder.append("\n-- Logs --\n");
-        File wineLog = new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "WeHavePhones"), "wine.log");
+        File logDir = SessionLogs.getLogDir(ImageFs.find(context));
+        File wineLog = new File(logDir, "wine.log");
         builder.append("wine.log: ").append(wineLog.getPath()).append(wineLog.isFile() ? " (" + wineLog.length() + " bytes)" : " (missing)").append('\n');
-        File logDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "WeHavePhones");
         builder.append("log dir: ").append(logDir.getPath()).append(logDir.isDirectory() ? "" : " (missing)").append('\n');
         File guestLog = new File(logDir, "guest.log");
         builder.append("guest.log: ").append(guestLog.isFile() ? guestLog.getPath() + " (" + guestLog.length() + " bytes)" : "missing").append('\n');
@@ -115,6 +116,7 @@ public final class WeHavePhonesDiagnostics {
             tail.readAll(4);
             builder.append("Log: ").append(mainLog.getName()).append('\n');
             builder.append(tail.log.authenticationSummary());
+            builder.append("\n-- Battle.net graphics --\n").append(tail.log.graphicsSummary());
         }
         else builder.append("No main-client log found\n");
 

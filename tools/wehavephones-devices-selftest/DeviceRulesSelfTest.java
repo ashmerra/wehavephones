@@ -1112,6 +1112,18 @@ public final class DeviceRulesSelfTest {
         eq(0, maliProber.calls.size(), "system driver is not probed");
         check(pixel.env.isEmpty(), "Pixel env empty");
 
+        DeviceIdentity powerVr = identity("PowerVR", -1);
+        powerVr.manufacturer = "Google";
+        powerVr.model = "Pixel 11 Pro";
+        GraphicsPlan pixel11 = select(newContext(), powerVr, new FakeProber(), available());
+        eq("system", pixel11.driverId, "Pixel PowerVR system driver");
+        eq("-d3d11", pixel11.wowApiArg, "Pixel PowerVR graphics API");
+        eq("1", pixel11.env.get("WHP_SINGLE_POWERVR_GPU"), "Pixel PowerVR wrapper");
+        check(!pixel11.vulkanCompatLayer, "Pixel PowerVR uses the game wrapper");
+        powerVr.model = "Other";
+        check(!select(newContext(), powerVr, new FakeProber(), available()).env.containsKey("WHP_SINGLE_POWERVR_GPU"),
+                "Other PowerVR models keep their selected profile");
+
         // Persisted last plan.
         Context persist = newContext();
         FakeProber persistProber = new FakeProber();

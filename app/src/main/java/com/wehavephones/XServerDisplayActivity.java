@@ -105,6 +105,9 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Locale;
@@ -221,7 +224,7 @@ import java.util.concurrent.Executors;
         }
         setContentView(R.layout.xserver_display_activity);
 
-        final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
+        preloaderDialog = new PreloaderDialog(this);
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
 
         drawerLayout = findViewById(R.id.DrawerLayout);
@@ -317,7 +320,10 @@ import java.util.concurrent.Executors;
             }
         }
 
-        if (SessionLaunchExtras.showStartupPreloader(this)) preloaderDialog.show(R.string.starting_up);
+        if (SessionLaunchExtras.showStartupPreloader(this)) {
+            if (BuildConfig.MODERN_WINE_RUNTIME) preloaderDialog.showStartup();
+            else preloaderDialog.show(R.string.starting_up);
+        }
 
         inputControlsManager = new InputControlsManager(this);
         xServer = new XServer(new ScreenInfo(screenSize));
@@ -336,6 +342,7 @@ import java.util.concurrent.Executors;
             @Override
             public void onUpdateWindowContent(Window window) {
                 if (!winStarted[0] && window.isApplicationWindow()) {
+                    xServer.startupTrace = null;
                     xServerView.getRenderer().setCursorVisible(true);
                     preloaderDialog.closeOnUiThread();
                     winStarted[0] = true;
@@ -355,6 +362,7 @@ import java.util.concurrent.Executors;
                 // dismiss the "Starting up..." dialog on onUpdateWindowContent + isApplicationWindow(),
                 // we can get stuck forever. Use a simpler heuristic on map as a fallback.
                 if (!winStarted[0] && shouldDismissStartingUp(window)) {
+                    xServer.startupTrace = null;
                     Log.i(TAG_GUEST_DEBUG, "Starting up dismissed by mapped window: id=" + window.id
                             + " class=" + window.getClassName()
                             + " name=" + window.getName()
@@ -383,10 +391,14 @@ import java.util.concurrent.Executors;
 
         Executors.newSingleThreadExecutor().execute(() -> {
             if (!isGenerateWineprefix()) {
+                preloaderDialog.stage("Preparing Wine system files");
                 setupWineSystemFiles();
+                preloaderDialog.stage("Extracting graphics drivers");
                 extractGraphicsDriverFiles();
+                preloaderDialog.stage("Configuring audio drivers");
                 changeWineAudioDriver();
             }
+            preloaderDialog.stage("Configuring Wine and graphics");
             setupXEnvironment();
         });
     }
@@ -523,6 +535,7 @@ import java.util.concurrent.Executors;
 
     @Override
     protected void onDestroy() {
+        if (preloaderDialog != null) preloaderDialog.close();
         if (guestBrowser != null) {
             guestBrowser.destroy();
             guestBrowser = null;
@@ -730,7 +743,7 @@ import java.util.concurrent.Executors;
             containerDataChanged = true;
         }
 
-        ensureWinHandlerLiteInstalled(imageFs.getRootDir());
+        if (!BuildConfig.MODERN_WINE_RUNTIME) ensureWinHandlerLiteInstalled(imageFs.getRootDir());
         ensureUrlOpenerInstalled(imageFs.getRootDir());
         if (containerDataChanged) container.saveData();
     }
@@ -913,6 +926,61 @@ import java.util.concurrent.Executors;
             // overrides (Battle.net/WoW can be sensitive to debug output volume).
             if (!envVars.has("WINEDEBUG")) envVars.put("WINEDEBUG", wineDebug);
 
+            if ("wrapper".equals(graphicsDriver) && "1".equals(envVars.get("WHP_SINGLE_POWERVR_GPU"))) {
+                PresentExtension present = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
+                present.setUploadWindowTexture(true);
+                // Battle.net and Wine start in software. Only the native game loads the single-GPU ICD.
+                File manifest = new File(imageFs.getTmpDir(), "whp-game-icd.json");
+                String nativeDir = getApplicationInfo().nativeLibraryDir;
+                String gate = JSONObject.quote(nativeDir + "/libwhp_game_icd.so");
+                if (!FileUtils.writeString(manifest, "{\"file_format_version\":\"1.0.0\",\"ICD\":{"
+                        + "\"api_version\":\"1.3.289\",\"library_path\":" + gate + "}}")) {
+                    throw new IllegalStateException("Could not prepare the game Vulkan manifest");
+                }
+                envVars.put("WHP_GAME_WRAPPER", nativeDir + "/libwhp_powervr_wrapper.so");
+                envVars.put("VK_DRIVER_FILES", manifest.getAbsolutePath());
+                envVars.put("VK_ICD_FILENAMES", manifest.getAbsolutePath());
+                // DXVK expands host texture uploads before recording the transfer.
+                // The wrapper supplies the corresponding uncompressed image and view.
+                envVars.put("DISABLE_WEHAVEPHONES_VULKAN_COMPAT", "1");
+                envVars.put("DISABLE_BCN_COMPUTE", "1");
+                envVars.put("WRAPPER_EMULATE_BCN", "3");
+                envVars.put("WHP_DXVK_CPU_BCN", "1");
+                if (!envVars.has("DXVK_FRAME_RATE")) envVars.put("DXVK_FRAME_RATE", "30");
+                String overrides = envVars.get("WINEDLLOVERRIDES");
+                envVars.put("WINEDLLOVERRIDES", (overrides.isEmpty() ? "" : overrides + ";") + "d3d12,d3d12core=d");
+            }
+            else if (BuildConfig.MODERN_WINE_RUNTIME && shortcut != null && SessionLaunchExtras.useBattleNetSoftwareDisplay(shortcut.path)) {
+                // Keep Wine's early X11 GPU enumeration on the known working empty directory.
+                // Only bnet.bat publishes the wrapper on an explicit launcher start. Opening
+                // the setup window can happen before the Update Agent has even started.
+                File driverDir = getDir("setup_empty_icd", MODE_PRIVATE);
+                if ("wrapper".equals(graphicsDriver)) {
+                    File source = new File(imageFs.getRootDir(), "usr/share/vulkan/icd.d/wrapper_icd.aarch64.json");
+                    File stagedDir = new File(container.getRootDir(), ".wine/drive_c/whp-bnet-gl/icd");
+                    File pending = new File(stagedDir, "wrapper.pending");
+                    try {
+                        Files.createDirectories(stagedDir.toPath());
+                        Files.deleteIfExists(new File(stagedDir, "wrapper.json").toPath());
+                        Files.copy(source.toPath(), pending.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        driverDir = stagedDir;
+                        envVars.put("WHP_BNET_STAGED_ICD", "1");
+                    } catch (IOException e) {
+                        preloaderDialog.stage("Could not prepare the Vulkan wrapper: " + e.getMessage());
+                        Log.e(TAG_GUEST_DEBUG, "Could not stage the Battle.net Vulkan driver", e);
+                    }
+                }
+                envVars.put("VK_DRIVER_FILES", driverDir.getAbsolutePath());
+                envVars.put("VK_ICD_FILENAMES", driverDir.getAbsolutePath());
+                envVars.put("DISABLE_WEHAVEPHONES_VULKAN_COMPAT", "1");
+                envVars.put("VK_LOADER_DEBUG", "error,warn,driver");
+            }
+            if (BuildConfig.MODERN_WINE_RUNTIME && shortcut != null && "WeHavePhones Installer".equals(shortcut.name)) {
+                envVars.put("VK_LOADER_DEBUG", "error,warn,driver");
+                envVars.put("WHP_INSTALLER_X11_PROBE", "1");
+                xServer.startupTrace = preloaderDialog::record;
+                envVars.put("WINEDEBUG", "-all,err+all,warn+module,warn+x11drv,trace+x11drv,warn+winediag,warn+system,warn+vulkan,trace+xrandr,trace+xvidmode,trace+xim,warn+seh,trace+seh");
+            }
             boolean enableLogs = enableWineDebug;
             if (enableLogs) setupSessionLogging();
 
@@ -1002,8 +1070,9 @@ import java.util.concurrent.Executors;
         if (companionProgram != null) winHandler.exec(companionProgram);
         if (wineRequestHandler == null) wineRequestHandler = new WineRequestHandler(this);
         wineRequestHandler.start();
-        queueWinHandlerLiteStart();
-        environment.startEnvironmentComponents();
+        if (!BuildConfig.MODERN_WINE_RUNTIME) queueWinHandlerLiteStart();
+        environment.startEnvironmentComponents(preloaderDialog::stage);
+        preloaderDialog.stage("Waiting for the first visible window");
         envVars.clear();
         dxwrapperConfig = null;
         audioDriverConfig = null;
@@ -1148,6 +1217,8 @@ import java.util.concurrent.Executors;
         });
     }
 
+    private PreloaderDialog preloaderDialog;
+
     private boolean ensureImeBridgeView() {
         if (this instanceof XrActivity || imeBridgeHost == null) return false;
         if (imeBridgeView != null) return true;
@@ -1217,8 +1288,15 @@ import java.util.concurrent.Executors;
     private void typeSignInText(CharSequence text) {
         KeyEvent[] events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toString().toCharArray());
         if (events == null) {
-            // Characters without a key on the virtual keyboard keep the paste path.
-            sendImeTextToBridge(text.toString(), false);
+            if (!BuildConfig.MODERN_WINE_RUNTIME) {
+                sendImeTextToBridge(text.toString(), false);
+                return;
+            }
+            text.toString().codePoints().forEach(codePoint -> {
+                int keysym = codePoint <= 0xff ? codePoint : 0x01000000 | codePoint;
+                xServer.injectKeyPress(XKeycode.KEY_A, keysym);
+                xServer.injectKeyRelease(XKeycode.KEY_A);
+            });
             return;
         }
         for (KeyEvent event : events) xServer.keyboard.onKeyEvent(event);
@@ -1268,11 +1346,12 @@ import java.util.concurrent.Executors;
     }
 
     private void sendImeTextToBridge(String text, boolean submit) {
-        String safeText = text == null ? "" : text;
-        if (safeText.isEmpty() && !submit) return;
-        if (winHandler != null && winHandler.imeCommitText(safeText, submit)) {
+        if (!BuildConfig.MODERN_WINE_RUNTIME) {
+            if (winHandler != null) winHandler.imeCommitText(text == null ? "" : text, submit);
             return;
         }
+        if (text != null && !text.isEmpty()) typeSignInText(text);
+        if (submit) pressKey(XKeycode.KEY_ENTER, 1);
     }
 
     private void queueWinHandlerLiteStart() {
@@ -1879,7 +1958,7 @@ import java.util.concurrent.Executors;
         if (dxwrapper.startsWith("dxvk")) {
             String ver = resolveDxvkVersion();
             // A new cache id makes existing containers extract the overlay.
-            if (getDxvkAarch64Overlay(ver) != null) ver += "+aarch64-notrace";
+            if (getDxvkAarch64Overlay(ver) != null) ver += BuildConfig.MODERN_WINE_RUNTIME ? "+aarch64-powervr-bcn1" : "+aarch64-notrace";
             if (dxwrapper.equals("dxvk+vkd3d")) {
                 // Vanilla default: dxvk enabled, vkd3d not installed (vkd3dVersion=None).
                 return "dxvk-" + ver + ";vkd3d-None";
@@ -2154,7 +2233,7 @@ import java.util.concurrent.Executors;
         TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "container_pattern_common.tzst", rootDir, onExtractFileListener);
         // Vanilla: install native input helper (libfakeinput.so) into imagefs so it can be LD_PRELOAD'ed.
         ensureFakeInputInstalled(rootDir);
-        ensureWinHandlerLiteInstalled(rootDir);
+        if (!BuildConfig.MODERN_WINE_RUNTIME) ensureWinHandlerLiteInstalled(rootDir);
         ensureUrlOpenerInstalled(rootDir);
         TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "pulseaudio.tzst", new File(getFilesDir(), "pulseaudio"));
         WineUtils.applySystemTweaks(this, wineInfo);

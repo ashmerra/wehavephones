@@ -1,0 +1,4 @@
+opengl32sw.dll is provided unmodified from The Qt Company's signed 32-bit Mesa 11.2.2 build.
+Source archive: https://download.qt.io/development_releases/prebuilt/llvmpipe/windows/opengl32sw-32-mesa_11_2_2-signed_sha256.7z
+SHA-256 of the original archive: 0d5881bcd78bc55241ce0c50f081149c04f756379c599cc27520f975d2f33925
+See Mesa-License.html and LLVM-License.txt for third-party notices.
