@@ -21,8 +21,13 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 -- PC shows them only with those bars turned on, so phone and PC can each keep their own bars.
 -- Sizes are fractions of the game's height. Keep in step with MobileTouchLayout.
 local WHEEL_FIRST, WHEEL_SLOTS, WHEEL_RINGS = 145, 9, 4
--- Blizzard's stance and form pages of the main bar, slots 73 to 120. Ring 1 follows them.
+-- Ring 1 follows the stance or form, the bonus bar pages 1 to 4 of Blizzard's main bar. It
+-- keeps its own slots for them on Action Bars 3 to 5 (slots 49, 25 and 37 onward), so a PC
+-- main bar keeps its own stance pages. Pages 1 to 3 take the first nine slots of one bar each,
+-- and page 4 takes the last three of every bar.
 local WHEEL_PAGES = "[bonusbar:1] 1; [bonusbar:2] 2; [bonusbar:3] 3; [bonusbar:4] 4; 0"
+-- The picker and the wheel's secure snippet both use the first slots 49, 25 and 37 as
+-- 48, 24 and 36. Keep them in step. Touch.lua is at Lua's limit of 200 locals.
 local WHEEL_ANGLES = {180, 143, 107, 70, 180, 154, 129, 104, 78}
 local WHEEL_SLOT, WHEEL_HUB, WHEEL_INNER, WHEEL_OUTER = .10, .107, .21, .32
 local WHEEL_REACH = WHEEL_OUTER+WHEEL_SLOT*.7
@@ -410,8 +415,16 @@ local function BarPlaces()
     if WheelWanted and WheelWanted() then
         local page = SecureCmdOptionParse and tonumber((SecureCmdOptionParse(WHEEL_PAGES))) or 0
         for ring = 1, WHEEL_RINGS do
-            local first = (ring == 1 and page > 0) and (page+5)*12 or WHEEL_FIRST-1 + (ring-1)*WHEEL_SLOTS
-            for i = 1, WHEEL_SLOTS do Add(first + i, "Ring " .. ring) end
+            local first = WHEEL_FIRST-1 + (ring-1)*WHEEL_SLOTS
+            for i = 1, WHEEL_SLOTS do
+                local action = first + i
+                if ring == 1 and page > 0 then
+                    local bar, slot = page, i
+                    if page == 4 then bar, slot = math.floor((i-1)/3) + 1, 9 + (i-1)%3 + 1 end
+                    action = ({48, 24, 36})[bar] + slot
+                end
+                Add(action, "Ring " .. ring)
+            end
         end
     else
         local bonus = GetBonusBarOffset and GetBonusBarOffset() or 0
@@ -1849,16 +1862,21 @@ local function CreateWheel()
         SecureHandlerSetFrameRef(wheel, "slot" .. i, slot)
         wheel.slots[i] = slot
     end
-    -- Ring 1 changes with the stance or form, as the stock main bar does: it shows the first
-    -- slots of Blizzard's own page for that stance. The other rings stay the same.
+    -- Ring 1 changes with the stance or form, as the stock main bar does, to its own page for
+    -- that stance on Action Bars 3 to 5 (see WHEEL_PAGES). The other rings stay the same.
     wheel:SetAttribute("_onattributechanged", ([=[
         if name == "state-page" then name, value = "ring", self:GetAttribute("ring") or 1 end
         if name ~= "ring" then return end
         local page = tonumber(self:GetAttribute("state-page")) or 0
         local first = %d + (value-1)*%d
-        if value == 1 and page > 0 then first = (page+5)*12 end
         for i = 1, %d do
-            self:GetFrameRef("slot" .. i):SetAttribute("action", first + i)
+            local action = first + i
+            if value == 1 and page > 0 then
+                local bar, slot = page, i
+                if page == 4 then bar, slot = (i-1 - (i-1)%%3)/3 + 1, 9 + (i-1)%%3 + 1 end
+                action = (bar == 1 and 48 or bar == 2 and 24 or 36) + slot
+            end
+            self:GetFrameRef("slot" .. i):SetAttribute("action", action)
         end
     ]=]):format(WHEEL_FIRST-1, WHEEL_SLOTS, WHEEL_SLOTS))
     RegisterStateDriver(wheel, "page", WHEEL_PAGES)

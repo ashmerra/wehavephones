@@ -303,10 +303,13 @@ because they would repeat it.
   hotbar.
 - Ring 1 changes with the stance or form, as the stock main bar does. In a
   stance or form that has its own main bar page, such as Defensive Stance, Cat
-  Form or Stealth, Ring 1 shows the first nine slots of that page. A PC shows
-  those actions on its main bar in the same stance. Rings 2 to 4 stay the same
-  in every stance, and the wheel stays on the ring in use. Combat and abilities
-  never change ring.
+  Form or Stealth, Ring 1 shows its own nine slots for that stance. They are
+  kept on Action Bars 3 to 5, so a PC main bar keeps its own stance actions.
+  The first three stance pages take the first nine slots of Action Bars 3, 4
+  and 5. A fourth page, such as a druid's Moonkin Form, takes the last three
+  slots of each. A PC that shows Action Bars 3 to 5 shows these actions there.
+  Rings 2 to 4 stay the same in every stance, and the wheel stays on the ring
+  in use. Combat and abilities never change ring.
 - Vehicles, possession and override bars bring the stock main bar back until
   they end.
 - Stances and forms move to the lower right corner, beside the hub and below

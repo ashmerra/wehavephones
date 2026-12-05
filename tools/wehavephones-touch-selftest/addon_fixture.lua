@@ -863,25 +863,32 @@ assert(objects.WeHavePhonesTouchWheelSlot1.action==145 and objects.WeHavePhonesT
 -- Ring 1 changes with the stance or form, like the stock main bar. Other rings stay.
 local wheelSlot=objects.WeHavePhonesTouchWheelSlot1
 setBonusBar(2)
-assert(wheelSlot.action==85 and objects.WeHavePhonesTouchWheelSlot9.action==93,"a stance gives Ring 1 Blizzard's page for that stance")
+assert(wheelSlot.action==25 and objects.WeHavePhonesTouchWheelSlot9.action==33,"a stance gives Ring 1 its own page on Action Bar 4")
+setBonusBar(1)
+assert(wheelSlot.action==49 and objects.WeHavePhonesTouchWheelSlot9.action==57,"the first stance page is on Action Bar 3")
+setBonusBar(4)
+local fourth={}
+for i=1,9 do fourth[i]=objects["WeHavePhonesTouchWheelSlot"..i].action end
+assert(table.concat(fourth,",")=="58,59,60,34,35,36,46,47,48","the fourth stance page takes the last three slots of Action Bars 3 to 5")
+for _,action in ipairs(fourth) do assert(action<73 or action>120,"Ring 1 never uses the main bar's stance pages") end
 combat=true
 setBonusBar(3)
-assert(wheelSlot.action==97,"Ring 1 changes stance in combat too")
+assert(wheelSlot.action==37,"Ring 1 changes stance in combat too")
 secureClick(objects.WeHavePhonesTouchWheelNext,"LeftButton",false)
 assert(wheelSlot.action==154 and objects.WeHavePhonesTouchWheelHub.text=="2","the other rings stay the same in a stance")
 secureClick(objects.WeHavePhonesTouchWheelPrevious,"LeftButton",false)
-assert(wheelSlot.action==97,"Ring 1 returns on the stance's page")
+assert(wheelSlot.action==37,"Ring 1 returns on the stance's page")
 setBonusBar(0)
 assert(wheelSlot.action==145 and objects.WeHavePhonesTouchWheelHub.text=="1","leaving the stance returns Ring 1")
 combat=false
 setBonusBar(1)
-actions[73]={"spell",103}
+actions[49]={"spell",103}
 edit(objects.WeHavePhonesTouchWheelSlot3)
-assert(objects.WeHavePhonesTouchEditor.title.text=="Choose action for slot 75","holding a slot edits the stance's own slot")
+assert(objects.WeHavePhonesTouchEditor.title.text=="Choose action for slot 51","holding a slot edits the stance's own slot")
 assert(objects.WeHavePhonesTouchChoice2.check.visible and objects.WeHavePhonesTouchChoice2.place.text=="Ring 1",
     "the picker names Ring 1 for the stance's page")
 objects.WeHavePhonesTouchEditor:Hide()
-actions[73]=nil
+actions[49]=nil
 setBonusBar(0)
 local function checkWheelPosition(x, y)
     local slot=objects.WeHavePhonesTouchWheelSlot5
