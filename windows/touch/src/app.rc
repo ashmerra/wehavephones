@@ -1,0 +1,29 @@
+#include <winres.h>
+#include "resource.h"
+
+// The same touch addon the Android app installs. build.cmd runs rc from this folder.
+IDR_TOUCH_LUA RCDATA "..\\..\\..\\app\\src\\wehavephones\\assets\\wehavephones\\addons\\WeHavePhonesTouch\\Touch.lua"
+
+1 RT_MANIFEST "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "WeHavePhones Touch"
+            VALUE "ProductName", "WeHavePhones Touch"
+            VALUE "FileVersion", "1.0.0"
+            VALUE "ProductVersion", "1.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

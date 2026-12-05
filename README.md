@@ -72,6 +72,7 @@ Run `scripts/lint-wehavephones.sh` before sending a change. It runs ShellCheck o
 - [Addon manager](docs/WEHAVEPHONES_ADDONS.md)
 - [Input Bridge on-screen keys](docs/INPUT_BRIDGE.md)
 - [Experimental mobile touch controls](docs/TOUCH_CONTROLS.md)
+- [Touch controls on Windows, for streaming to a tablet](docs/WINDOWS_TOUCH.md)
 - [Device profiles](docs/DEVICE_PROFILES.md)
 - [Device reports](docs/DEVICE_REPORTS.md)
 - [Tested devices and graphics drivers](docs/TESTED_DEVICES.md)
