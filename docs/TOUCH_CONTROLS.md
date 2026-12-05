@@ -273,9 +273,11 @@ extra bottom bars hide for touch mode and restore on opt-out.
 ## Action wheel
 
 **Menu → Touch controls → Action wheel** replaces the stock action grid with
-a wheel at the lower right of wide games. It is on by default. Turn it off to
+a wheel at the lower right. It is on by default. Turn it off to
 use the standard action bars. The choice
-is kept for the next launch. Tablet shapes keep the stock grid.
+is kept for the next launch. Tablet shapes have the wheel too. Below a 5:4
+aspect ratio, as on nearly square foldables, it shrinks with the game's width
+so it stays clear of the stick and of Target, Use and Jump.
 
 In the world, open **Menu → Touch controls → Move controls** and drag the
 outlined wheel by any slot or its center key. All four rings and their swipe

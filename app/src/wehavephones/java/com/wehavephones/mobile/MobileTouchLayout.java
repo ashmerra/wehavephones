@@ -27,6 +27,14 @@ public final class MobileTouchLayout {
     /** How far the wheel's touch area reaches from the hub, past the outer slots. */
     public static final float WHEEL_REACH = WHEEL_OUTER + WHEEL_SLOT * .7f;
     /**
+     * Below this game aspect ratio the wheel shrinks with the game's width, so on nearly square
+     * tablets it stays clear of the stick and of Target, Use and Jump. Keep in step with the touch addon.
+     */
+    public static final float WHEEL_NARROW = 1.25f;
+
+    /** The wheel's size relative to a wide game's, for a game aspect ratio. */
+    public static float wheelScale(float gameAspect) { return Math.min(1, gameAspect / WHEEL_NARROW); }
+    /**
      * Whether the layout editor may hide a control. The Menu key opens the editor, so it always
      * stays, and the collapsed Controls tab is the only way back to the toolbar.
      */
@@ -184,8 +192,8 @@ public final class MobileTouchLayout {
         public final float x, y, unitX, unitY;
 
         public Wheel(Bounds viewport, float gameAspect, float controls, float xFraction, float yFraction) {
-            unitX = viewport.width() / gameAspect * controls;
-            unitY = viewport.height() * controls;
+            unitX = viewport.width() / gameAspect * controls * wheelScale(gameAspect);
+            unitY = viewport.height() * controls * wheelScale(gameAspect);
             if (validPosition(xFraction, yFraction)) {
                 x = Math.max(viewport.left + WHEEL_REACH * unitX,
                         Math.min(viewport.right - WHEEL_HUB_X * unitX, viewport.left + xFraction * viewport.width()));

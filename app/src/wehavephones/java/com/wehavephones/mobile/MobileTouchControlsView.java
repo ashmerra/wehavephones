@@ -424,9 +424,9 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     private void updateWheel(PointF position) {
         float gameAspect = (float) xServer.screenInfo.width / xServer.screenInfo.height;
-        wheel = MobileTouchLayout.isCompact(gameAspect) ? null : new MobileTouchLayout.Wheel(lastViewport,
+        wheel = new MobileTouchLayout.Wheel(lastViewport,
                 gameAspect, layout.controls, position == null ? Float.NaN : position.x, position == null ? Float.NaN : position.y);
-        if (wheel != null) input.setWheel(wheel.x, wheel.y, MobileTouchLayout.WHEEL_DEAD * wheel.unitY, wheel.unitX / wheel.unitY);
+        input.setWheel(wheel.x, wheel.y, MobileTouchLayout.WHEEL_DEAD * wheel.unitY, wheel.unitX / wheel.unitY);
     }
 
     private boolean wheelEnabled() {

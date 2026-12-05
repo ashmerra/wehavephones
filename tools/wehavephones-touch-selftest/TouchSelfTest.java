@@ -496,6 +496,58 @@ public final class TouchSelfTest {
                         "native keys never fall inside the wheel");
             }
         }
+        // Tablet shapes have the wheel too, in place of the taller grid: clear of every key, the
+        // stick and the camera swipe areas, and on-screen, at every interface size.
+        float[][] tablets = {{2360, 1640, 2}, {2388, 1668, 2}, {2732, 2048, 2}, {2048, 1536, 2}, {2560, 1600, 2},
+                {1920, 1200, 1.5f}, {2208, 1840, 2.6f}, {2176, 1812, 2.34f}, {2160, 1856, 2.6f}, {1800, 1800, 2.4f},
+                {1280, 1024, 1}, {1600, 1200, 4}};
+        for (float[] tablet : tablets) {
+            float width = tablet[0], height = tablet[1], density = tablet[2];
+            for (float inset : new float[]{0, height * .035f}) {
+                MobileTouchLayout.Bounds view = MobileTouchLayout.viewport(width, height, width, height, true);
+                for (float size : MobileTouchSetup.SCALES) {
+                    float controls = MobileTouchLayout.controlScale(size);
+                    MobileTouchLayout play = new MobileTouchLayout(width, height, density, inset, inset, inset, inset, view, false, controls);
+                    MobileTouchLayout.Wheel tabletWheel = new MobileTouchLayout.Wheel(view, width / height, controls, Float.NaN, Float.NaN);
+                    MobileTouchLayout.Bounds reach = tabletWheel.bounds();
+                    check(reach.left >= view.left - .01f && reach.top >= view.top - .01f && reach.right <= view.right + .01f
+                            && reach.bottom <= view.bottom + .01f, "the tablet wheel's swipe area stays on-screen");
+                    for (MobileTouchLayout.Bounds button : play.buttons) {
+                        if (button == null) continue;
+                        for (float fx = 0; fx <= 1; fx += .25f) for (float fy = 0; fy <= 1; fy += .25f) {
+                            check(!tabletWheel.contains(button.left + button.width() * fx, button.top + button.height() * fy),
+                                    "keys never fall inside the tablet wheel at " + width + "x" + height + ", size " + size);
+                        }
+                    }
+                    for (int degrees = 0; degrees < 360; degrees += 10) {
+                        double a = Math.toRadians(degrees);
+                        check(!tabletWheel.contains(play.stickX + play.radius * 1.2f * (float) Math.cos(a),
+                                        play.stickY + play.radius * 1.2f * (float) Math.sin(a)),
+                                "the tablet wheel stays clear of the stick at " + width + "x" + height + ", size " + size);
+                    }
+                    // The wheel takes touches before the camera. Each camera area keeps its middle for swipes.
+                    for (float[] rect : MobileTouchInput.cameraRects(view.width(), view.height())) {
+                        check(!tabletWheel.contains(view.left + (rect[0] + rect[2]) / 2 * view.width(),
+                                        view.top + (rect[1] + rect[3]) / 2 * view.height()),
+                                "camera swipes keep room beside the tablet wheel at " + width + "x" + height + ", size " + size);
+                    }
+                    for (int i = 0; i < MobileTouchLayout.WHEEL_ANGLES.length; i++) {
+                        double a = Math.toRadians(MobileTouchLayout.WHEEL_ANGLES[i]);
+                        float r = i < 4 ? MobileTouchLayout.WHEEL_INNER : MobileTouchLayout.WHEEL_OUTER;
+                        float cx = tabletWheel.x + r * tabletWheel.unitX * (float) Math.cos(a);
+                        float cy = tabletWheel.y - r * tabletWheel.unitY * (float) Math.sin(a);
+                        float halfX = MobileTouchLayout.WHEEL_SLOT * tabletWheel.unitX / 2, halfY = MobileTouchLayout.WHEEL_SLOT * tabletWheel.unitY / 2;
+                        check(tabletWheel.contains(cx, cy), "every tablet wheel slot is a wheel touch");
+                        for (float fx : new float[]{-1, 0, 1}) for (float fy : new float[]{-1, 0, 1}) {
+                            float sx = cx + fx * halfX, sy = cy + fy * halfY;
+                            for (MobileTouchLayout.Bounds button : play.buttons) {
+                                if (button != null) check(!button.contains(sx, sy), "tablet wheel slots never cover a key");
+                            }
+                        }
+                    }
+                }
+            }
+        }
         MobileTouchLayout.Wheel moved = new MobileTouchLayout.Wheel(viewport, 16f / 9, 1, .48f, .62f);
         check(Math.abs(moved.x - .48f * viewport.width()) < .01f && Math.abs(moved.y - .62f * viewport.height()) < .01f,
                 "a moved wheel uses viewport-relative coordinates under fullscreen stretching");

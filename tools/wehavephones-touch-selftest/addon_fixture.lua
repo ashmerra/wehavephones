@@ -708,7 +708,7 @@ for _,scale in ipairs(TOUCH_SCALES) do
         checkChatLayout(width,height,aspect)
     end
 end
--- The action wheel on Action Bars 6 to 8, for wide games.
+-- The action wheel on Action Bars 6 to 8, on every game shape.
 for _,name in ipairs({"MultiBar5","MultiBar6","MultiBar7"}) do
     local object=CreateFrame("Frame",name,UIParent)
     object:SetSize(500,40)
@@ -743,17 +743,17 @@ for _,scale in ipairs(TOUCH_SCALES) do
         for _,forms in ipairs({2,6}) do
         setForms(forms)
         active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
-        if aspect<1.59 then
-            assert(not wheel.visible and ActionButton1.visible and ActionButton9.visible,"tablet shapes keep the stock grid")
-        else
-            assert(wheel.visible and not ActionButton1.visible,"wide games show the wheel")
+        -- Tablet shapes show the wheel too. Below 5:4 it shrinks with the game's width.
+        local wscale=math.min(1,aspect/1.25)
+        do
+            assert(wheel.visible and not ActionButton1.visible,"every game shape shows the wheel")
             assert(wheel:GetFrameLevel()>50,"the wheel and its hub stack above the stock action bar, which takes the mouse")
             local rects={wheelRect(objects.WeHavePhonesTouchWheelHub)}
             local hubRect=rects[1]
-            close(hubRect[3]-hubRect[1],height*.107*controls(),"the hub matches the native keys on a 16:9 game")
+            close(hubRect[3]-hubRect[1],height*.107*controls()*wscale,"the hub matches the native keys on a 16:9 game")
             for i=1,9 do
                 local r=wheelRect(slots[i])
-                close(r[3]-r[1],height*.10*controls(),"slots are a tenth of the game's height at the default size")
+                close(r[3]-r[1],height*.10*controls()*wscale,"slots are a tenth of the game's height at the default size")
                 assert(r[1]>=0 and r[3]<=width and r[2]>=0 and r[4]<=height*.5,"the wheel stays in the lower right of the screen")
                 rects[#rects+1]=r
             end
@@ -764,7 +764,7 @@ for _,scale in ipairs(TOUCH_SCALES) do
                 end
             end
             for i=2,#rects do
-                local r,m=rects[i],height*.015
+                local r,m=rects[i],height*.015*wscale
                 assert(hubRect[3]+m<=r[1] or r[3]+m<=hubRect[1] or hubRect[4]+m<=r[2] or r[4]+m<=hubRect[2],
                     "the hub key sits close to the slots without crowding them")
             end
@@ -776,8 +776,8 @@ for _,scale in ipairs(TOUCH_SCALES) do
             end
             -- Stances and forms sit right of the wheel's touch area, under Jump, on the hub's line.
             -- The hub key sits up the arcs from the wheel's center.
-            local hubX,hubY=objects.WeHavePhonesTouchWheelHub.point[4]*objects.WeHavePhonesTouchWheelHub:GetScale()+.04*height*controls(),
-                objects.WeHavePhonesTouchWheelHub.point[5]*objects.WeHavePhonesTouchWheelHub:GetScale()-.069*height*controls()
+            local hubX,hubY=objects.WeHavePhonesTouchWheelHub.point[4]*objects.WeHavePhonesTouchWheelHub:GetScale()+.04*height*controls()*wscale,
+                objects.WeHavePhonesTouchWheelHub.point[5]*objects.WeHavePhonesTouchWheelHub:GetScale()-.069*height*controls()*wscale
             if aspect<=2.4 then
                 assert(StanceBar.point[3]=="BOTTOMLEFT" and PetActionBar.point[3]=="CENTER","only the stance bar leaves the footer")
                 local barLeft,barBottom,_,barHeight=topRect(StanceBar)
@@ -789,8 +789,8 @@ for _,scale in ipairs(TOUCH_SCALES) do
                     local l=barLeft+container.point[4]*s
                     local top=barBottom+barHeight+container.point[5]*s
                     local w=container:GetWidth()*s
-                    assert(w<=height*.07*controls()+.01,"stance buttons are smaller than wheel slots")
-                    assert(l>=hubX+.125*height*controls() and l+w<=width and top-w>=0,"stances fill the lower right corner")
+                    assert(w<=height*.07*controls()*wscale+.01,"stance buttons are smaller than wheel slots")
+                    assert(l>=hubX+.125*height*controls()*wscale and l+w<=width and top-w>=0,"stances fill the lower right corner")
                     for _,r in ipairs(rects) do
                         assert(l+w<=r[1] or r[3]<=l or top<=r[2] or r[4]<=top-w,"stances stay clear of the wheel")
                     end
@@ -800,7 +800,7 @@ for _,scale in ipairs(TOUCH_SCALES) do
                 end
                 local count=0 for _ in pairs(rows) do count=count+1 end
                 assert(count==(forms<=3 and 1 or 2),"up to three stances in a row, more in two rows")
-                assert(high-low<=height*.12*controls()+.01,"stances stay under Jump")
+                assert(high-low<=height*.12*controls()*wscale+.01,"stances stay under Jump")
                 close((high+low)/2,hubY,"stances line up with the hub")
             else assert(StanceBar.point[3]=="CENTER","stances stay in the footer when Jump covers the corner") end
             for i=1,9 do exportGeometry(slots[i],width,height,"wheel") end

@@ -8,7 +8,7 @@ local undo
 local unitBottom = 100
 local buttons = {}
 local Layout, OpenEditor, RefreshEditor, LayoutWorkspace, QueueWorkspace, QueueHud
--- The action wheel replaces the stock action grid on wide games when the app asks for it.
+-- The action wheel replaces the stock action grid when the app asks for it.
 local wheelOn = addon.wheel == true
 local DefaultWheelHub, WheelWanted
 local ACTION_SCALE = 1.35
@@ -1147,7 +1147,8 @@ local function PositionClassBars()
             end
         end
     end
-    local reserved = UIParent:GetWidth()/UIParent:GetHeight()<COMPACT and 132*ActionFit() or 0
+    -- Narrower games keep the page switcher at the footer's left end. The wheel hides it.
+    local reserved = UIParent:GetWidth()/UIParent:GetHeight()<COMPACT and not WheelWanted() and 132*ActionFit() or 0
     local room = LayoutWidth()-32-reserved
     if WheelWanted() then
         -- The footer ends before the wheel's leftmost slot.
@@ -1631,8 +1632,12 @@ local wheel, wheelLayout
 
 DefaultWheelHub = function()
     -- The hub, from the bottom left in UIParent units, and the wheel's unit: the game's height
-    -- times the control size. Every wheel and stance distance is a fraction of it.
-    local width, unit = UIParent:GetWidth(), UIParent:GetHeight()*controlScale
+    -- times the control size. Every wheel and stance distance is a fraction of it. Below a 5:4
+    -- aspect ratio the wheel shrinks with the game's width, so on nearly square tablets it stays
+    -- clear of the stick and of Target, Use and Jump. Keep in step with MobileTouchLayout.Wheel.
+    -- (No helper function: the main chunk is at Lua's 200-local limit.)
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    local unit = height*controlScale*math.min(1, width/height/1.25)
     local right = math.min((width+LayoutWidth())/2, width*WHEEL_RIGHT-unit*WHEEL_GAP)
     return right-WHEEL_HUB_X*unit, WHEEL_HUB_Y*unit, unit
 end
@@ -1644,13 +1649,14 @@ local function WheelHub()
     end
     -- The app stores the hub relative to the top left. Keep the whole swipe area on-screen.
     local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-    local unit = height*controlScale
+    -- The same unit as DefaultWheelHub.
+    local unit = height*controlScale*math.min(1, width/height/1.25)
     return math.max(WHEEL_REACH*unit, math.min(width-WHEEL_HUB_X*unit, x*width)),
         math.max(WHEEL_HUB_Y*unit, math.min(height-WHEEL_REACH*unit, (1-y)*height)), unit
 end
 
 WheelWanted = function()
-    return enabled and wheelOn and UIParent:GetWidth()/UIParent:GetHeight() >= COMPACT
+    return enabled and wheelOn
 end
 
 local function ShowRing(ring)
