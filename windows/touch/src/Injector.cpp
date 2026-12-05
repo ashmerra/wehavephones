@@ -90,6 +90,18 @@ void Injector::moveTo(int x, int y) {
     SetCursorPos(x, y);
 }
 
+void Injector::moveToQueued(int x, int y) {
+    int left = GetSystemMetrics(SM_XVIRTUALSCREEN), top = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    int width = std::max(2, GetSystemMetrics(SM_CXVIRTUALSCREEN)), height = std::max(2, GetSystemMetrics(SM_CYVIRTUALSCREEN));
+    INPUT input{};
+    input.type = INPUT_MOUSE;
+    // Absolute coordinates run from 0 to 65535 across the virtual desktop.
+    input.mi.dx = (LONG)std::lround((x - left) * 65535.0 / (width - 1));
+    input.mi.dy = (LONG)std::lround((y - top) * 65535.0 / (height - 1));
+    input.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    send(&input, 1);
+}
+
 void Injector::moveBy(float dx, float dy) {
     long ix, iy;
     if (takeMove(dx, dy, ix, iy)) moveRelative(ix, iy);

@@ -25,6 +25,11 @@ public:
     void chord(WORD first, WORD second, WORD key);
     /** Places the cursor at a screen pixel. */
     void moveTo(int x, int y);
+    /**
+     * Moves the cursor to a screen pixel through the input queue, so the game sees the move before
+     * any key sent after it. SetCursorPos alone leaves the game's own pointer position stale.
+     */
+    void moveToQueued(int x, int y);
     /** A relative move for mouselook. Fractions carry over to the next move. */
     void moveBy(float dx, float dy);
     /** Adds a relative move to the fraction carried over, and takes the whole counts to send. */

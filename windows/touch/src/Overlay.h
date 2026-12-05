@@ -223,7 +223,7 @@ private:
     float editDownX = 0, editDownY = 0, grabX = 0, grabY = 0;
     bool mouselook = false, dragHeld = false;
     POINT placedCursor{-1, -1};
-    UINT_PTR closeHoleTask = 0;
+    UINT_PTR closeHoleTask = 0, wheelChordTask = 0;
     std::set<int> pointers;
 
     bool menuOpen = false;

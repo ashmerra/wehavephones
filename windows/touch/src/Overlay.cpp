@@ -28,6 +28,8 @@ static const uint32_t LIP = 0xCC06162D, KEY_TOP = 0xD9173F6B, KEY_BOTTOM = 0xD90
 static const uint32_t CATCHER = 0x01000000;
 static const long long BANNER_MS = 3400, RIPPLE_MS = 260, PULSE_MS = 380, HOLD_DELAY_MS = 120;
 static const long long TAPPED_FIELD_MS = 1500, POINTER_REST_MS = 120;
+/** How long the wheel's move chord waits for WoW to see the pointer at the new hub. */
+static const UINT WHEEL_CHORD_DELAY_MS = 80;
 /** How long the camera's first moves wait for WoW to start mouselook, a few game frames. */
 static const long long MOUSELOOK_SETTLE_MS = 40;
 /** Game pixel inside the touch addon's pointer rest frame in the top-left corner. */
@@ -252,6 +254,7 @@ LRESULT Overlay::proc(UINT message, WPARAM wParam, LPARAM lParam) {
                 if (holdCheck == wParam) holdCheck = 0;
                 if (restPointerTask == wParam) restPointerTask = 0;
                 if (closeHoleTask == wParam) closeHoleTask = 0;
+                if (wheelChordTask == wParam) wheelChordTask = 0;
                 run();
             }
             return 0;
@@ -897,12 +900,27 @@ bool Overlay::wheelEnabled() const { return wheel && config.wheel(); }
 
 void Overlay::applyWheelPosition() {
     // The touch addon samples the pointer on the move chord. No mouse button is sent.
-    if (hasWheelPosition) {
-        POINT p = toScreen(wheelPositionX * canvas.width(), wheelPositionY * canvas.height());
-        placeCursor(p.x - client.left, p.y - client.top);
+    if (!hasWheelPosition) {
+        chord(VK_LCONTROL, VK_LSHIFT, VK_DELETE);
+        return;
     }
-    chord(VK_LCONTROL, VK_LSHIFT, hasWheelPosition ? VK_END : VK_DELETE);
-    closeHoleSoon();
+    POINT p = toScreen(wheelPositionX * canvas.width(), wheelPositionY * canvas.height());
+    placeCursor(p.x - client.left, p.y - client.top);
+    // WoW keeps its own pointer position from the mouse moves it receives, and reads the move
+    // chord with the position it last saw, often the pointer rest in the top-left corner. Send
+    // the move through the input queue, and the chord once WoW has had a few frames to take it.
+    injector.moveToQueued(p.x, p.y);
+    unschedule(wheelChordTask);
+    wheelChordTask = schedule(WHEEL_CHORD_DELAY_MS, [this, p] {
+        POINT cursor{};
+        // A touch since may have moved the pointer. Put it back for the chord.
+        if (GetCursorPos(&cursor) && (cursor.x != p.x || cursor.y != p.y)) {
+            placeCursor(p.x - client.left, p.y - client.top);
+            injector.moveToQueued(p.x, p.y);
+        }
+        chord(VK_LCONTROL, VK_LSHIFT, VK_END);
+        closeHoleSoon();
+    });
 }
 
 void Overlay::layoutEditActions() {
