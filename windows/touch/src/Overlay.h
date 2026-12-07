@@ -107,6 +107,8 @@ private:
 
     // View logic.
     float dp(float value) const { return value * density; }
+    /** Touch feedback under a finger, in dp, which grows and shrinks with the controls. */
+    float touchDp(float value) const { return dp(value) * (layout ? layout->controls : 1.f); }
     long long now() const;
     void refreshLayout();
     void applyPositions();

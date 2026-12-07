@@ -654,7 +654,7 @@ void Overlay::onTouchEvent(TouchAction action, int id, float x, float y) {
     }
     // A touch went down or lifted: keys, the stick, holds and ripples may change.
     invalidateTouchState();
-    invalidateArea(RectF(x - dp(56), y - dp(56), x + dp(56), y + dp(56)));
+    invalidateArea(RectF(x - touchDp(56), y - touchDp(56), x + touchDp(56), y + touchDp(56)));
 }
 
 bool Overlay::editTouch(TouchAction action, int id, float x, float y) {
@@ -1144,7 +1144,7 @@ void Overlay::click(float x, float y) {
     rippleX = x;
     rippleY = y;
     rippleAt = now();
-    invalidateArea(RectF(x - dp(32), y - dp(32), x + dp(32), y + dp(32)));
+    invalidateArea(RectF(x - touchDp(32), y - touchDp(32), x + touchDp(32), y + touchDp(32)));
     pressModifier();
     injector.button(0, true);
     injector.button(0, false);
@@ -1166,7 +1166,7 @@ void Overlay::hover(float x, float y) {
 }
 
 RectF Overlay::dragArea() const {
-    float margin = dp(24);
+    float margin = touchDp(24);
     return RectF(std::min(dragStartX, dragX) - margin, std::min(dragStartY, dragY) - margin,
                  std::max(dragStartX, dragX) + margin, std::max(dragStartY, dragY) + margin);
 }
@@ -1215,7 +1215,7 @@ void Overlay::pulse(float x, float y) {
     pulseX = x;
     pulseY = y;
     pulseAt = now();
-    invalidateArea(RectF(x - dp(56), y - dp(56), x + dp(56), y + dp(56)));
+    invalidateArea(RectF(x - touchDp(56), y - touchDp(56), x + touchDp(56), y + touchDp(56)));
     postInvalidateOnAnimation();
 }
 
@@ -1636,20 +1636,20 @@ void Overlay::onDraw() {
     bool holding = input->pendingHold(t, 0, hold);
     if (holding) animating = true;
     if (holding && hold.progress * TouchInput::HOLD_MS >= HOLD_DELAY_MS) {
-        float cx = hold.x, cy = hold.y, r = dp(34);
+        float cx = hold.x, cy = hold.y, r = touchDp(34);
         const RectF& target = buttons[TouchLayout::TARGET];
         if (hold.zone == Zone::TARGET && !target.isEmpty()) {
             cx = target.centerX();
             cy = target.centerY();
             r = target.width() * .62f;
         }
-        canvas.strokeCircle(cx, cy, r, SHADE, dp(7));
-        canvas.strokeArc(cx, cy, r, -90, 360 * hold.progress, BLUE_LIGHT, dp(4));
+        canvas.strokeCircle(cx, cy, r, SHADE, touchDp(7));
+        canvas.strokeArc(cx, cy, r, -90, 360 * hold.progress, BLUE_LIGHT, touchDp(4));
     }
     if (holding) {
         // The ring appears after a short delay, around the finger or the Target key.
         const RectF& target = buttons[TouchLayout::TARGET];
-        float r = hold.zone == Zone::TARGET && !target.isEmpty() ? target.width() * .62f + dp(6) : dp(40);
+        float r = hold.zone == Zone::TARGET && !target.isEmpty() ? target.width() * .62f + touchDp(6) : touchDp(40);
         float cx = hold.zone == Zone::TARGET && !target.isEmpty() ? target.centerX() : hold.x;
         float cy = hold.zone == Zone::TARGET && !target.isEmpty() ? target.centerY() : hold.y;
         animAreas.push_back(RectF(cx - r, cy - r, cx + r, cy + r));
@@ -1657,21 +1657,21 @@ void Overlay::onDraw() {
     if (input->isRunLockPending()) animAreas.push_back(stickArea());
     if (dragPending) {
         // The drag the mouse replays once the finger lifts: from the item to the finger.
-        canvas.line(dragStartX, dragStartY, dragX, dragY, SHADE, dp(6));
-        canvas.line(dragStartX, dragStartY, dragX, dragY, BLUE_LIGHT, dp(3), dp(8), dp(6));
-        canvas.strokeCircle(dragStartX, dragStartY, dp(14), BLUE_LIGHT, dp(3));
-        canvas.fillCircle(dragX, dragY, dp(10), withAlpha(BLUE_LIGHT, 170));
+        canvas.line(dragStartX, dragStartY, dragX, dragY, SHADE, touchDp(6));
+        canvas.line(dragStartX, dragStartY, dragX, dragY, BLUE_LIGHT, touchDp(3), touchDp(8), touchDp(6));
+        canvas.strokeCircle(dragStartX, dragStartY, touchDp(14), BLUE_LIGHT, touchDp(3));
+        canvas.fillCircle(dragX, dragY, touchDp(10), withAlpha(BLUE_LIGHT, 170));
     }
     if (t - pulseAt < PULSE_MS) {
         float f = (t - pulseAt) / (float)PULSE_MS;
-        canvas.fillCircle(pulseX, pulseY, dp(30 + 22 * f), withAlpha(BLUE_LIGHT, (int)(150 * (1 - f))));
-        animAreas.push_back(RectF(pulseX - dp(54), pulseY - dp(54), pulseX + dp(54), pulseY + dp(54)));
+        canvas.fillCircle(pulseX, pulseY, touchDp(30 + 22 * f), withAlpha(BLUE_LIGHT, (int)(150 * (1 - f))));
+        animAreas.push_back(RectF(pulseX - touchDp(54), pulseY - touchDp(54), pulseX + touchDp(54), pulseY + touchDp(54)));
         animating = true;
     }
     if (t - rippleAt < RIPPLE_MS) {
         float f = (t - rippleAt) / (float)RIPPLE_MS;
-        canvas.strokeCircle(rippleX, rippleY, dp(6 + 20 * f), withAlpha(SILVER_LIGHT, (int)(220 * (1 - f))), dp(3));
-        animAreas.push_back(RectF(rippleX - dp(30), rippleY - dp(30), rippleX + dp(30), rippleY + dp(30)));
+        canvas.strokeCircle(rippleX, rippleY, touchDp(6 + 20 * f), withAlpha(SILVER_LIGHT, (int)(220 * (1 - f))), touchDp(3));
+        animAreas.push_back(RectF(rippleX - touchDp(30), rippleY - touchDp(30), rippleX + touchDp(30), rippleY + touchDp(30)));
         animating = true;
     }
     if (t - bannerAt < BANNER_MS) {
