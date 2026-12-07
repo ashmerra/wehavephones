@@ -90,6 +90,12 @@ private:
     void syncHole();
     /** Moves the cursor and the hole to a view pixel. */
     void placeCursor(int x, int y);
+    /** Moves a held drag like a real mouse: relative steps from where the cursor really is. */
+    void dragTo(float x, float y);
+    /** One frame of a drag replayed with the mouse once the finger lifted. */
+    void replayDragStep();
+    /** The line from where a drag started to the finger, with room for its end circles. */
+    RectF dragArea() const;
     void closeHoleSoon();
 
     // Touch events, with Android's MotionEvent actions.
@@ -191,7 +197,17 @@ private:
     Bounds safeArea;
     RECT client{0, 0, 0, 0};
     bool visible = false, shownForGame = false;
-    float density = 1;
+    // Touch sizes in Android dp per view pixel. The controls are laid out like a phone's, the
+    // game's height as a phone's, so they keep their size next to the game's interface, which
+    // also scales with the height. The menu and banners use menuDensity, from the game's width.
+    float density = 1, menuDensity = 1;
+    /** Switches dp() to the menu's density while the menu or a banner is laid out or drawn. */
+    struct MenuSize {
+        explicit MenuSize(Overlay& overlay) : overlay(overlay), saved(overlay.density) { overlay.density = overlay.menuDensity; }
+        ~MenuSize() { overlay.density = saved; }
+        Overlay& overlay;
+        float saved;
+    };
     float touchSlop = 8;
 
     RectF buttons[TouchLayout::COUNT];
@@ -213,6 +229,11 @@ private:
     float rippleX = 0, rippleY = 0, pulseX = 0, pulseY = 0;
     long long pointerPlacedAt, cameraReleasedAt = 0, mouselookStartedAt = 0;
     float settleX = 0, settleY = 0;
+    // Where the cursor was when mouselook was asked for. WoW moving it away means mouselook began.
+    POINT mouselookStartCursor{};
+    bool mouselookEngaged = false;
+    // Where the replayed drag last sent the cursor.
+    POINT dragLastTarget{};
     bool guide = false, swallowing = false;
     bool positionSet[TouchLayout::COUNT + 1] = {};
     float positionX[TouchLayout::COUNT + 1] = {}, positionY[TouchLayout::COUNT + 1] = {};
@@ -222,6 +243,11 @@ private:
     int editPointer = -1, editTarget = -1;
     float editDownX = 0, editDownY = 0, grabX = 0, grabY = 0;
     bool mouselook = false, dragHeld = false;
+    // A Menus drag the finger is still making, and the replay that runs once it lifts.
+    bool dragPending = false;
+    float dragStartX = 0, dragStartY = 0, dragX = 0, dragY = 0, dragEndX = 0, dragEndY = 0;
+    UINT_PTR dragReplayTask = 0;
+    int dragReplayStep = 0;
     POINT placedCursor{-1, -1};
     UINT_PTR closeHoleTask = 0, wheelChordTask = 0;
     std::set<int> pointers;

@@ -86,7 +86,7 @@ public final class MobileTouchSetup {
         Files.createDirectories(folder.toPath());
         String toc = "## Interface: " + interfaceVersion + "\n## Title: WeHavePhones Touch\n"
                 + "## Notes: Large paged touch actions and temporary movement bindings.\n"
-                + "## Version: 1.7.0\n## SavedVariables: WeHavePhonesTouchWheelLayout\n"
+                + "## Version: 1.7.0\n## SavedVariables: WeHavePhonesTouchWheelLayout, WeHavePhonesTouchAccount\n"
                 + "## SavedVariablesPerCharacter: WeHavePhonesTouchDB\n\nMode.lua\nTouch.lua\n";
         write(new File(folder, FOLDER + ".toc"), toc.getBytes(StandardCharsets.UTF_8));
         write(new File(folder, "Touch.lua"), script);

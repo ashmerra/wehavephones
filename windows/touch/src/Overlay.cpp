@@ -30,8 +30,13 @@ static const long long BANNER_MS = 3400, RIPPLE_MS = 260, PULSE_MS = 380, HOLD_D
 static const long long TAPPED_FIELD_MS = 1500, POINTER_REST_MS = 120;
 /** How long the wheel's move chord waits for WoW to see the pointer at the new hub. */
 static const UINT WHEEL_CHORD_DELAY_MS = 80;
+// A drag replayed with the mouse: one step a frame, so WoW sees the press, then the movement.
+static const UINT DRAG_REPLAY_FRAME_MS = 20;
+static const int DRAG_REPLAY_STEPS = 8;
 /** How long the camera's first moves wait for WoW to start mouselook, a few game frames. */
 static const long long MOUSELOOK_SETTLE_MS = 40;
+/** The longest the camera waits for WoW to take the pointer before it sends the finger's movement. */
+static const long long MOUSELOOK_START_TIMEOUT_MS = 250;
 /** Game pixel inside the touch addon's pointer rest frame in the top-left corner. */
 static const int POINTER_REST = 2;
 static const int STICK = TouchLayout::COUNT, WHEEL_CONTROL = STICK + 1, EDIT_DONE = WHEEL_CONTROL + 1,
@@ -217,12 +222,22 @@ LRESULT Overlay::proc(UINT message, WPARAM wParam, LPARAM lParam) {
         }
         case WM_POINTERACTIVATE: return PA_NOACTIVATE;
         case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
+        case WM_CLOSE: {
+            // taskkill and other polite closers send this to the visible window. Destroying only
+            // the overlay left the app running without controls. Close the whole app instead.
+            HWND app = FindWindowW(L"WeHavePhonesTouchMessages", nullptr);
+            if (app) PostMessageW(app, WM_CLOSE, 0, 0);
+            return 0;
+        }
         case 0x02CC:  // WM_TABLET_QUERYSYSTEMGESTURESTATUS: no press-and-hold or flicks
             return 0x00000001 | 0x00000008 | 0x00000010 | 0x00010000;
         case WM_MOUSEMOVE:
         case WM_LBUTTONDOWN:
         case WM_RBUTTONDOWN:
         case WM_MOUSEWHEEL:
+            if (message != WM_MOUSEMOVE || dragHeld)
+                trace("overlay got mouse 0x%X at %d,%d%s", message, (short)LOWORD(lParam), (short)HIWORD(lParam),
+                      dragHeld ? " during a drag" : "");
             // A real mouse found the overlay instead of the hole. Move the hole under the cursor,
             // so the next mouse input reaches the game.
             syncHole();
@@ -695,10 +710,12 @@ Bounds Overlay::viewport() const {
 
 void Overlay::refreshLayout() {
     float width = (float)canvas.width(), height = (float)canvas.height();
-    // Touch sizes are in Android dp. The default treats the game as streamed full screen to a
-    // tablet about 1200 points wide, such as an iPad.
+    // Touch sizes are in Android dp. The controls treat the game's height as a landscape phone's,
+    // where they match the game's interface. The menu and banners treat the game as streamed full
+    // screen to a tablet about 1200 points wide, such as an iPad.
     float configured = config.getFloat("density", 0);
-    density = configured > 0 ? configured : std::max(1.f, std::min(4.f, width / 1200.f));
+    density = configured > 0 ? configured : std::max(1.f, height / TouchLayout::PHONE_HEIGHT_DP);
+    menuDensity = configured > 0 ? configured : std::max(1.f, std::min(4.f, width / 1200.f));
     touchSlop = 8 * density;
     if (input) {
         bool ui = input->isUiMode(), inspect = input->isInspectMode();
@@ -708,7 +725,7 @@ void Overlay::refreshLayout() {
     }
     lastViewport = viewport();
     layout.emplace(width, height, density, 0.f, 0.f, 0.f, 0.f, *lastViewport, input->isUiMode(),
-                   TouchLayout::controlScale(config.scale()));
+                   TouchLayout::controlScale(config.scale(), true));
     safeArea = Bounds(0, 0, std::max(1.f, width), std::max(1.f, height));
     radius = layout->radius;
     applyPositions();
@@ -892,7 +909,8 @@ void Overlay::resetPositions() {
 
 void Overlay::updateWheel(bool hasPosition, float x, float y) {
     float gameAspect = (float)canvas.width() / std::max(1, canvas.height());
-    wheel.emplace(*lastViewport, gameAspect, layout->controls, hasPosition ? x : NAN, hasPosition ? y : NAN);
+    wheel.emplace(*lastViewport, gameAspect, layout->controls, hasPosition ? x : NAN, hasPosition ? y : NAN,
+                  TouchLayout::wheelSize((float)canvas.width(), (float)canvas.height(), density));
     input->setWheel(wheel->x, wheel->y, TouchLayout::WHEEL_DEAD * wheel->unitY, wheel->unitX / wheel->unitY);
 }
 
@@ -1114,6 +1132,9 @@ bool Overlay::position(float x, float y) {
     Bounds vp = viewport();
     if (!vp.contains(x, y)) return false;
     placeCursor((int)x, (int)y);
+    // WoW keeps its own pointer position from the mouse moves it receives. Send the move through
+    // the input queue as well, ahead of any button that follows, as for the wheel position.
+    injector.moveToQueued(placedCursor.x, placedCursor.y);
     pointerPlacedAt = now();
     return true;
 }
@@ -1132,7 +1153,51 @@ void Overlay::click(float x, float y) {
 }
 
 void Overlay::hover(float x, float y) {
+    if (dragPending) {
+        RectF before = dragArea();
+        dragX = x;
+        dragY = y;
+        RectF after = dragArea();
+        invalidateArea(RectF(std::min(before.left, after.left), std::min(before.top, after.top),
+                             std::max(before.right, after.right), std::max(before.bottom, after.bottom)));
+    }
+    // The pointer follows the finger, so the game highlights the slot or window under it.
     if (position(x, y)) closeHoleSoon();
+}
+
+RectF Overlay::dragArea() const {
+    float margin = dp(24);
+    return RectF(std::min(dragStartX, dragX) - margin, std::min(dragStartY, dragY) - margin,
+                 std::max(dragStartX, dragX) + margin, std::max(dragStartY, dragY) + margin);
+}
+
+/**
+ * A drag step sent like a real mouse: the distance from where the cursor really is to the target.
+ * Measuring from the real cursor each time keeps the drag on target whatever the Windows pointer
+ * speed and acceleration.
+ */
+void Overlay::dragTo(float x, float y) {
+    Bounds vp = viewport();
+    x = std::max(vp.left, std::min(vp.right - 1, x));
+    y = std::max(vp.top, std::min(vp.bottom - 1, y));
+    POINT cursor{};
+    if (!GetCursorPos(&cursor)) return;
+    POINT target{client.left + (int)x, client.top + (int)y};
+    // A left drag on the world turns the camera, and WoW then takes the pointer and centers it.
+    // Measured from there, a step jumped by the distance to the center and spun the camera. Once
+    // WoW has moved the pointer, each step is the finger's own movement since the last one.
+    bool taken = std::abs(cursor.x - dragLastTarget.x) > 3 || std::abs(cursor.y - dragLastTarget.y) > 3;
+    POINT from = taken ? dragLastTarget : cursor;
+    long dx = target.x - from.x, dy = target.y - from.y;
+    dragLastTarget = target;
+    // Open the hole where the cursor is going first, so no step lands on the overlay.
+    int holeX = std::max(0, std::min(canvas.width() - 1, (int)(cursor.x + dx - client.left)));
+    int holeY = std::max(0, std::min(canvas.height() - 1, (int)(cursor.y + dy - client.top)));
+    surface.moveHole(hwnd, canvas, holeX, holeY);
+    placedCursor = POINT{client.left + holeX, client.top + holeY};
+    trace("drag move to %ld,%ld: %ld,%ld%s", target.x - client.left, target.y - client.top, dx, dy, taken ? " (game has the pointer)" : "");
+    if (dx || dy) injector.moveRelative(dx, dy);
+    pointerPlacedAt = now();
 }
 
 void Overlay::contextClick(float x, float y) {
@@ -1154,18 +1219,61 @@ void Overlay::pulse(float x, float y) {
     postInvalidateOnAnimation();
 }
 
+/**
+ * WoW ignores a mouse button pressed while a finger touches the screen. Windows sees the button go
+ * down, but the touch is then the primary pointer, and WoW takes buttons only from that. An item
+ * or window never moved under a finger, while the same drag sent after the finger lifted did.
+ * So the finger only draws the drag, and the mouse replays it, from where it started to where the
+ * finger lifted, once the touch is over. Taps already click after the finger lifts.
+ */
 void Overlay::drag(float x, float y, bool down) {
-    bool valid = position(x, y);
-    if (down && valid) {
+    trace("drag %s at %.0f,%.0f", down ? "down" : "up", x, y);
+    if (down) {
+        if (!viewport().contains(x, y)) return;
+        unschedule(dragReplayTask);
+        dragPending = true;
+        dragStartX = dragX = x;
+        dragStartY = dragY = y;
+        invalidateArea(dragArea());
+        return;
+    }
+    if (!dragPending) return;
+    dragPending = false;
+    invalidateArea(dragArea());
+    dragEndX = x;
+    dragEndY = y;
+    dragReplayStep = 0;
+    // Give Windows a moment to finish the touch before the mouse takes over.
+    dragReplayTask = schedule(DRAG_REPLAY_FRAME_MS, [this] { replayDragStep(); });
+}
+
+void Overlay::replayDragStep() {
+    dragReplayTask = 0;
+    int step = dragReplayStep++;
+    if (step == 0) {
+        // Onto the item, alone in its frame, so WoW reads the press where it belongs.
+        if (!position(dragStartX, dragStartY)) return;
+        dragLastTarget = placedCursor;
         pressModifier();
         dragHeld = true;
+        // Without acceleration each step lands where it is sent, as during a camera drag.
+        injector.setSteadyMotion(true);
+    } else if (step == 1) {
+        trace("drag replay from %.0f,%.0f to %.0f,%.0f", dragStartX, dragStartY, dragEndX, dragEndY);
         injector.button(0, true);
-    } else if (!down) {
+    } else if (step < 2 + DRAG_REPLAY_STEPS) {
+        // WoW starts a drag on a later frame than the press, and moves it frame by frame.
+        float f = (step - 1) / (float)DRAG_REPLAY_STEPS;
+        dragTo(dragStartX + (dragEndX - dragStartX) * f, dragStartY + (dragEndY - dragStartY) * f);
+    } else {
         injector.button(0, false);
+        injector.setSteadyMotion(false);
         dragHeld = false;
         releaseModifier();
         closeHoleSoon();
+        return;
     }
+    dragReplayTask = schedule(DRAG_REPLAY_FRAME_MS, [this] { replayDragStep(); });
 }
 
 void Overlay::scroll(float x, float y, int clicks) {
@@ -1184,6 +1292,11 @@ void Overlay::camera(bool down) {
         // The pointer stays where it is. WoW centers it when mouselook starts and puts it back when
         // mouselook ends. Moving it here as well raced WoW: a move it read after the key counted as
         // a mouse movement, and the camera jumped.
+        // WoW starts mouselook only with the pointer over its own window: open the hole under it.
+        GetCursorPos(&mouselookStartCursor);
+        surface.moveHole(hwnd, canvas, mouselookStartCursor.x - client.left, mouselookStartCursor.y - client.top);
+        placedCursor = mouselookStartCursor;
+        mouselookEngaged = false;
         injector.keyDown(MOUSELOOK_KEY);
         mouselookStartedAt = now();
         settleX = settleY = 0;
@@ -1210,11 +1323,22 @@ void Overlay::moveCamera(float dx, float dy) {
     // The game turns by mouse counts. Android sends .65 guest pixels per touch pixel; the
     // camera_speed setting tunes it for the stream's resolution and WoW's mouse speed.
     float speed = .65f * config.getFloat("camera_speed", 1);
-    // Moves sent before WoW starts mouselook would move the pointer it is about to center, so they
-    // wait and go out together with the first move after that.
+    // Moves sent before WoW starts mouselook only move the pointer it is about to center, and the
+    // camera never turns for them. WoW takes about 185 ms on a stream, so a quick flick turned
+    // nothing. The moves wait until WoW has moved the pointer away, or for a timeout when it was
+    // already where WoW puts it, and go out together then.
     settleX += dx * speed;
     settleY += dy * speed;
-    if (now() - mouselookStartedAt < MOUSELOOK_SETTLE_MS) return;
+    long long waited = now() - mouselookStartedAt;
+    if (waited < MOUSELOOK_SETTLE_MS) return;
+    if (!mouselookEngaged) {
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        bool taken = cursor.x != mouselookStartCursor.x || cursor.y != mouselookStartCursor.y;
+        if (!taken && waited < MOUSELOOK_START_TIMEOUT_MS) return;
+        mouselookEngaged = true;
+        trace("mouselook began after %lld ms%s", waited, taken ? "" : " (timeout)");
+    }
     long ix, iy;
     bool any = injector.takeMove(settleX, settleY, ix, iy);
     settleX = settleY = 0;
@@ -1237,6 +1361,10 @@ void Overlay::moveCamera(float dx, float dy) {
 void Overlay::cancelTouches() {
     unschedule(holdCheck);
     if (input) input->cancel();
+    // A cancelled touch replays no drag, and a replay under way stops with its button released.
+    unschedule(dragReplayTask);
+    if (dragPending) invalidateArea(dragArea());
+    dragPending = false;
     releaseModifier();
     stickPointer = -1;
     handlePointer = -1;
@@ -1527,6 +1655,13 @@ void Overlay::onDraw() {
         animAreas.push_back(RectF(cx - r, cy - r, cx + r, cy + r));
     }
     if (input->isRunLockPending()) animAreas.push_back(stickArea());
+    if (dragPending) {
+        // The drag the mouse replays once the finger lifts: from the item to the finger.
+        canvas.line(dragStartX, dragStartY, dragX, dragY, SHADE, dp(6));
+        canvas.line(dragStartX, dragStartY, dragX, dragY, BLUE_LIGHT, dp(3), dp(8), dp(6));
+        canvas.strokeCircle(dragStartX, dragStartY, dp(14), BLUE_LIGHT, dp(3));
+        canvas.fillCircle(dragX, dragY, dp(10), withAlpha(BLUE_LIGHT, 170));
+    }
     if (t - pulseAt < PULSE_MS) {
         float f = (t - pulseAt) / (float)PULSE_MS;
         canvas.fillCircle(pulseX, pulseY, dp(30 + 22 * f), withAlpha(BLUE_LIGHT, (int)(150 * (1 - f))));
@@ -1775,6 +1910,7 @@ void Overlay::drawModeBadge() {
 }
 
 void Overlay::drawBanner(long long age) {
+    MenuSize menuSize(*this);
     float alpha = std::min(1.f, std::min(age / 150.f, (BANNER_MS - age) / 400.f));
     Bounds vp = viewport();
     float titleSize = dp(15), hintSize = dp(12.5f), iconSize = dp(24), pad = dp(12);
@@ -1883,6 +2019,7 @@ void Overlay::pill(const std::wstring& label, float x, float y, int alignX, int 
 // --- The touch menu, as MobileTouchMenu -----------------------------------------------------
 
 void Overlay::layoutMenu() {
+    MenuSize menuSize(*this);
     menuHits.clear();
     float W = (float)canvas.width(), H = (float)canvas.height();
     float railRight = dp(184);
@@ -1917,6 +2054,7 @@ void Overlay::layoutMenu() {
 }
 
 void Overlay::drawMenu() {
+    MenuSize menuSize(*this);
     float W = (float)canvas.width(), H = (float)canvas.height();
     RectF all(0, 0, W, H);
     canvas.fillRoundRectGradient(all, 0, 0xFF153B66, 0xFF071C39);

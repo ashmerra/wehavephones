@@ -10,6 +10,8 @@
 #include <charconv>
 #include <cstdio>
 #include <fstream>
+#include <map>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 
@@ -141,7 +143,8 @@ std::string AddonSetup::modeLua(const AddonOptions& options) {
         placement = "addon.wheelX = " + javaFloat(options.wheelX) + "\naddon.wheelY = " + javaFloat(options.wheelY) + "\n";
     return std::string("local _, addon = ...\naddon.enabled = ") + (options.enabled ? "true" : "false")
            + "\naddon.scale = " + size + "\naddon.wheel = " + (options.wheel ? "true" : "false")
-           + "\naddon.wheelLaunch = " + std::to_string(options.launch) + "\n" + placement;
+           + "\naddon.wheelLaunch = " + std::to_string(options.launch) + "\naddon.density = "
+           + javaFloat(std::max(0.f, options.density)) + "\naddon.fullControlScale = true\n" + placement;
 }
 
 /** Journals the player's controller CVars once, turns them off, and restores them on opt-out. */
@@ -181,6 +184,95 @@ static void prepareControllerCvars(const fs::path& product, bool enabled) {
     if (!enabled) fs::remove(cvars);
 }
 
+/** The interface size CVars the touch addon sets to "1", and journals in WeHavePhonesTouchAccount. */
+static const char* SIZE_CVARS[] = {"uiScale", "useUiScale"};
+
+static bool quotedKey(const std::string& line, std::string& key, std::string& rest) {
+    std::string trimmed = trim(line);
+    if (trimmed.rfind("[\"", 0) != 0) return false;
+    size_t close = trimmed.find("\"]");
+    if (close == std::string::npos) return false;
+    key = trimmed.substr(2, close - 2);
+    size_t equals = trimmed.find('=', close);
+    if (equals == std::string::npos) return false;
+    rest = trim(trimmed.substr(equals + 1));
+    return true;
+}
+
+std::string AddonSetup::restoreSizeCvars(const std::string& config, const std::string& savedVariables) {
+    // WoW writes saved variables one entry per line. Read the account journal's cvars and
+    // playerCVars tables, like CVars.Restore in the addon.
+    std::map<std::string, std::string> journal;
+    std::set<std::string> player;
+    bool inAccount = false;
+    int depth = 0;
+    std::string section;
+    for (auto& raw : splitLines(savedVariables)) {
+        std::string line = trim(raw), key, rest;
+        if (!inAccount) {
+            if (line.rfind("WeHavePhonesTouchAccount = {", 0) == 0) inAccount = true, depth = 1;
+            continue;
+        }
+        if (line.rfind("}", 0) == 0) {
+            if (--depth == 0) break;
+            if (depth == 1) section.clear();
+            continue;
+        }
+        if (!quotedKey(line, key, rest)) continue;
+        if (rest.rfind("{", 0) == 0) {
+            if (rest.find('}') == std::string::npos) {
+                depth++;
+                if (depth == 2) section = key;
+            }
+            continue;
+        }
+        if (depth != 2) continue;
+        if (section == "playerCVars") player.insert(key);
+        else if (section == "cvars" && rest.size() >= 2 && rest[0] == '"') {
+            size_t end = rest.find('"', 1);
+            std::string value = end == std::string::npos ? "" : rest.substr(1, end - 1);
+            if (end != std::string::npos && value.find('\\') == std::string::npos) journal[key] = value;
+        }
+    }
+    std::string updated = config;
+    for (const char* name : SIZE_CVARS) {
+        auto found = journal.find(name);
+        std::string current;
+        // Only a value the addon left: a size the player chose since stays.
+        if (found == journal.end() || player.count(name) || !cvarValue(updated, name, current) || current != "1") continue;
+        updated = setCvar(updated, name, &found->second);
+    }
+    return updated;
+}
+
+/**
+ * Puts back the interface size the touch addon journaled, as touch mode turns off. The addon does
+ * this itself, but only once a character is in the world: the login and character screens read
+ * Config.wtf first, and would still be at the touch size.
+ */
+static void restoreInstallSize(const fs::path& product) {
+    fs::path config = product / "WTF/Config.wtf", accounts = product / "WTF/Account";
+    std::string existing;
+    if (!fs::is_regular_file(config) || !readFile(config, existing) || !fs::is_directory(accounts)) return;
+    // Every account's journal, newest first: uiScale is shared by the whole install.
+    std::vector<std::pair<fs::file_time_type, fs::path>> journals;
+    std::error_code error;
+    for (auto& account : fs::directory_iterator(accounts, error)) {
+        fs::path saved = account.path() / "SavedVariables" / (std::string(AddonSetup::FOLDER) + ".lua");
+        if (fs::is_regular_file(saved, error)) journals.push_back({fs::last_write_time(saved, error), saved});
+    }
+    std::sort(journals.begin(), journals.end(), [](auto& a, auto& b) { return a.first > b.first; });
+    for (auto& journal : journals) {
+        std::string saved;
+        if (!readFile(journal.second, saved)) continue;
+        std::string updated = AddonSetup::restoreSizeCvars(existing, saved);
+        if (updated != existing) {
+            writeFile(config, updated);
+            return;
+        }
+    }
+}
+
 void AddonSetup::prepare(const fs::path& product, const AddonOptions& options, int interfaceVersion,
                          const std::string& script) {
     bool enabled = options.enabled;
@@ -190,6 +282,7 @@ void AddonSetup::prepare(const fs::path& product, const AddonOptions& options, i
     // Default-off installs never acquire a touch addon or have their addons changed.
     if (!enabled && !fs::is_regular_file(state) && !fs::is_directory(folder) && !fs::is_regular_file(cvars)) return;
     prepareControllerCvars(product, enabled);
+    if (!enabled) restoreInstallSize(product);
     fs::path addons = folder.parent_path();
     fs::create_directories(addons);
     std::vector<std::string> owned;
@@ -235,7 +328,7 @@ void AddonSetup::prepare(const fs::path& product, const AddonOptions& options, i
     fs::create_directories(folder);
     std::string toc = "## Interface: " + std::to_string(interfaceVersion) + "\n## Title: WeHavePhones Touch\n"
                       "## Notes: Large paged touch actions and temporary movement bindings.\n"
-                      "## Version: 1.7.0\n## SavedVariables: WeHavePhonesTouchWheelLayout\n"
+                      "## Version: 1.7.0\n## SavedVariables: WeHavePhonesTouchWheelLayout, WeHavePhonesTouchAccount\n"
                       "## SavedVariablesPerCharacter: WeHavePhonesTouchDB\n\nMode.lua\nTouch.lua\n";
     writeFile(folder / (std::string(FOLDER) + ".toc"), toc);
     writeFile(folder / "Touch.lua", script);

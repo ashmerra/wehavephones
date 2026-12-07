@@ -157,6 +157,23 @@ static void checkGestures() {
     check(sink.clicks == 2, "another finger cannot click through a held UI drag");
     input.cancel();
     check(!sink.dragging, "focus cancellation releases a UI drag");
+    // In Menus, a finger that rests on an item before moving drags it instead of right-clicking.
+    int beforeContexts = sink.contexts, beforeClicks = sink.clicks;
+    input.down(10, Zone::UI, 500, 500, 2200);
+    input.advanceTime(2200 + TouchInput::HOLD_MS + 50);
+    Hold restHold;
+    check(sink.contexts == beforeContexts && !input.pendingHold(2200 + TouchInput::HOLD_MS + 60, 0, restHold),
+          "a Menus hold waits for the finger to lift or move, without a hold ring");
+    input.move(10, 560, 500, 100, 100, 60, 0);
+    check(sink.dragging && sink.contexts == beforeContexts, "moving after a Menus hold drags the item");
+    input.up(10);
+    check(!sink.dragging && sink.contexts == beforeContexts && sink.clicks == beforeClicks, "the held drag drops on lift");
+    input.down(10, Zone::UI, 500, 500, 2300);
+    input.advanceTime(2300 + TouchInput::HOLD_MS + 50);
+    input.advanceTime(2300 + TouchInput::HOLD_MS + 500);
+    input.up(10);
+    check(sink.contexts == beforeContexts + 1 && sink.clicks == beforeClicks && !sink.dragging,
+          "a Menus hold lifted in place right-clicks once");
     int beforeScroll = sink.scrolls;
     input.down(1, Zone::UI, 600, 200, 3000);
     input.down(2, Zone::UI, 700, 200, 3000);
@@ -469,15 +486,19 @@ static void checkWheel() {
     // stick and the camera swipe areas, and on-screen, at every interface size.
     const float tablets[][3] = {{2360, 1640, 2}, {2388, 1668, 2}, {2732, 2048, 2}, {2048, 1536, 2}, {2560, 1600, 2},
                                 {1920, 1200, 1.5f}, {2208, 1840, 2.6f}, {2176, 1812, 2.34f}, {2160, 1856, 2.6f}, {1800, 1800, 2.4f},
-                                {1280, 1024, 1}, {1600, 1200, 4}, {2360, 1640, 1.97f}};
+                                {1280, 1024, 1}, {1600, 1200, 4}, {2360, 1640, 1.97f},
+                                // 0: the app's default, the game's height as a phone's.
+                                {2360, 1640, 0}, {2388, 1668, 0}, {2732, 2048, 0}, {2048, 1536, 0}, {2560, 1600, 0},
+                                {1920, 1080, 0}, {2560, 1440, 0}, {3840, 2160, 0}, {1800, 1800, 0}, {1280, 1024, 0}, {3440, 1440, 0}};
     const double RAD = 3.14159265358979323846 / 180;
     for (auto& tablet : tablets) {
-        float width = tablet[0], height = tablet[1], density = tablet[2];
+        float width = tablet[0], height = tablet[1];
+        float density = tablet[2] > 0 ? tablet[2] : std::max(1.f, height / TouchLayout::PHONE_HEIGHT_DP);
         std::string where = std::to_string((int)width) + "x" + std::to_string((int)height);
         for (float inset : {0.f, height * .035f}) {
             Bounds view = TouchLayout::viewport(width, height, width, height, true);
-            for (float size : AddonSetup::SCALES) {
-                float controls = TouchLayout::controlScale(size);
+            for (float rated : {0.f, 1.f}) for (float size : AddonSetup::SCALES) {
+                float controls = TouchLayout::controlScale(size, rated > 0);
                 TouchLayout play(width, height, density, inset, inset, inset, inset, view, false, controls);
                 Wheel tabletWheel(view, width / height, controls, NAN, NAN);
                 Bounds reach = tabletWheel.bounds();
@@ -513,6 +534,48 @@ static void checkWheel() {
                 }
             }
         }
+    }
+    // On Windows the wheel shrinks until its slots match the thumb keys, and still clears them.
+    for (auto& tablet : tablets) {
+        float width = tablet[0], height = tablet[1];
+        float density = tablet[2] > 0 ? tablet[2] : std::max(1.f, height / TouchLayout::PHONE_HEIGHT_DP);
+        std::string where = std::to_string((int)width) + "x" + std::to_string((int)height);
+        Bounds view = TouchLayout::viewport(width, height, width, height, true);
+        float size = TouchLayout::wheelSize(width, height, density);
+        check(size > 0 && size <= 1, "the wheel only ever shrinks at " + where);
+        for (float rated : {0.f, 1.f}) for (float scale : AddonSetup::SCALES) {
+            float controls = TouchLayout::controlScale(scale, rated > 0);
+            TouchLayout play(width, height, density, 0, 0, 0, 0, view, false, controls);
+            Wheel full(view, width / height, controls, NAN, NAN), small(view, width / height, controls, NAN, NAN, size);
+            float slot = TouchLayout::WHEEL_SLOT * small.unitY, key = play.buttons[TouchLayout::TARGET]->height();
+            check(slot <= TouchLayout::WHEEL_SLOT * full.unitY + .01f && (size == 1 || std::fabs(slot - key) < .5f),
+                  "wheel slots match the thumb keys at " + where);
+            Bounds reach = small.bounds();
+            check(reach.left >= view.left - .01f && reach.top >= view.top - .01f && reach.right <= view.right + .01f
+                      && reach.bottom <= view.bottom + .01f,
+                  "the smaller wheel stays on-screen at " + where);
+            for (auto& button : play.buttons) {
+                if (!button) continue;
+                for (float fx = 0; fx <= 1; fx += .25f) for (float fy = 0; fy <= 1; fy += .25f)
+                    check(!small.contains(button->left + button->width() * fx, button->top + button->height() * fy),
+                          "keys never fall inside the smaller wheel at " + where);
+            }
+            for (int degrees = 0; degrees < 360; degrees += 10)
+                check(!small.contains(play.stickX + play.radius * 1.2f * (float)std::cos(degrees * RAD),
+                                      play.stickY + play.radius * 1.2f * (float)std::sin(degrees * RAD)),
+                      "the smaller wheel stays clear of the stick at " + where);
+        }
+    }
+    check(TouchLayout::wheelSize(2340, 1080, 2.625f) == 1, "a phone keeps the full wheel, its slots already near the keys");
+    for (auto& tablet : tablets) {
+        if (tablet[2] > 0) continue;
+        float width = tablet[0], height = tablet[1], density = std::max(1.f, height / TouchLayout::PHONE_HEIGHT_DP);
+        Bounds view = TouchLayout::viewport(width, height, width, height, true);
+        TouchLayout play(width, height, density, 0, 0, 0, 0, view, false);
+        std::string where = std::to_string((int)width) + "x" + std::to_string((int)height);
+        check(TouchLayout::wheelSize(width, height, density) == 1, "the default density keeps the full wheel at " + where);
+        check(std::fabs(play.buttons[TouchLayout::TARGET]->height() - std::min(height * .115f, width * .095f)) < .5f,
+              "by default the keys follow the game's height, as on a phone, at " + where);
     }
     Wheel moved(viewport, 16.f / 9, 1, .48f, .62f);
     check(std::fabs(moved.x - .48f * viewport.width()) < .01f && std::fabs(moved.y - .62f * viewport.height()) < .01f,
@@ -689,6 +752,16 @@ static void checkAddonSetup() {
           "a new launch sends the saved wheel position");
     prepare(root, true);
     check(!contains(read(mode), "addon.wheelX"), "the default wheel position clears any previous override");
+    check(contains(read(mode), "addon.density = 0.0\n"), "the addon learns the overlay's default density, for the wheel size");
+    check(contains(read(mode), "addon.fullControlScale = true\n"), "the addon's controls follow the interface size one to one, as the overlay's");
+    check(TouchLayout::controlScale(.75f, true) == .5f && TouchLayout::controlScale(1.5f, true) == 1
+              && TouchLayout::controlScale(.75f) == .75f,
+          "tablet controls follow the interface size one to one, phone controls half as much");
+    {
+        AddonOptions options;
+        options.density = 1.5f;
+        check(contains(AddonSetup::modeLua(options), "addon.density = 1.5\n"), "a density set by hand reaches the addon");
+    }
     check(read(config) == touchConfig, "repeated touch launches keep the first saved controller settings");
     prepare(root, false);
     check(fs::is_directory(addons / "ConsolePort") && fs::is_directory(addons / "ConsolePort_Bar"), "opt-out restores owned folders");
@@ -700,6 +773,42 @@ static void checkAddonSetup() {
     check(contains(read(mode), "false"), "addon stays to restore each character's settings");
     prepare(root, false);
     check(!fs::exists(root / "WTF" / ".wehavephones-touch-consoleport"), "repeated opt-out is safe");
+    // The interface size the addon journaled comes back before the login screen, as touch turns off.
+    const std::string accountJournal =
+        "\r\nWeHavePhonesTouchWheelLayout = {\r\n[\"launch\"] = 17,\r\n[\"x\"] = 0.83,\r\n}\r\n"
+        "WeHavePhonesTouchAccount = {\r\n[\"rootScale\"] = 0.699999988079071,\r\n[\"playerCVars\"] = {\r\n},\r\n"
+        "[\"cvars\"] = {\r\n[\"uiScale\"] = \"0.69999998807907\",\r\n[\"lootUnderMouse\"] = \"0\",\r\n"
+        "[\"useUiScale\"] = \"0\",\r\n},\r\n[\"preferences\"] = {\r\n[\"lootUnderMouse\"] = \"0\",\r\n},\r\n}\r\n";
+    const std::string touchSize = "SET portal \"us\"\r\nSET useUiScale \"1\"\r\nSET uiScale \"1\"\r\n";
+    std::string sized = AddonSetup::restoreSizeCvars(touchSize, accountJournal);
+    check(contains(sized, "SET uiScale \"0.69999998807907\"\r\n") && contains(sized, "SET useUiScale \"0\"\r\n")
+              && contains(sized, "SET portal \"us\"") && !contains(sized, "lootUnderMouse"),
+          "only the journaled interface size returns to Config.wtf");
+    check(AddonSetup::restoreSizeCvars("SET uiScale \"0.8\"\r\nSET useUiScale \"1\"\r\n", accountJournal)
+              == "SET uiScale \"0.8\"\r\nSET useUiScale \"0\"\r\n",
+          "a size the player chose since stays");
+    std::string chosen = accountJournal;
+    const std::string emptyPlayer = "[\"playerCVars\"] = {\r\n},";
+    chosen.replace(chosen.find(emptyPlayer), emptyPlayer.size(),"[\"playerCVars\"] = {\r\n[\"uiScale\"] = true,\r\n},");
+    check(!contains(AddonSetup::restoreSizeCvars(touchSize, chosen), "0.69999998807907")
+              && contains(AddonSetup::restoreSizeCvars(touchSize, chosen), "SET useUiScale \"0\""),
+          "a size the player chose during touch mode stays");
+    check(AddonSetup::restoreSizeCvars(touchSize, "WeHavePhonesTouchAccount = {\r\n[\"cvars\"] = {\r\n},\r\n}\r\n") == touchSize
+              && AddonSetup::restoreSizeCvars(touchSize, "") == touchSize,
+          "without a journal Config.wtf stays");
+    {
+        fs::path saved = root / "WTF" / "Account" / "ACCOUNT" / "SavedVariables" / "WeHavePhonesTouch.lua";
+        fs::create_directories(saved.parent_path());
+        { std::ofstream(saved, std::ios::binary) << accountJournal; }
+        prepare(root, true);
+        { std::ofstream(config, std::ios::app | std::ios::binary) << "SET useUiScale \"1\"\r\nSET uiScale \"1\"\r\n"; }
+        prepare(root, false);
+        std::string after = read(config);
+        check(contains(after, "SET uiScale \"0.69999998807907\"") && contains(after, "SET useUiScale \"0\"")
+                  && contains(after, "SET InputDeviceInterfaceStyle \"1\""),
+              "turning touch off puts the interface size back for the login screen");
+        fs::remove_all(root / "WTF" / "Account");
+    }
     fs::create_directories(addons / "ConsolePort.disabled");
     bool refused = false;
     try {

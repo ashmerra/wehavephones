@@ -25,6 +25,7 @@ struct AddonOptions {
     bool wheel = true;
     float wheelX = -1, wheelY = -1;  // fractions of the game, or outside 0..1 for the default place
     long long launch = 0;            // a new launch replaces wheel positions the addon saved for UI reloads
+    float density = 0;               // the overlay's touch density, or 0 for its default; the wheel matches its keys
 };
 
 class AddonSetup {
@@ -52,6 +53,11 @@ public:
     static std::string setCvar(const std::string& config, const std::string& name, const std::string* value);
     static bool cvarValue(const std::string& config, const std::string& name, std::string& value);
     static std::string modeLua(const AddonOptions& options);
+    /**
+     * Config.wtf with the interface size from the addon's account journal (its SavedVariables
+     * file), where the addon's touch size "1" is still set and the player didn't choose it.
+     */
+    static std::string restoreSizeCvars(const std::string& config, const std::string& savedVariables);
 };
 
 }  // namespace touch

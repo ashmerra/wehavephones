@@ -382,7 +382,7 @@ local function chatIcon()
     local line=objects.WeHavePhonesTouchChatSize.lines[1]
     return line.finish[3]>line.start[3] and "out" or "in"
 end
-local function boot(enabled, scale, wheel, launch, wheelX, wheelY)
+local function boot(enabled, scale, wheel, launch, wheelX, wheelY, density, fullControlScale)
     -- Reloading WoW discards the previous Lua runtime and its secure hooks.
     -- Keep the DB and frame geometry here, but never run old enabled callbacks
     -- while exercising a new disabled addon instance.
@@ -393,7 +393,7 @@ local function boot(enabled, scale, wheel, launch, wheelX, wheelY)
     secureHooks={}
     local chunk=assert(load(ADDON,"Touch.lua"))
     local before=#all
-    chunk("WeHavePhonesTouch",{enabled=enabled,scale=scale,wheel=wheel,wheelLaunch=launch,wheelX=wheelX,wheelY=wheelY})
+    chunk("WeHavePhonesTouch",{enabled=enabled,scale=scale,wheel=wheel,wheelLaunch=launch,wheelX=wheelX,wheelY=wheelY,density=density,fullControlScale=fullControlScale})
     active=all[before+1]
     active.scripts.OnEvent(active,"PLAYER_LOGIN")
 end
@@ -893,6 +893,40 @@ local function checkWheelPosition(x, y)
 end
 boot(true,1.5,true,19,.48,.62)
 checkWheelPosition(.48,.62)
+do
+    -- Windows gives the overlay's density. By default its keys match a phone's and the wheel keeps
+    -- its size. A smaller density set by hand shrinks the wheel's slots to its 48 dp thumb keys.
+    local savedWidth,savedHeight=UIParent:GetWidth(),UIParent:GetHeight()
+    for _,case in ipairs({{2360,1640,0},{2360,1640,1.5},{2560,1440,0},{2560,1440,2.13},{1024,768,0},{1024,768,1},{2400,1080,2.75},{3840,2160,0}}) do
+        local pw,ph,density=case[1],case[2],case[3]
+        function GetPhysicalScreenSize() return pw,ph end
+        UIParent:SetSize(768/1.5*pw/ph,768/1.5)
+        boot(true,1.5,true,19,nil,nil,density)
+        local d=density>0 and density or math.max(1,ph/411)
+        local narrow=math.min(1,pw/ph/1.25)
+        local thumb=math.min(48*d,ph*.115,pw*.095)
+        local expected=math.min(thumb,.10*ph*narrow)*controls()
+        local _,_,w=topRect(objects.WeHavePhonesTouchWheelSlot5)
+        close(w*ph/UIParent:GetHeight(),expected,"the wheel's slots match the thumb keys at "..pw.."x"..ph)
+        if density==0 then close(w*ph/UIParent:GetHeight(),.10*ph*narrow*controls(),"the default density keeps the full wheel") end
+        local l,b,hw,hh=topRect(objects.WeHavePhonesTouchWheelHub)
+        assert(l>=0 and l+hw<=UIParent:GetWidth() and b>=0,"the smaller wheel stays on the screen")
+    end
+    GetPhysicalScreenSize=nil
+    -- The Windows app asks for controls that shrink with the interface size one to one.
+    for _,scale in ipairs(TOUCH_SCALES) do
+        boot(true,scale,true,19,nil,nil,nil,true)
+        assert(WeHavePhonesTouchDB.touchScale==scale)
+        local _,_,w=topRect(objects.WeHavePhonesTouchWheelSlot5)
+        local narrow=math.min(1,UIParent:GetWidth()/UIParent:GetHeight()/1.25)
+        close(w,.10*UIParent:GetHeight()*math.min(scale/1.5,.5+scale/3)*narrow,"the wheel shrinks with the interface size one to one at "..scale)
+    end
+    boot(true,1.5,true,19)
+    WeHavePhonesTouchDB.touchScale=1.5
+    UIParent:SetSize(savedWidth,savedHeight)
+    boot(true,1.5,true,19,.48,.62)
+    checkWheelPosition(.48,.62)
+end
 function GetCursorPosition()
     local scale=UIParent:GetEffectiveScale()
     return .63*UIParent:GetWidth()*scale, .28*UIParent:GetHeight()*scale
@@ -1294,7 +1328,7 @@ assert(MultiBarBottomLeft:GetParent()==UIParent and MultiBarBottomRight:GetParen
 assert(PartyFrame.MemberFrame1.point[2]==PartyFrame and PartyFrame.MemberFrame1.point[3]=="TOPLEFT"
     and PartyFrame.MemberFrame1:GetScale()==1 and PartyFrame.Background:GetAlpha()==.6,
     "pooled party frames and their original backdrop restore on opt-out")
-assert(next(held)==nil and next(WeHavePhonesTouchDB.cvars)==nil)
+assert(next(held)==nil and next(WeHavePhonesTouchAccount.cvars)==nil and WeHavePhonesTouchDB.cvars==nil)
 ActionButton1:SetTooltip()
 assert(GameTooltip.visible,"opting out restores normal hotbar tooltips")
 WOW_PROJECT_ID=3
@@ -1306,7 +1340,7 @@ boot(false)
 -- Retail has no legacy spellbook globals, a reagent bag and pooled stock
 -- containers. Exercise the real branch with those old entry points absent.
 WOW_PROJECT_ID=WOW_PROJECT_MAINLINE
-WeHavePhonesTouchDB=nil
+WeHavePhonesTouchDB,WeHavePhonesTouchAccount=nil,nil
 GetNumSpellTabs,GetSpellTabInfo,GetSpellBookItemInfo,IsPassiveSpell=nil,nil,nil,nil
 GetSpellBookItemName,GetSpellBookItemTexture,PickupSpellBookItem=nil,nil,nil
 GetItemInfo,PickupItem,PickupSpell,UnitBuff=nil,nil,nil,nil
@@ -1664,7 +1698,7 @@ boot(false)
 assert(MicroMenu.visible and ObjectiveTrackerFrame.point[3]=="TOPRIGHT","Forever restores its stock HUD on opt-out")
 assert(editModeCalls==0,"Forever's Edit Mode frames move, hide and restore through their Base methods")
 -- A preference the player changes after touch mode set it stays, also after opt-out.
-WeHavePhonesTouchDB=nil
+WeHavePhonesTouchDB,WeHavePhonesTouchAccount=nil,nil
 values.SoftTargetInteract, values.lootUnderMouse, values.nameplateShowEnemies="0", "1", "0"
 boot(true)
 assert(values.SoftTargetInteract=="3" and values.lootUnderMouse=="0","touch mode sets its preferences on its first start")
@@ -1676,9 +1710,45 @@ boot(false)
 assert(values.SoftTargetInteract=="0" and values.lootUnderMouse=="1" and values.nameplateShowEnemies=="0",
     "opting out keeps the player's choice and restores the others")
 -- Earlier versions set the preferences at every login without recording them.
-WeHavePhonesTouchDB={cvars={SoftTargetInteract="0", lootUnderMouse="1"}}
+WeHavePhonesTouchDB,WeHavePhonesTouchAccount={cvars={SoftTargetInteract="0", lootUnderMouse="1"}},nil
 values.SoftTargetInteract, values.lootUnderMouse="1", "0"
 boot(true)
 assert(values.SoftTargetInteract=="1" and values.lootUnderMouse=="0","a choice made under an earlier version stays")
 boot(false)
+-- WoW keeps the interface size for the whole account. A second character's login in touch
+-- mode must not journal the first one's touch size, or opting out there keeps it.
+WeHavePhonesTouchDB,WeHavePhonesTouchAccount=nil,nil
+values.useUiScale,values.uiScale="1","0.7"
+boot(true)
+assert(values.uiScale=="1","touch mode sizes the interface")
+WeHavePhonesTouchDB=nil
+boot(true)
+WeHavePhonesTouchDB=nil
+boot(false)
+assert(values.useUiScale=="1" and values.uiScale=="0.7","opting out on another character restores the account's size")
+-- Earlier versions journaled per character. The original wins over a journaled touch value,
+-- whichever character logs in first.
+for _,order in ipairs({{"1","0.7"},{"0.7","1"}}) do
+    WeHavePhonesTouchAccount=nil
+    values.uiScale="1"
+    WeHavePhonesTouchDB={cvars={uiScale=order[1],useUiScale="1"}}
+    boot(true)
+    WeHavePhonesTouchDB={cvars={uiScale=order[2],useUiScale="1"}}
+    boot(true)
+    assert(WeHavePhonesTouchDB.cvars==nil,"a character's journal moves to the account")
+    boot(false)
+    assert(values.uiScale=="0.7","the original size wins over a journaled touch size")
+end
+-- An old character journal met with touch mode off restores only a size still at touch size.
+WeHavePhonesTouchAccount=nil
+values.uiScale="0.8"
+WeHavePhonesTouchDB={cvars={uiScale="0.7"},originalRootScale=.7}
+boot(false)
+assert(values.uiScale=="0.8" and WeHavePhonesTouchDB.cvars==nil and UIParent:GetScale()~=.7,"a size the player chose since stays")
+-- A size the player picks in the options during touch mode stays after opt-out.
+WeHavePhonesTouchDB,WeHavePhonesTouchAccount=nil,nil
+boot(true)
+values.uiScale="0.9"
+boot(false)
+assert(values.uiScale=="0.9" and values.useUiScale=="1","the player's own size stays after opt-out")
 print("Touch addon PASS ("..workspaceScenarios.." window and inventory scenarios, paged actions, editing, combat and restoration)")

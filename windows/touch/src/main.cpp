@@ -31,12 +31,19 @@ using namespace touch;
 namespace {
 
 const UINT WM_TRAY = WM_APP + 10;
+/** From --stream-start and --stream-end: wParam 1 when a stream starts, 0 when it ends. */
+const UINT WM_STREAM = WM_APP + 11;
+const wchar_t* const MESSAGES_CLASS = L"WeHavePhonesTouchMessages";
 const UINT_PTR TRACK_TIMER = 1;
 const int HOTKEY_TOGGLE = 1;
 enum MenuId : UINT { MENU_SHOW = 100, MENU_TOUCH, MENU_PREPARE, MENU_SETTINGS, MENU_LOG, MENU_EXIT };
 
 struct Options {
     bool prepareOnly = false, disable = false, addon = true, trace = false;
+    // --stream-start and --stream-end: tell the running app, or start one, then exit.
+    int streamSignal = 0;  // 1 start, 2 end
+    // Started for a stream: touch mode follows the stream. --streaming: the stream is on.
+    bool followStream = false, streaming = false;
     // Empty: any of GAME_CLASSES.
     std::wstring wow, config, gameClass, testLayout;
     // --snapshot <file.bmp> <width>x<height> <state>: draw the controls into a file and exit.
@@ -53,6 +60,10 @@ struct App {
     NOTIFYICONDATAW tray{};
     bool userHidden = false;
     bool gameWasRunning = false;
+    // Following Apollo streams: touch mode only while a stream is on.
+    bool follow = false, streaming = false;
+    // Whether the running game started with touch mode in its files.
+    bool gameHasTouch = false;
     std::string script;
 } app;
 
@@ -102,8 +113,10 @@ bool loadScript() {
  * Writes touch mode into every WoW install, with the current settings. Runs only while the
  * game is closed, like the Android app preparing the addon before each launch.
  */
+fs::path wowRoot() { return app.options.wow.empty() ? AddonSetup::findWowRoot() : fs::path(app.options.wow); }
+
 bool prepareAddon(bool enabled, std::wstring* problem = nullptr) {
-    fs::path root = app.options.wow.empty() ? AddonSetup::findWowRoot() : fs::path(app.options.wow);
+    fs::path root = wowRoot();
     if (root.empty() || !fs::is_directory(root)) {
         log("World of Warcraft folder not found. Pass --wow <folder>.");
         if (problem) *problem = L"World of Warcraft wasn't found. Start the app with --wow and the game's folder.";
@@ -124,6 +137,7 @@ bool prepareAddon(bool enabled, std::wstring* problem = nullptr) {
     options.enabled = enabled;
     options.scale = app.config->scale();
     options.wheel = app.config->wheel();
+    options.density = app.config->getFloat("density", 0);
     float x, y;
     if (app.config->wheelPosition(x, y)) {
         options.wheelX = x;
@@ -144,6 +158,50 @@ bool prepareAddon(bool enabled, std::wstring* problem = nullptr) {
         }
     }
     return ok;
+}
+
+/** Touch mode for the next launch: on, unless the app follows streams and none is on. */
+bool wantTouch() { return app.config->touchEnabled() && (!app.follow || app.streaming); }
+
+/** Whether any installed game has touch mode in its files, as the running game read them at launch. */
+bool installedTouchOn() {
+    if (!app.options.addon) return true;
+    fs::path root = wowRoot();
+    if (root.empty()) return false;
+    for (auto& product : AddonSetup::scan(root)) {
+        std::ifstream in(product.directory / "Interface/AddOns" / AddonSetup::FOLDER / "Mode.lua");
+        std::string line;
+        while (std::getline(in, line))
+            if (line.find("addon.enabled = true") != std::string::npos) return true;
+    }
+    return false;
+}
+
+/**
+ * Writes touch mode for the next launch while the game is closed. A stream that ended and left
+ * the game's files restored has nothing more to do, so the app exits.
+ */
+void reconcile() {
+    if (!app.options.addon) return;
+    if (AddonSetup::isWowRunning()) {
+        app.gameWasRunning = true;  // applies when the game closes
+        return;
+    }
+    bool ok = prepareAddon(wantTouch());
+    app.gameWasRunning = false;
+    if (ok && app.follow && !app.streaming) {
+        log("Stream over and the game's files are restored. Exiting.");
+        DestroyWindow(app.messages);
+    }
+}
+
+void setTip() {
+    const wchar_t* tip = !app.follow ? L"WeHavePhones Touch"
+                         : app.streaming ? L"WeHavePhones Touch: streaming"
+                                         : L"WeHavePhones Touch: stream over, restoring the game when it closes";
+    wcsncpy_s(app.tray.szTip, tip, _TRUNCATE);
+    app.tray.uFlags = NIF_TIP;
+    Shell_NotifyIconW(NIM_MODIFY, &app.tray);
 }
 
 // --- The game window ----------------------------------------------------------------------------
@@ -179,21 +237,23 @@ bool gameInFront() {
 void track() {
     HWND game = findGame();
     if (game != app.game) {
-        if (game) log("Game window found");
-        else if (app.game) log("Game window closed");
+        if (game) {
+            app.gameHasTouch = installedTouchOn();
+            log(app.gameHasTouch ? "Game window found" : "Game window found, without touch mode");
+        } else if (app.game) log("Game window closed");
         app.game = game;
     }
     bool running = game != nullptr;
-    if (!running && app.gameWasRunning && app.options.addon && app.config->touchEnabled()) {
-        // The next launch gets fresh settings, like the Android app preparing before each launch.
-        // The process may still be closing, so retry until it is gone.
-        if (!AddonSetup::isWowRunning()) {
-            prepareAddon(true);
-            app.gameWasRunning = false;
-        }
+    if (!running && app.gameWasRunning && app.options.addon) {
+        // The next launch gets fresh settings, like the Android app preparing before each launch,
+        // or the game's own files when touch mode is off. The process may still be closing, so
+        // retry until it is gone.
+        if (!AddonSetup::isWowRunning()) reconcile();
     } else if (running) app.gameWasRunning = true;
+    if (!app.messages || !IsWindow(app.messages)) return;
 
-    bool touch = running && app.config->touchEnabled();
+    // A game started without touch mode has no touch bindings, so the controls stay away.
+    bool touch = running && wantTouch() && app.gameHasTouch;
     if (touch != app.overlay->isShownForGame()) app.overlay->showForGame(touch);
     if (!touch) return;
     RECT client;
@@ -283,7 +343,7 @@ void setTouchEnabled(bool enabled) {
     app.config->setBool("touch_enabled", enabled);
     if (!app.options.addon) return;
     std::wstring problem;
-    if (prepareAddon(enabled, &problem))
+    if (prepareAddon(wantTouch(), &problem))
         balloon(enabled ? L"Touch mode on" : L"Touch mode off",
                 enabled ? L"The touch controls appear when the game starts." : L"The game's own controls and files are restored.");
     else balloon(L"Touch mode", problem + L" It changes the next time the game is closed.");
@@ -312,7 +372,7 @@ void showMenu() {
         case MENU_TOUCH: setTouchEnabled(!touch); break;
         case MENU_PREPARE: {
             std::wstring problem;
-            if (prepareAddon(app.config->touchEnabled(), &problem)) balloon(L"Touch addon ready", L"Every installed game has the touch addon.");
+            if (prepareAddon(wantTouch(), &problem)) balloon(L"Touch addon ready", L"Every installed game has the touch addon.");
             else balloon(L"Touch addon", problem);
             break;
         }
@@ -336,6 +396,15 @@ LRESULT CALLBACK messageProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPar
     switch (message) {
         case WM_TIMER:
             if (wParam == TRACK_TIMER) track();
+            return 0;
+        case WM_STREAM:
+            app.follow = true;
+            app.streaming = wParam != 0;
+            log(app.streaming ? "Stream started: touch mode on for the next launch"
+                              : "Stream ended: touch mode off for the next launch");
+            setTip();
+            reconcile();
+            if (IsWindow(hwnd)) track();
             return 0;
         case WM_HOTKEY:
             if (wParam == HOTKEY_TOGGLE) {
@@ -373,6 +442,10 @@ Options parse(int argc, wchar_t** argv) {
         else if (arg == L"--disable") options.disable = true;
         else if (arg == L"--no-addon") options.addon = false;
         else if (arg == L"--trace") options.trace = true;
+        else if (arg == L"--stream-start") options.streamSignal = 1;
+        else if (arg == L"--stream-end") options.streamSignal = 2;
+        else if (arg == L"--follow-stream") options.followStream = true;
+        else if (arg == L"--streaming") options.streaming = true;
         else if (arg == L"--wow") options.wow = next();
         else if (arg == L"--config") options.config = next();
         else if (arg == L"--game-class") options.gameClass = next();
@@ -384,6 +457,39 @@ Options parse(int argc, wchar_t** argv) {
         }
     }
     return options;
+}
+
+/** Tells the running app that a stream started or ended. */
+bool postStream(bool on) {
+    HWND running = FindWindowW(MESSAGES_CLASS, nullptr);
+    return running && PostMessageW(running, WM_STREAM, on ? 1 : 0, 0);
+}
+
+/**
+ * --stream-start and --stream-end, from Apollo's prep and state commands. Apollo waits for them
+ * and aborts the launch when one fails, so they only pass the news on and always succeed. With
+ * no app running, they start one that follows the stream.
+ */
+int signalStream(bool on) {
+    if (postStream(on)) return 0;
+    wchar_t self[MAX_PATH];
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    std::wstring command = L"\"" + std::wstring(self) + L"\" --follow-stream";
+    if (on) command += L" --streaming";
+    if (!app.options.wow.empty()) command += L" --wow \"" + app.options.wow + L"\"";
+    if (!app.options.config.empty()) command += L" --config \"" + app.options.config + L"\"";
+    if (app.options.trace) command += L" --trace";
+    STARTUPINFOW si{sizeof si};
+    PROCESS_INFORMATION pi{};
+    // Outside the caller's job where allowed, so nothing that waits on the command waits on the app.
+    bool started = CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, DETACHED_PROCESS | CREATE_BREAKAWAY_FROM_JOB,
+                                  nullptr, nullptr, &si, &pi) ||
+                   CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, DETACHED_PROCESS, nullptr, nullptr, &si, &pi);
+    if (started) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    } else log("Could not start the app for the stream: " + std::to_string(GetLastError()));
+    return 0;
 }
 
 }  // namespace
@@ -412,6 +518,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         log("The touch addon is missing from this build.");
         return 2;
     }
+    if (app.options.streamSignal) return signalStream(app.options.streamSignal == 1);
     if (cli) {
         bool enabled = !app.options.disable;
         if (!app.options.disable) app.config->setBool("touch_enabled", true);
@@ -421,6 +528,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     HANDLE single = CreateMutexW(nullptr, TRUE, L"Local\\WeHavePhonesTouch");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (app.options.followStream) {
+            // Another stream command started the app a moment ago. Pass the news on once its window exists.
+            for (int i = 0; i < 50 && !postStream(app.options.streaming); i++) Sleep(100);
+            return 0;
+        }
         MessageBoxW(nullptr, L"WeHavePhones Touch is already running. Find it in the notification area.", L"WeHavePhones Touch",
                     MB_ICONINFORMATION);
         return 0;
@@ -438,27 +550,37 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     WNDCLASSW wc{};
     wc.lpfnWndProc = messageProc;
     wc.hInstance = instance;
-    wc.lpszClassName = L"WeHavePhonesTouchMessages";
+    wc.lpszClassName = MESSAGES_CLASS;
     RegisterClassW(&wc);
     app.messages = CreateWindowExW(0, wc.lpszClassName, L"WeHavePhones Touch", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     addTray();
     if (!RegisterHotKey(app.messages, HOTKEY_TOGGLE, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'T'))
         log("Ctrl+Alt+T is taken by another program.");
 
-    log("Started. Settings: " + app.config->path().u8string());
+    app.follow = app.options.followStream;
+    app.streaming = app.options.streaming;
+    setTip();
+    log("Started" + std::string(app.follow ? app.streaming ? " for a stream" : " to restore the game after a stream" : "") +
+        ". Settings: " + app.config->path().u8string());
     if (app.options.trace) {
         fs::path tracePath = logPath().parent_path() / "touch-trace.log";
         touch::startTrace(tracePath.wstring());
         log("Tracing touches to " + tracePath.u8string());
     }
-    if (app.options.addon && app.config->touchEnabled()) {
-        std::wstring problem;
+    if (app.options.addon) {
         if (AddonSetup::isWowRunning()) {
-            // Touch mode from an earlier run is already in place, or arrives with the next launch.
+            // Touch mode from an earlier run is already in place, or changes with the next launch.
             app.gameWasRunning = true;
-        } else if (!prepareAddon(true, &problem)) {
-            balloon(L"Touch addon", problem);
-        }
+        } else if (!app.follow) {
+            std::wstring problem;
+            if (app.config->touchEnabled() && !prepareAddon(true, &problem)) balloon(L"Touch addon", problem);
+        } else reconcile();
+    }
+    if (!IsWindow(app.messages)) {
+        // A stream that had already ended found nothing to restore.
+        app.overlay.reset();
+        if (single) CloseHandle(single);
+        return 0;
     }
     track();
     SetTimer(app.messages, TRACK_TIMER, 100, nullptr);

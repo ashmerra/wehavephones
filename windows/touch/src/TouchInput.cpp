@@ -115,7 +115,14 @@ void TouchInput::advanceTime(long long now) {
             setCamera(false);
             pulse(Key::CORPSE);
         } else if ((f.zone == Zone::UI || f.zone == Zone::CAMERA || f.zone == Zone::WHEEL) && !f.dragged
-                   && !f.consumed && now - f.downAt >= HOLD_MS) {
+                   && !f.consumed && !f.held && now - f.downAt >= HOLD_MS) {
+            // Unlike the Android original: in Menus, a touch player often rests on an item
+            // before dragging it. Right-clicking at the hold used or equipped the item and left
+            // nothing to drag. Wait for the finger to lift in place, or drag once it moves.
+            if (uiMode && f.zone == Zone::UI) {
+                f.held = true;
+                continue;
+            }
             f.consumed = true;
             setCamera(false);
             sink.contextClick(f.x, f.y);
@@ -129,7 +136,7 @@ bool TouchInput::pendingHold(long long now, long long delay, Hold& out) const {
     for (auto& entry : fingers) {
         const Finger& f = entry.second;
         bool holdable = f.zone == Zone::TARGET || f.zone == Zone::UI || f.zone == Zone::CAMERA || f.zone == Zone::WHEEL;
-        if (!holdable || f.dragged || f.consumed || now - f.downAt < delay) continue;
+        if (!holdable || f.dragged || f.consumed || f.held || now - f.downAt < delay) continue;
         float progress = std::min(1.0f, (now - f.downAt) / (float)HOLD_MS);
         if (!found || progress > out.progress) out = Hold{f.zone, f.x, f.y, progress};
         found = true;
@@ -255,7 +262,8 @@ void TouchInput::up(int id) {
     if ((f.zone == Zone::UI || f.zone == Zone::CAMERA || f.zone == Zone::WHEEL) && !f.dragged && !f.consumed) {
         // WoW captures the mouse during mouselook. Drop the grab before an absolute UI tap.
         setCamera(false);
-        sink.click(f.x, f.y);
+        if (f.held) sink.contextClick(f.x, f.y);
+        else sink.click(f.x, f.y);
     }
     if (!f.consumed && !f.dragged) {
         if (f.zone == Zone::TARGET) pulse(Key::TARGET);

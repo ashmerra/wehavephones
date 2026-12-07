@@ -127,9 +127,15 @@ TouchLayout::TouchLayout(float width, float height, float density, float insetLe
     textSize = min(11 * density, s * .22f);
 }
 
-Wheel::Wheel(const Bounds& viewport, float gameAspect, float controls, float xFraction, float yFraction) {
-    unitX = viewport.width() / gameAspect * controls * TouchLayout::wheelScale(gameAspect);
-    unitY = viewport.height() * controls * TouchLayout::wheelScale(gameAspect);
+float TouchLayout::wheelSize(float width, float height, float density) {
+    if (width <= 0 || height <= 0) return 1;
+    float thumb = min(48 * density, min(height * .115f, width * .095f));
+    return min(1.f, thumb / (WHEEL_SLOT * height * wheelScale(width / height)));
+}
+
+Wheel::Wheel(const Bounds& viewport, float gameAspect, float controls, float xFraction, float yFraction, float size) {
+    unitX = viewport.width() / gameAspect * controls * TouchLayout::wheelScale(gameAspect) * size;
+    unitY = viewport.height() * controls * TouchLayout::wheelScale(gameAspect) * size;
     if (validPosition(xFraction, yFraction)) {
         x = max(viewport.left + TouchLayout::WHEEL_REACH * unitX,
                 min(viewport.right - TouchLayout::WHEEL_HUB_X * unitX, viewport.left + xFraction * viewport.width()));

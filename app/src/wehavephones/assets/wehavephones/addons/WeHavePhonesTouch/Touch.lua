@@ -73,38 +73,92 @@ local function CanEdit()
     return true
 end
 
-local function SaveCVar(name, value)
-    local current = GetCVar(name)
-    if current == nil then return end
-    if WeHavePhonesTouchDB.cvars[name] == nil then WeHavePhonesTouchDB.cvars[name] = current end
-    SetCVar(name, value)
-end
+-- The CVars touch mode sets, their touch values and their journal. One table: the main chunk
+-- is close to Lua's limit of 200 locals.
+local CVars = {}
+-- The first two size the interface, the rest are gameplay preferences.
+CVars.touch = {useUiScale = "1", uiScale = "1",
+    -- Native touch is mouse input. Enable Blizzard's nearby interact target
+    -- without relying on the gamepad-only default or pixel-perfect corpse taps.
+    SoftTargetInteract = "3", SoftTargetInteractArc = "1", SoftTargetIconInteract = "1",
+    lootUnderMouse = "0", alwaysCompareItems = "1",
+    -- Nameplates are steadier tap targets than moving creature models.
+    nameplateShowEnemies = "1"}
 
-local function SameCVar(a, b)
+function CVars.Same(a, b)
     local x, y = tonumber(a), tonumber(b)
     if x and y then return x == y end
     return a == b
 end
 
+-- WoW keeps these CVars for the whole account, so their journal is account-wide too. Earlier
+-- versions kept one per character, and a second character journaled the first one's touch
+-- values: opting out on it left the interface at touch size. Those journals fold into the
+-- account's here, where a value other than touch mode's own is the original and wins.
+function CVars.Journal(db)
+    WeHavePhonesTouchAccount = WeHavePhonesTouchAccount or {}
+    local account = WeHavePhonesTouchAccount
+    account.cvars, account.playerCVars = account.cvars or {}, account.playerCVars or {}
+    for name, value in pairs(db.cvars or {}) do
+        local kept, touch = account.cvars[name], CVars.touch[name]
+        if kept == nil or (CVars.Same(kept, touch) and not CVars.Same(value, touch)) then account.cvars[name] = value end
+    end
+    if db.preferences then
+        account.preferences = account.preferences or {}
+        for name, value in pairs(db.preferences) do
+            if account.preferences[name] == nil then account.preferences[name] = value end
+        end
+    end
+    for name in pairs(db.playerCVars or {}) do account.playerCVars[name] = true end
+    if account.rootScale == nil then account.rootScale = db.originalRootScale end
+    db.cvars, db.preferences, db.playerCVars, db.originalRootScale = nil, nil, nil, nil
+    return account
+end
+
+function CVars.Save(name)
+    local current = GetCVar(name)
+    if current == nil then return end
+    local journal = WeHavePhonesTouchAccount.cvars
+    if journal[name] == nil then journal[name] = current end
+    SetCVar(name, CVars.touch[name])
+end
+
 -- Gameplay preferences touch mode sets on its first start. A value that differs from the one
 -- touch mode set was the player's own choice, in the options or with /console. It stays,
 -- including after opt-out.
-local function SavePreference(name, value)
-    local db = WeHavePhonesTouchDB
-    db.preferences, db.playerCVars = db.preferences or {}, db.playerCVars or {}
+function CVars.SavePreference(name)
+    local account = WeHavePhonesTouchAccount
+    account.preferences = account.preferences or {}
     local current = GetCVar(name)
-    if current == nil or db.playerCVars[name] then return end
+    if current == nil or account.playerCVars[name] then return end
     -- Earlier versions set the value at every login without recording it.
-    if db.cvars[name] ~= nil and not SameCVar(current, db.preferences[name] or value) then
-        db.playerCVars[name] = true
+    if account.cvars[name] ~= nil and not CVars.Same(current, account.preferences[name] or CVars.touch[name]) then
+        account.playerCVars[name] = true
         return
     end
-    SaveCVar(name, value)
-    db.preferences[name] = GetCVar(name)
+    CVars.Save(name)
+    account.preferences[name] = GetCVar(name)
 end
 
--- Size of the native controls and the wheel, 1 at the default 150%. They change half as much
--- as the interface. Keep in step with MobileTouchLayout.controlScale. It changes with the
+-- Returns the journaled values. A value other than touch mode's own was changed since, by the
+-- player or the game, and stays. So does the root scale when the interface size stayed.
+function CVars.Restore(account)
+    local keptSize = false
+    for name, value in pairs(account.cvars) do
+        if not account.playerCVars[name] and CVars.Same(GetCVar(name), CVars.touch[name]) then
+            SetCVar(name, value)
+        elseif name == "uiScale" or name == "useUiScale" then
+            keptSize = true
+        end
+    end
+    if account.rootScale and not keptSize then UIParent:SetScale(account.rootScale) end
+    account.cvars, account.preferences, account.rootScale = {}, nil, nil
+end
+
+-- Size of the native controls and the wheel, 1 at the default 150%. On a phone they change half
+-- as much as the interface. The Windows app, for tablets, asks for fullControlScale: below the
+-- default they shrink as much as the interface, and above it they grow as on a phone. Keep in
+-- step with MobileTouchLayout.controlScale and TouchLayout::controlScale. It changes with the
 -- interface size, so a size chosen in combat moves the wheel only once combat ends.
 local controlScale = 1
 -- The native toolbar's band at the top of wide games, in game heights at the default size.
@@ -113,7 +167,7 @@ local TOOLBAR_BAND = .14
 local function UniformScale()
     if not enabled or InCombatLockdown() then return end
     local scale = math.max(.75, math.min(1.75, tonumber(WeHavePhonesTouchDB.touchScale) or 1.5))
-    controlScale = .5+scale/3
+    controlScale = addon.fullControlScale == true and math.min(scale/1.5, .5+scale/3) or .5+scale/3
     -- The whole UI inherits this scale. Do not multiply an already scaled parent.
     if math.abs(UIParent:GetScale() - scale) > .001 then UIParent:SetScale(scale) end
 end
@@ -1637,7 +1691,20 @@ DefaultWheelHub = function()
     -- clear of the stick and of Target, Use and Jump. Keep in step with MobileTouchLayout.Wheel.
     -- (No helper function: the main chunk is at Lua's 200-local limit.)
     local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-    local unit = height*controlScale*math.min(1, width/height/1.25)
+    local narrow = math.min(1, width/height/1.25)
+    local unit = height*controlScale*narrow
+    -- On Windows the app's thumb keys are 48 dp at its density. By default (0) that treats the
+    -- game's height as a phone's, where the keys reach their cap and the wheel keeps its size. A
+    -- density set by hand can make the keys smaller, and the wheel then shrinks until its slots
+    -- match them. Android leaves the density out. Keep in step with TouchLayout::wheelSize.
+    local density = tonumber(addon.density)
+    local pixelWidth, pixelHeight
+    if density and GetPhysicalScreenSize then pixelWidth, pixelHeight = GetPhysicalScreenSize() end
+    if (tonumber(pixelWidth) or 0) > 0 and (tonumber(pixelHeight) or 0) > 0 then
+        if density <= 0 then density = math.max(1, pixelHeight/411) end
+        local thumb = math.min(48*density, pixelHeight*.115, pixelWidth*.095)
+        unit = unit*math.min(1, thumb/(WHEEL_SLOT*pixelHeight*narrow))
+    end
     local right = math.min((width+LayoutWidth())/2, width*WHEEL_RIGHT-unit*WHEEL_GAP)
     return right-WHEEL_HUB_X*unit, WHEEL_HUB_Y*unit, unit
 end
@@ -1650,7 +1717,7 @@ local function WheelHub()
     -- The app stores the hub relative to the top left. Keep the whole swipe area on-screen.
     local width, height = UIParent:GetWidth(), UIParent:GetHeight()
     -- The same unit as DefaultWheelHub.
-    local unit = height*controlScale*math.min(1, width/height/1.25)
+    local unit = select(3, DefaultWheelHub())
     return math.max(WHEEL_REACH*unit, math.min(width-WHEEL_HUB_X*unit, x*width)),
         math.max(WHEEL_HUB_Y*unit, math.min(height-WHEEL_REACH*unit, (1-y)*height)), unit
 end
@@ -1997,7 +2064,7 @@ local function Apply()
     if InCombatLockdown() then return end
     WeHavePhonesTouchDB = WeHavePhonesTouchDB or {}
     local db = WeHavePhonesTouchDB
-    db.cvars = db.cvars or {}
+    local account = CVars.Journal(db)
     if enabled then
         if not applied then
             applied = true
@@ -2007,23 +2074,18 @@ local function Apply()
             if wheelLayout.launch ~= addon.wheelLaunch then
                 wheelLayout.launch, wheelLayout.x, wheelLayout.y = addon.wheelLaunch, addon.wheelX, addon.wheelY
             end
-            if db.originalRootScale == nil then db.originalRootScale = UIParent:GetScale() end
+            if account.rootScale == nil then account.rootScale = UIParent:GetScale() end
             -- The app's size reaches every character once. Later in-game choices survive a reload.
             if addon.scale and db.modeScale ~= addon.scale then db.touchScale, db.modeScale = addon.scale, addon.scale end
             -- The app turns GamePadEnable and InputDeviceInterfaceStyle off in
             -- Config.wtf before launch and restores them, so the game starts without
             -- Forever's gamepad UI. Saving them here would restore the off values.
-            SaveCVar("useUiScale", "1")
-            SaveCVar("uiScale", "1")
-            -- Native touch is mouse input. Enable Blizzard's nearby interact target
-            -- without relying on the gamepad-only default or pixel-perfect corpse taps.
-            SavePreference("SoftTargetInteract", "3")
-            SavePreference("SoftTargetInteractArc", "1")
-            SavePreference("SoftTargetIconInteract", "1")
-            SavePreference("lootUnderMouse", "0")
-            SavePreference("alwaysCompareItems", "1")
-            -- Nameplates are steadier tap targets than moving creature models.
-            SavePreference("nameplateShowEnemies", "1")
+            CVars.Save("useUiScale")
+            CVars.Save("uiScale")
+            for _, name in ipairs({"SoftTargetInteract", "SoftTargetInteractArc", "SoftTargetIconInteract",
+                    "lootUnderMouse", "alwaysCompareItems", "nameplateShowEnemies"}) do
+                CVars.SavePreference(name)
+            end
             if not retail and SupportedLayout() and GetActionBarToggles then
                 local toggles = {GetActionBarToggles()}
                 for i = 1, 7 do toggles[i] = toggles[i] == true or toggles[i] == 1 end
@@ -2101,13 +2163,8 @@ local function Apply()
         Layout()
         ShowPointerRest(true)
     else
-        db.playerCVars = db.playerCVars or {}
-        for name, value in pairs(db.cvars) do
-            if not db.playerCVars[name] then SetCVar(name, value) end
-        end
-        db.cvars, db.preferences = {}, nil
+        CVars.Restore(account)
         ShowPointerRest(false)
-        if db.originalRootScale then UIParent:SetScale(db.originalRootScale) db.originalRootScale=nil end
         if db.actionBars and SetActionBarToggles then
             SetActionBarToggles(unpack(db.actionBars))
             db.actionBars = nil

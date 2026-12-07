@@ -79,6 +79,8 @@ private:
         float x, y;
         bool dragged = false;
         bool consumed = false;
+        // A Menus finger held past HOLD_MS: a right-click if it lifts in place, a drag if it moves.
+        bool held = false;
         float angle = 0;
         bool swiping = false, stepped = false;
         long long downAt;

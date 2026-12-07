@@ -2,6 +2,7 @@
 // A line-for-line port of app/src/wehavephones/java/com/wehavephones/mobile/MobileTouchLayout.java.
 // Keep the two in step, and both in step with the touch addon (Touch.lua).
 #pragma once
+#include <algorithm>
 #include <optional>
 
 namespace touch {
@@ -35,12 +36,34 @@ public:
     /** Below this game aspect ratio the wheel shrinks with the game's width, clear of the stick and the thumb keys. */
     static constexpr float WHEEL_NARROW = 1.25f;
     static float wheelScale(float gameAspect) { return gameAspect < WHEEL_NARROW ? gameAspect / WHEEL_NARROW : 1.f; }
+    /**
+     * How much smaller the wheel is drawn so its slots are no bigger than the thumb keys. On a
+     * phone they are about the same size, but on a tablet the slots, a fraction of the game's
+     * height, would be much bigger than the 48 dp keys. Keep in step with DefaultWheelHub in the
+     * touch addon, which gets the density from Mode.lua.
+     */
+    static float wheelSize(float width, float height, float density);
+    /**
+     * A landscape phone's height in dp (1080 pixels at 2.625). At this density the keys and the
+     * stick reach their caps, fractions of the game's height, as on a phone.
+     */
+    static constexpr float PHONE_HEIGHT_DP = 411;
     /** Each Play or Menus segment is narrower than a key. The two form one switch. */
     static constexpr float SEGMENT = .85f, GAP = .16f;
 
     /** The Menu key opens the editor, so it always stays, and the Controls tab is the only way back. */
     static bool canHide(int control) { return control != MORE && control != HANDLE; }
-    static float controlScale(float interfaceScale) { return .5f + interfaceScale / 3.f; }
+    /**
+     * The controls' size for an interface size, 1 at the default 150%. On a phone they change half
+     * as much as the interface, so they stay big enough for a thumb. On a tablet ({@code full})
+     * they shrink as much as it does below the default, in step with the game's interface, and
+     * grow as on a phone above it, never bigger than the sizes tested there. Keep in step with
+     * UniformScale in the touch addon, which gets {@code full} from Mode.lua.
+     */
+    static float controlScale(float interfaceScale, bool full = false) {
+        float phone = .5f + interfaceScale / 3.f;
+        return full ? std::min(phone, interfaceScale / 1.5f) : phone;
+    }
     static float toolbarZone(float aspect);
     static bool isCompact(float aspect) { return aspect < 1.59f; }
     static float rowUnits(int keys) { return keys + 2 * SEGMENT + keys * GAP; }
@@ -67,7 +90,8 @@ public:
 /** Hub and wheel units in view pixels. Keep the anchor and its clamps in step with WheelHub in the touch addon. */
 class Wheel {
 public:
-    Wheel(const Bounds& viewport, float gameAspect, float controls, float xFraction, float yFraction);
+    /** {@code size} is TouchLayout::wheelSize, or 1 for the wheel's full size as on Android. */
+    Wheel(const Bounds& viewport, float gameAspect, float controls, float xFraction, float yFraction, float size = 1);
     static bool validPosition(float x, float y) { return x >= 0 && x <= 1 && y >= 0 && y <= 1; }
     /** Swipes start within reach, left of the rightmost slot and above the hub's bottom edge. */
     bool contains(float viewX, float viewY) const;
