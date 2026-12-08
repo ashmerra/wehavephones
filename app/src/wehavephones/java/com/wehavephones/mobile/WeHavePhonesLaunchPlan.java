@@ -232,6 +232,15 @@ public final class WeHavePhonesLaunchPlan {
     public int updateRetries = 2;
     public int updateRetryDelayMs = 15000;
     public int updateRetryAckSeconds = 30;
+    /**
+     * Battle.net restarts when a game's update never begins. After an
+     * interrupted patch it sometimes queues the update (status New), then
+     * stops logging and never runs it, so the launch would wait out
+     * {@code updateSeconds}. A fresh start ran the same update in about a
+     * minute. A healthy update leaves New within a second of the game being
+     * selected, and another game's update keeps the log busy. 0 turns it off.
+     */
+    public int updateStallSeconds = 150;
 
     public static WeHavePhonesLaunchPlan parse(String bundledJson, String overrideJson) throws JSONException {
         WeHavePhonesLaunchPlan plan = new WeHavePhonesLaunchPlan();
@@ -294,6 +303,7 @@ public final class WeHavePhonesLaunchPlan {
             updateRetries = Math.max(0, updateRetry.optInt("attempts", updateRetries));
             updateRetryDelayMs = Math.max(0, updateRetry.optInt("delayMs", updateRetryDelayMs));
             updateRetryAckSeconds = Math.max(1, updateRetry.optInt("ackSeconds", updateRetryAckSeconds));
+            updateStallSeconds = Math.max(0, updateRetry.optInt("stallSeconds", updateStallSeconds));
         }
         timeouts.merge(root.optJSONObject("timeouts"));
         options.merge(root.optJSONObject("options"));
@@ -354,6 +364,16 @@ public final class WeHavePhonesLaunchPlan {
     public boolean restartUnpainted(long sinceReadyMs, long readyTookMs, boolean painted, boolean restartLeft) {
         if (painted || !restartLeft || unpaintedRestartSeconds <= 0 || sinceReadyMs < 0) return false;
         return sinceReadyMs >= Math.max(unpaintedRestartSeconds * 1000L, readyTookMs);
+    }
+
+    /**
+     * True when an update Battle.net queued but never began has stalled: its
+     * status is still New and Battle.net's log has been silent for
+     * {@link #updateStallSeconds}.
+     */
+    public boolean updateStalled(String operationStatus, long logSilentMs) {
+        if (updateStallSeconds <= 0 || logSilentMs < 0) return false;
+        return "New".equals(operationStatus) && logSilentMs >= updateStallSeconds * 1000L;
     }
 
     /**

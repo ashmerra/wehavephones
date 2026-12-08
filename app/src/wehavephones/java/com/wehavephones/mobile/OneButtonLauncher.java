@@ -133,6 +133,8 @@ public final class OneButtonLauncher {
     /** Update operations Battle.net had started before the last retry click, or -1 when none is pending. */
     private int startsBeforeRetry = -1;
     private long retryClickedAt;
+    private boolean updateStalled;
+    private int stalledUpdateRestarts;
 
     private OneButtonLauncher(Context context, Listener listener) {
         this.appContext = context.getApplicationContext();
@@ -296,7 +298,15 @@ public final class OneButtonLauncher {
 
         LinkedHashSet<String> tried = new LinkedHashSet<>();
         for (int start = 0; ; start++) {
-            if (!waitUntilReady(logsDir)) return;
+            while (!waitUntilReady(logsDir)) {
+                if (!running || !updateStalled) return;
+                updateStalled = false;
+                if (!restartBattleNet(logsDir)) {
+                    bringSessionToFront();
+                    fail(appContext.getString(R.string.wehavephones_stage_launch_failed));
+                    return;
+                }
+            }
             if (confirmedLaunch("pre-ladder")) return;
 
             if (plan.options.coldExec) {
@@ -324,16 +334,7 @@ public final class OneButtonLauncher {
             // Battle.net sometimes hangs before its page renders (spinner, log silent).
             event("Battle.net did not start the game; restarting it (" + (start + 1) + "/" + plan.launcherRestarts + ")");
             put("launcherRestarts", start + 1);
-            stage(Stage.STARTING, appContext.getString(R.string.wehavephones_launch_restarting_bnet));
-            event("closed " + WeHavePhonesLauncherReaper.closeLaunchersNow() + " launcher process(es)");
-            sleep(3000);
-            logsNewerThan = newestLogName(logsDir);
-            tail = null;
-            bnetStartedHere = true;
-            readyAt = 0;
-            playPainted = false;
-            bnetStartedAt = SystemClock.elapsedRealtime();
-            if (!execInSession(liveWinHandler(), WeHavePhonesLaunchPlan.START_BAT_GUEST)) break;
+            if (!restartBattleNet(logsDir)) break;
         }
         bringSessionToFront();
         if (accountMenuMisses > 0 && expectedAccount != null) {
@@ -380,17 +381,40 @@ public final class OneButtonLauncher {
         return false;
     }
 
+    /** Closes Battle.net and starts it again in the live session. False when it could not be started. */
+    private boolean restartBattleNet(File logsDir) {
+        stage(Stage.STARTING, appContext.getString(R.string.wehavephones_launch_restarting_bnet));
+        event("closed " + WeHavePhonesLauncherReaper.closeLaunchersNow() + " launcher process(es)");
+        sleep(3000);
+        logsNewerThan = newestLogName(logsDir);
+        tail = null;
+        bnetStartedHere = true;
+        readyAt = 0;
+        playPainted = false;
+        bnetStartedAt = SystemClock.elapsedRealtime();
+        return running && execInSession(liveWinHandler(), WeHavePhonesLaunchPlan.START_BAT_GUEST);
+    }
+
     private boolean waitUntilReady(File logsDir) {
         long deadline = SystemClock.elapsedRealtime() + plan.timeouts.readySeconds * 1000L;
         long readySince = -1;
         long loggedInSince = -1;
         boolean updating = false;
         boolean needsUser = false;
+        BattleNetLauncherLog activeLog = null;
+        int activeLines = -1;
+        long logActiveAt = SystemClock.elapsedRealtime();
         while (running) {
             if (confirmedLaunch("while-waiting")) return false;
             BattleNetLauncherLog log = pollLog(logsDir);
             BattleNetLauncherLog.Phase phase = log != null ? log.phase(product.uid) : BattleNetLauncherLog.Phase.STARTING;
             long now = SystemClock.elapsedRealtime();
+            int lines = log != null ? log.getLineCount() : -1;
+            if (log != activeLog || lines != activeLines) {
+                activeLog = log;
+                activeLines = lines;
+                logActiveAt = now;
+            }
             if (log != null && log.isLoggedIn() && loggedInSince < 0) {
                 loggedInSince = now;
                 put("signedInAfterMs", now - startedAt);
@@ -423,6 +447,21 @@ public final class OneButtonLauncher {
                         put("updateSeen", true);
                         event("update in progress: currentOperation=" + log.currentOperation(product.uid)
                                 + " playable=" + log.isPlayable(product.uid));
+                    }
+                    String status = log.productFields(product.uid).get("currentOperationStatus");
+                    if (plan.updateStalled(status, now - logActiveAt)) {
+                        put("updateStalls", stalledUpdateRestarts + 1);
+                        event("the " + product.uid + " update never began (status " + status + ", Battle.net log silent "
+                                + (now - logActiveAt) / 1000 + " s)");
+                        if (stalledUpdateRestarts >= plan.launcherRestarts) {
+                            bringSessionToFront();
+                            fail(appContext.getString(R.string.wehavephones_launch_update_stalled));
+                            return false;
+                        }
+                        stalledUpdateRestarts++;
+                        event("restarting Battle.net for the update (" + stalledUpdateRestarts + "/" + plan.launcherRestarts + ")");
+                        updateStalled = true;
+                        return false;
                     }
                     double progress = log.progress(product.uid);
                     if (progress >= 0 && listener != null) mainHandler.post(() -> { if (generation == GENERATION.get()) listener.onProgress(progress); });

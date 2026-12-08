@@ -33,6 +33,7 @@ public final class LaunchSelfTest {
         readinessWarm(fixtures);
         readinessUpdate(fixtures);
         updateFailure(fixtures);
+        updateStall(fixtures, products);
         readinessAnniversary(products, fixtures);
         forwarderAndFields(fixtures);
         logFiles(fixtures);
@@ -258,6 +259,27 @@ public final class LaunchSelfTest {
         synthetic.feed("D 2026-09-25 21:59:02.000000 [ProductState] {Main} InstallState (wow): currentStage=Complete");
         check("synthetic: ready", BattleNetLauncherLog.Phase.READY, synthetic.phase("wow"));
         check("synthetic: checking when uid unknown", BattleNetLauncherLog.Phase.CHECKING_UPDATES, synthetic.phase("wow_classic"));
+    }
+
+    private static void updateStall(File fixtures, String products) throws Exception {
+        // Battle.net queued the Forever update after an interrupted patch, then stopped logging.
+        BattleNetLauncherLog stalled = new BattleNetLauncherLog();
+        stalled.feedAll(Files.readAllLines(new File(fixtures, "update-stalled.log").toPath()));
+        check("stalled update: UPDATING", BattleNetLauncherLog.Phase.UPDATING, stalled.phase("wowf"));
+        String status = stalled.productFields("wowf").get("currentOperationStatus");
+        check("stalled update: status New", "New", status);
+        WeHavePhonesLaunchPlan plan = WeHavePhonesLaunchPlan.parse(products, null);
+        check("update stall wait", 150, plan.updateStallSeconds);
+        check("stalled update: waits for the stall time", false, plan.updateStalled(status, 149_000));
+        check("stalled update: restarts after it", true, plan.updateStalled(status, 150_000));
+        check("running update is never stalled", false, plan.updateStalled("Initializing", 600_000));
+        check("queued behind a busy log is never stalled", false, plan.updateStalled(status, 0));
+        // A healthy update leaves New at once.
+        BattleNetLauncherLog healthy = new BattleNetLauncherLog();
+        healthy.feedAll(Files.readAllLines(new File(fixtures, "update-then-ready.log").toPath()));
+        check("healthy update is not New", false, "New".equals(healthy.productFields("wow").get("currentOperationStatus")));
+        WeHavePhonesLaunchPlan off = WeHavePhonesLaunchPlan.parse(products, "{\"updateRetry\":{\"stallSeconds\":0}}");
+        check("override 0 turns the stall restart off", false, off.updateStalled(status, 600_000));
     }
 
     private static void updateFailure(File fixtures) throws Exception {

@@ -1,0 +1,6 @@
+I 2026-12-08 04:33:30.885065 [Main] {Main} Command line arguments: {[0]=--disable-gpu, [1]=--enable-features=NetworkServiceInProcess2, [2]=--game=wowf}
+D 2026-12-08 04:33:42.323169 [ProductState] {Main} InstallState (wowf): currentOperation=Update currentOperationStatus=New installed=1 hasInstallModificationOptions=1 installPath=C:/Program Files (x86)/World of Warcraft sharedContainerSubpath=_forever_ playable=1 canCreateShortcut=1 selectedRegion=us supports_multibox=true has_multiple_uids_in_container=true repairSupported=true localVersion=1.60.1.71309 latestVersion=71309 progress=1
+D 2026-12-08 04:33:42.327566 [ProductState] {Main} InstallState (wow_classic_era): currentOperation=UpToDate currentOperationStatus=Paused installed=1 playable=1
+I 2026-12-08 04:33:57.241538 [GameController] {Main} Selecting game by uid. uid=wowf prioritizeUpdate=1
+I 2026-12-08 04:33:57.350332 [BNLogin] {Main} Logged into Battle.net successfully.
+I 2026-12-08 04:34:48.380350 [InstallManager] {Main} Setting Process Running: true uid=battle.net binaryType=game any=true
