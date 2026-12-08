@@ -1628,6 +1628,23 @@ import java.util.concurrent.Executors;
                 new AdrenotoolsManager(this).setDriverById(envVars, imageFs, driverId);
             }
 
+            // When using the system Vulkan driver through libvulkan_wrapper.so, route it through
+            // our proxy so vkEnumeratePhysicalDevices() queries the available device count first
+            // (PowerVR C-Series leaves count > 1 with NULL trailing entries when passed count=16).
+            if (!envVars.has("ADRENOTOOLS_DRIVER_PATH") && !envVars.has("ADRENOTOOLS_DRIVER_NAME") &&
+                !envVars.has("WEHAVEPHONES_SYSVK_PROXY")) {
+                String nativeLibDir = getApplicationInfo().nativeLibraryDir;
+                File sysvkHook = new File(nativeLibDir, "libwehavephones_sysvk_hook.so");
+                File sysvkProxy = new File(nativeLibDir, "libwehavephones_sysvk_proxy.so");
+                if (sysvkHook.isFile() && sysvkProxy.isFile()) {
+                    File tmpDir = new File(rootDir, "usr/tmp");
+                    tmpDir.mkdirs();
+                    envVars.put("ADRENOTOOLS_DRIVER_PATH", tmpDir.getAbsolutePath());
+                    envVars.put("ADRENOTOOLS_HOOKS_PATH", imageFs.getLibDir().getAbsolutePath());
+                    envVars.put("WEHAVEPHONES_SYSVK_PROXY", sysvkProxy.getAbsolutePath());
+                }
+            }
+
             // Vulkan version exposed by wrapper (vanilla uses 1.3.x).
             if (!envVars.has("WRAPPER_VK_VERSION")) {
                 envVars.put("WRAPPER_VK_VERSION", computeWrapperVkVersion(cfg.get("vulkanVersion", "1.3")));

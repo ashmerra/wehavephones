@@ -320,6 +320,11 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             ldPreload = !ldPreload.isEmpty() ? (ldPreload + ":" + fdsanLib.getAbsolutePath()) : fdsanLib.getAbsolutePath();
             envVars.put("WINE_FDSAN_LEVEL", "off");
         }
+        String sysvkProxyPath = this.envVars != null ? this.envVars.get("WEHAVEPHONES_SYSVK_PROXY") : "";
+        File sysvkHookLib = new File(context.getApplicationInfo().nativeLibraryDir, "libwehavephones_sysvk_hook.so");
+        if (sysvkProxyPath != null && !sysvkProxyPath.isEmpty() && sysvkHookLib.isFile()) {
+            ldPreload = !ldPreload.isEmpty() ? (ldPreload + ":" + sysvkHookLib.getAbsolutePath()) : sysvkHookLib.getAbsolutePath();
+        }
         envVars.put("LD_PRELOAD", ldPreload);
 
         if (this.envVars != null) {
