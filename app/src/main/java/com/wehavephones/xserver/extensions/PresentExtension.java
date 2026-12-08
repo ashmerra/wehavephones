@@ -5,8 +5,6 @@ import static com.wehavephones.xserver.XClientRequestHandler.RESPONSE_CODE_SUCCE
 import android.os.SystemClock;
 import android.util.SparseArray;
 
-import com.wehavephones.renderer.GPUImage;
-import com.wehavephones.renderer.Texture;
 import com.wehavephones.xconnector.XInputStream;
 import com.wehavephones.xconnector.XOutputStream;
 import com.wehavephones.xconnector.XStreamLock;
@@ -195,12 +193,14 @@ public class PresentExtension implements Extension {
         Window window = client.xServer.windowManager.getWindow(windowId);
         if (window == null) throw new BadWindow(windowId);
 
-        if (GPUImage.isSupported() && !mask.isEmpty()) {
-            Drawable content = window.getContent();
-            final Texture oldTexture = content.getTexture();
-            client.xServer.getRenderer().xServerView.queueEvent(oldTexture::destroy);
-            content.setTexture(new GPUImage(content.width, content.height));
-        }
+        /*
+         * Keep the window's regular Texture (DirectByteBuffer + glTexSubImage2D)
+         * instead of replacing it with a permanently-locked single-buffered
+         * GPUImage (AHardwareBuffer). On non-coherent ARM64 GPUs (e.g. Pixel 11
+         * Pro PowerVR), writing to a permanently-locked AHardwareBuffer leaves
+         * dirty CPU cache lines unflushed and races with async glDrawArrays,
+         * producing periodic horizontal rainbow scanlines across the screen.
+         */
 
         synchronized (events) {
             Event event = events.get(eventId);
