@@ -46,7 +46,10 @@ public class Drawable extends XResource {
     }
 
     public void setTexture(Texture texture) {
-        if (texture instanceof GPUImage) data = ((GPUImage)texture).getVirtualData();
+        if (texture instanceof GPUImage) {
+            ByteBuffer virtualData = ((GPUImage)texture).getVirtualData();
+            if (virtualData != null) data = virtualData;
+        }
         this.texture = texture;
     }
 
@@ -144,7 +147,12 @@ public class Drawable extends XResource {
         if ((dstY + height) > this.height) height = (short)(this.height - dstY);
 
         if (gcFunction == GraphicsContext.Function.COPY) {
-            copyArea(srcX, srcY, dstX, dstY, width, height, drawable.getStride(), this.getStride(), drawable.data, this.data);
+            if (drawable.getTexture() instanceof GPUImage && ((GPUImage)drawable.getTexture()).hasHardwareBuffer()) {
+                ((GPUImage)drawable.getTexture()).copyAreaToBuffer(srcX, srcY, dstX, dstY, width, height, this.getStride(), this.data);
+            }
+            else {
+                copyArea(srcX, srcY, dstX, dstY, width, height, drawable.getStride(), this.getStride(), drawable.data, this.data);
+            }
         }
         else copyAreaOp(srcX, srcY, dstX, dstY, width, height, drawable.getStride(), this.getStride(), drawable.data, this.data, gcFunction.ordinal());
 

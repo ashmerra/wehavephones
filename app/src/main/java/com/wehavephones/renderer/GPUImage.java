@@ -21,7 +21,7 @@ public class GPUImage extends Texture {
             virtualData = lockHardwareBuffer(hardwareBufferPtr);
             if (virtualData == null) {
                 System.err.println("Error: Failed to lock hardware buffer");
-                destroyHardwareBuffer(hardwareBufferPtr);
+                destroyHardwareBuffer(hardwareBufferPtr, false);
                 hardwareBufferPtr = 0;
             }
         } else {
@@ -32,14 +32,19 @@ public class GPUImage extends Texture {
     public GPUImage(int socketFd) {
         hardwareBufferPtr = hardwareBufferFromSocket(socketFd);
         if (hardwareBufferPtr != 0) {
-            virtualData = lockHardwareBuffer(hardwareBufferPtr);
-            if (virtualData == null) {
-                System.err.println("Error: Failed to lock hardware buffer");
-                destroyHardwareBuffer(hardwareBufferPtr);
-                hardwareBufferPtr = 0;
-            }
+            stride = getHardwareBufferStride(hardwareBufferPtr);
         } else {
             System.err.println("Error: Failed to create hardware buffer");
+        }
+    }
+
+    public boolean hasHardwareBuffer() {
+        return hardwareBufferPtr != 0;
+    }
+
+    public void copyAreaToBuffer(short srcX, short srcY, short dstX, short dstY, short width, short height, short dstStride, ByteBuffer dstData) {
+        if (hardwareBufferPtr != 0 && dstData != null) {
+            nativeCopyAreaToBuffer(hardwareBufferPtr, srcX, srcY, dstX, dstY, width, height, dstStride, dstData);
         }
     }
 
@@ -51,7 +56,7 @@ public class GPUImage extends Texture {
             imageKHRPtr = createImageKHR(hardwareBufferPtr, textureId);
             if (imageKHRPtr == 0) {
                 System.err.println("Error: Failed to create EGL image");
-                destroyHardwareBuffer(hardwareBufferPtr);
+                destroyHardwareBuffer(hardwareBufferPtr, virtualData != null);
                 hardwareBufferPtr = 0;
             }
         }
@@ -83,7 +88,7 @@ public class GPUImage extends Texture {
             imageKHRPtr = 0;
         }
         if (hardwareBufferPtr != 0) {
-            destroyHardwareBuffer(hardwareBufferPtr);
+            destroyHardwareBuffer(hardwareBufferPtr, virtualData != null);
             hardwareBufferPtr = 0;
         }
         virtualData = null;
@@ -106,7 +111,11 @@ public class GPUImage extends Texture {
     
     private native long createHardwareBuffer(short width, short height);
 
-    private native void destroyHardwareBuffer(long hardwareBufferPtr);
+    private native void destroyHardwareBuffer(long hardwareBufferPtr, boolean isLocked);
+
+    private native short getHardwareBufferStride(long hardwareBufferPtr);
+
+    private native void nativeCopyAreaToBuffer(long hardwareBufferPtr, short srcX, short srcY, short dstX, short dstY, short width, short height, short dstStride, ByteBuffer dstData);
 
     private native ByteBuffer lockHardwareBuffer(long hardwareBufferPtr);
 

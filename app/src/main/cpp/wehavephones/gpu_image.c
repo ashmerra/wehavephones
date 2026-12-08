@@ -131,12 +131,79 @@ Java_com_wehavephones_renderer_GPUImage_createImageKHR(JNIEnv *env, jclass obj, 
 
 // JNI method to destroy a hardware buffer
 JNIEXPORT void JNICALL
-Java_com_wehavephones_renderer_GPUImage_destroyHardwareBuffer(JNIEnv *env, jclass obj, jlong hardwareBufferPtr) {
+Java_com_wehavephones_renderer_GPUImage_destroyHardwareBuffer(JNIEnv *env, jclass obj, jlong hardwareBufferPtr, jboolean isLocked) {
     AHardwareBuffer* hardwareBuffer = (AHardwareBuffer*)hardwareBufferPtr;
     if (hardwareBuffer) {
-        AHardwareBuffer_unlock(hardwareBuffer, NULL);
+        if (isLocked) AHardwareBuffer_unlock(hardwareBuffer, NULL);
         AHardwareBuffer_release(hardwareBuffer);
     }
+}
+
+JNIEXPORT jshort JNICALL
+Java_com_wehavephones_renderer_GPUImage_getHardwareBufferStride(JNIEnv *env, jclass obj, jlong hardwareBufferPtr) {
+    AHardwareBuffer* hardwareBuffer = (AHardwareBuffer*)hardwareBufferPtr;
+    if (!hardwareBuffer) return 0;
+    AHardwareBuffer_Desc buffDesc;
+    AHardwareBuffer_describe(hardwareBuffer, &buffDesc);
+    return (jshort)buffDesc.stride;
+}
+
+JNIEXPORT void JNICALL
+Java_com_wehavephones_renderer_GPUImage_nativeCopyAreaToBuffer(JNIEnv *env, jobject obj, jlong hardwareBufferPtr,
+                                                         jshort srcX, jshort srcY, jshort dstX, jshort dstY,
+                                                         jshort width, jshort height, jshort dstStride,
+                                                         jobject dstData) {
+    AHardwareBuffer* hardwareBuffer = (AHardwareBuffer*)hardwareBufferPtr;
+    if (!hardwareBuffer || !dstData || srcX < 0 || srcY < 0 || dstX < 0 || dstY < 0 || width <= 0 || height <= 0 || dstStride <= 0) {
+        return;
+    }
+
+    uint8_t *dstAddr = (uint8_t *)(*env)->GetDirectBufferAddress(env, dstData);
+    jlong dstCap = (*env)->GetDirectBufferCapacity(env, dstData);
+    if (!dstAddr || dstCap <= 0) return;
+
+    AHardwareBuffer_Desc desc;
+    AHardwareBuffer_describe(hardwareBuffer, &desc);
+
+    int copyW = width;
+    int copyH = height;
+    if (srcX >= (int)desc.width || srcY >= (int)desc.height) return;
+    if (srcX + copyW > (int)desc.width) copyW = (int)desc.width - srcX;
+    if (srcY + copyH > (int)desc.height) copyH = (int)desc.height - srcY;
+    if (dstX + copyW > dstStride) copyW = dstStride - dstX;
+    if (copyW <= 0 || copyH <= 0) return;
+
+    size_t maxDstBytes = ((size_t)(dstY + copyH - 1) * (size_t)dstStride + (size_t)(dstX + copyW)) * 4;
+    if (maxDstBytes > (size_t)dstCap) {
+        int maxRows = (int)((size_t)dstCap / ((size_t)dstStride * 4)) - dstY;
+        if (maxRows <= 0) return;
+        if (copyH > maxRows) copyH = maxRows;
+    }
+
+    void *srcAddr = NULL;
+    if (AHardwareBuffer_lock(hardwareBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, NULL, &srcAddr) != 0 || !srcAddr) {
+        printf("Failed to lock AHardwareBuffer for read\n");
+        return;
+    }
+
+    const uint8_t *srcBytes = (const uint8_t *)srcAddr;
+    size_t srcRowBytes = (size_t)desc.stride * 4;
+    size_t dstRowBytes = (size_t)dstStride * 4;
+    size_t copyRowBytes = (size_t)copyW * 4;
+
+    if (srcX == 0 && dstX == 0 && copyW == (int)desc.stride && copyW == dstStride) {
+        memcpy(dstAddr + (size_t)dstY * dstRowBytes,
+               srcBytes + (size_t)srcY * srcRowBytes,
+               (size_t)copyH * copyRowBytes);
+    } else {
+        for (int y = 0; y < copyH; y++) {
+            memcpy(dstAddr + (size_t)(dstY + y) * dstRowBytes + (size_t)dstX * 4,
+                   srcBytes + (size_t)(srcY + y) * srcRowBytes + (size_t)srcX * 4,
+                   copyRowBytes);
+        }
+    }
+
+    AHardwareBuffer_unlock(hardwareBuffer, NULL);
 }
 
 // JNI method to lock a hardware buffer
