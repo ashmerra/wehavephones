@@ -239,7 +239,7 @@ public final class WeHavePhonesConfig {
         prefs(context).edit().putFloat(KEY_MOBILE_TOUCH_SCALE, scale).apply();
     }
 
-    /** Whether the game shows the action wheel on Action Bars 6 to 8 instead of the stock action grid. */
+    /** Whether the game shows the action wheel instead of the stock action grid. Its rings use Action Bars 6 to 8, and its stance pages Action Bars 3 to 5. */
     public static boolean isMobileTouchWheel(Context context) {
         return prefs(context).getBoolean(KEY_MOBILE_TOUCH_WHEEL, true);
     }
