@@ -267,7 +267,11 @@ check combat again before changing anything.
 
 Only 12 actions are visible at once. The secure switcher cycles all six
 normal action pages in combat. Six dots under the page number show which page
-is in use. It never copies or erases actions.
+is in use. It never copies or erases actions. Each chevron picks its page
+itself, and **Next action page** presses the right chevron. Blizzard's own
+paging skips the pages of enabled stock bars, and the touch layout must not
+change Blizzard's list of viewable pages: the Spellbook reads that list, and
+casting from it would then be blocked.
 The primary buttons retain WoW's stance behavior and assignments. The two
 extra bottom bars hide for touch mode and restore on opt-out.
 

@@ -16,7 +16,8 @@ function GetTime() return clock end
 WOW_PROJECT_MAINLINE, WOW_PROJECT_CLASSIC, WOW_PROJECT_ID, BOOKTYPE_SPELL = 1, 2, FIXTURE_PROJECT or 2, "spell"
 WOW_PROJECT_BURNING_CRUSADE_CLASSIC, WOW_PROJECT_MISTS_CLASSIC = 5, 19
 tinsert, UISpecialFrames, unpack = table.insert, {}, table.unpack or unpack
-VIEWABLE_ACTION_BAR_PAGES = {1,1,1,1,1,1}
+-- Blizzard's paging skips pages that enabled stock bars show. Writing this table taints the Spellbook.
+VIEWABLE_ACTION_BAR_PAGES = setmetatable({}, {__index={1,1,1,1}, __newindex=function() error("VIEWABLE_ACTION_BAR_PAGES is Blizzard's") end})
 local methods = {}
 local secureHooks = {}
 function methods:SetScale(value)
@@ -88,6 +89,12 @@ end
 function methods:GetAttribute(key) return self[key] end
 function SecureHandlerSetFrameRef(frame,label,object) frame.refs=frame.refs or {} frame.refs[label]=object end
 function methods:GetFrameRef(label) return self.refs[label] end
+-- A wrapped script runs its header's restricted snippet before the frame's own handler.
+function SecureHandlerWrapScript(object,script,header,preBody)
+    assert(header.template and header.template:find("SecureHandlerBaseTemplate"))
+    object.wrapped=object.wrapped or {}
+    object.wrapped[script]=preBody
+end
 -- A secure click: the handler's own snippet, as WoW runs it from a binding or a tap.
 function secureClick(object,button,down)
     runSnippet(object._onclick,"local self,button,down=...\n",object,button,down)
@@ -274,6 +281,8 @@ C_ActionBar={
         for i=1,12 do _G["ActionButton"..i].action=(value-1)*12+i end
     end,
 }
+-- WoW's restricted snippets see C_ActionBar.GetActionBarPage under this name.
+function GetActionBarPage() return C_ActionBar.GetActionBarPage() end
 function PickupAction(slot) assert(not combat) cursor=actions[slot] actions[slot]=nil end
 function PickupSpell(id) cursor={"spell",id} end
 function PickupItem(id) cursor={"item",id} end
@@ -425,10 +434,9 @@ local function pageClick(name)
     -- This path must not depend on an insecure OnClick callback or Layout in combat.
     local button=objects[name]
     assert(button.type=="actionbar" and button.scripts.OnClick==nil)
-    local delta=button.action=="increment" and 1 or -1
-    local value=((actionPage-1+delta)%6)+1
-    assert(VIEWABLE_ACTION_BAR_PAGES[value])
-    C_ActionBar.SetActionBarPage(value)
+    runSnippet(button.wrapped.OnClick,"local self,button,down=...\n",button,"LeftButton",false)
+    -- Blizzard's actionbar action turns to a numeric page directly, without VIEWABLE_ACTION_BAR_PAGES.
+    C_ActionBar.SetActionBarPage(assert(tonumber(button.action)))
     active.scripts.OnEvent(active,"ACTIONBAR_PAGE_CHANGED")
 end
 local function edit(button)
@@ -439,7 +447,7 @@ assert(next(held)==nil and UIParent:GetScale()==1)
 boot(true)
 assert(values.useUiScale=="1" and values.GamePadEnable=="1" and values.InputDeviceInterfaceStyle=="1" and not extraBars[1] and not extraBars[2] and extraBars[3])
 assert(UIParent:GetScale()==1.5 and layout==12)
-for i=1,6 do assert(VIEWABLE_ACTION_BAR_PAGES[i],"all six pages accessible through the switcher") end
+assert(held.N=="WeHavePhonesTouchPage2","Next action page turns like the right chevron, through all six pages")
 assert(not MultiBarBottomLeft.visible and not MultiBarBottomRight.visible,"extra grids do not take camera space")
 assert(objects.WeHavePhonesTouchPark and not objects.WeHavePhonesTouchPark.visible
     and MultiBarBottomLeft:GetParent()==objects.WeHavePhonesTouchPark and MultiBarBottomRight:GetParent()==objects.WeHavePhonesTouchPark,

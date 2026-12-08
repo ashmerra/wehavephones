@@ -52,7 +52,7 @@ local bindings = {
     W = "MOVEFORWARD", S = "MOVEBACKWARD", A = "STRAFELEFT", D = "STRAFERIGHT",
     SPACE = "JUMP", TAB = "TARGETNEARESTENEMY", ["SHIFT-TAB"] = "TARGETPREVIOUSENEMY",
     F = "INTERACTTARGET", B = "OPENALLBAGS", M = "TOGGLEWORLDMAP",
-    N = "NEXTACTIONPAGE", R = "TOGGLEAUTORUN", X = "SITORSTAND",
+    R = "TOGGLEAUTORUN", X = "SITORSTAND",
     F1 = "TARGETSELF", F2 = "TARGETPARTYMEMBER1", F3 = "TARGETPARTYMEMBER2",
     F4 = "TARGETPARTYMEMBER3", F5 = "TARGETPARTYMEMBER4", F6 = "TARGETNEARESTFRIEND",
     F7 = "TOGGLERUN", G = "ASSISTTARGET", F11 = "SITORSTAND",
@@ -303,7 +303,8 @@ end
 
 local function CreatePager()
     if pager then return end
-    pager = CreateFrame("Frame", "WeHavePhonesTouchPager", UIParent)
+    -- The pager is also the secure header that picks the next page for its chevrons.
+    pager = CreateFrame("Frame", "WeHavePhonesTouchPager", UIParent, "SecureHandlerBaseTemplate")
     pager:SetSize(120, 48)
     pager.label = pager:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     pager.label:SetPoint("CENTER", 0, 4)
@@ -316,13 +317,19 @@ local function CreatePager()
         dot:SetPoint("CENTER", pager, "CENTER", (i-3.5)*5, -10)
         pager.dots[i] = dot
     end
-    for i, direction in ipairs({"decrement", "increment"}) do
+    -- Blizzard's own increment skips the pages that enabled stock bars show, and touch controls
+    -- hide those bars. Each chevron names its page itself, in combat as well, so the addon never
+    -- writes Blizzard's VIEWABLE_ACTION_BAR_PAGES. Writing it tainted the Spellbook, whose casts
+    -- were then blocked.
+    for i, step in ipairs({-1, 1}) do
         local button = Button(pager, "WeHavePhonesTouchPage" .. i, "",
             (i-1)*76, 0, 44, 48, nil, "SecureActionButtonTemplate,BackdropTemplate")
-        Chevron(button, i == 1 and -1 or 1)
+        Chevron(button, step)
         button:RegisterForClicks("AnyUp", "AnyDown")
         button:SetAttribute("type", "actionbar")
-        button:SetAttribute("action", direction)
+        button:SetAttribute("action", 1)
+        SecureHandlerWrapScript(button, "OnClick", pager,
+            ("self:SetAttribute('action', (GetActionBarPage()+%d)%%6+1)"):format(5+step))
     end
     UpdatePager()
 end
@@ -2004,9 +2011,6 @@ Layout = function()
     if not SupportedLayout() then return end
     RememberHud("MultiBarBottomLeft", "park")
     RememberHud("MultiBarBottomRight", "park")
-    if VIEWABLE_ACTION_BAR_PAGES then
-        for i = 1, 6 do VIEWABLE_ACTION_BAR_PAGES[i] = 1 end
-    end
     local halfWidth, halfHeight = LayoutWidth()/2, UIParent:GetHeight()/2
     local compact = UIParent:GetWidth()/UIParent:GetHeight()<COMPACT
     local fit = ActionFit()
@@ -2172,6 +2176,8 @@ local function Apply()
                 SetOverrideBindingClick(frame, true, key, name)
             end
             -- Wheel rings, and the menu's wheel switch: Ctrl-F11 shows it, Ctrl-F12 returns the stock grid.
+            -- Next action page turns like the right chevron, through all six pages.
+            SetOverrideBindingClick(frame, true, "N", "WeHavePhonesTouchPage2")
             SetOverrideBindingClick(frame, true, "SHIFT-F10", "WeHavePhonesTouchWheelNext")
             SetOverrideBindingClick(frame, true, "SHIFT-F11", "WeHavePhonesTouchWheelPrevious")
             for key, on in pairs({["CTRL-F11"] = true, ["CTRL-F12"] = false}) do
