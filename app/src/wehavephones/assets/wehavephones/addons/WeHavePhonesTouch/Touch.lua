@@ -2063,6 +2063,28 @@ Layout = function()
     if not tooltipHooked and GameTooltip_SetDefaultAnchor then
         hooksecurefunc("GameTooltip_SetDefaultAnchor", PositionDefaultTooltip)
         if SetItemRef then hooksecurefunc("SetItemRef", HideChatLinkHover) end
+        -- A tap leaves the pointer where it touched the world. Whatever later walks under it
+        -- there would show its tooltip without a touch. The tapped unit keeps its own.
+        local function HideWalkUnderTooltip(tooltip)
+            if not enabled or tooltip ~= GameTooltip or not frame.tapX or tooltip:GetOwner() ~= UIParent then return end
+            local x, y = GetCursorPosition()
+            if x ~= frame.tapX or y ~= frame.tapY then frame.tapX = nil return end
+            -- Restricted units can make their GUID secret. Leave their tooltips alone.
+            local ok, same = pcall(function() return UnitGUID("mouseover") == frame.tapUnit end)
+            if not ok or same then return end
+            -- WoW finds the unit under a tap only after the button is released, so the first
+            -- unit tooltip right after the tap belongs to the tapped unit.
+            if not frame.tapUnit and GetTime() - frame.tapAt < .25 then
+                frame.tapUnit = UnitGUID("mouseover")
+                return
+            end
+            tooltip:Hide()
+        end
+        if TooltipDataProcessor and Enum and Enum.TooltipDataType then
+            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, HideWalkUnderTooltip)
+        elseif GameTooltip:HasScript("OnTooltipSetUnit") then
+            GameTooltip:HookScript("OnTooltipSetUnit", HideWalkUnderTooltip)
+        end
         -- Classic Era 1.15 calls ChatFrameUtil directly. ChatEdit_* are only deprecated aliases there.
         if ChatFrameUtil and ChatFrameUtil.ActivateChat then
             hooksecurefunc(ChatFrameUtil, "ActivateChat", RaiseEditBox)
@@ -2227,11 +2249,21 @@ frame:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
 frame:RegisterEvent("UNIT_PET")
 frame:RegisterEvent("GROUP_ROSTER_UPDATE")
 if frame.RegisterUnitEvent then frame:RegisterUnitEvent("UNIT_AURA", "player") end
+pcall(frame.RegisterEvent, frame, "GLOBAL_MOUSE_UP")
 local buffRows
 frame:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_ENTERING_WORLD" then loadedAt = GetTime() end
     if event == "ACTIONBAR_PAGE_CHANGED" then
         UpdatePager()
+    elseif event == "GLOBAL_MOUSE_UP" then
+        -- Remember where a tap touched the world. Over the world WoW reports no frame under
+        -- the pointer, or WorldFrame.
+        local focus = GetMouseFoci and GetMouseFoci()[1] or GetMouseFocus and GetMouseFocus()
+        frame.tapX = nil
+        if enabled and (not focus or focus == WorldFrame) then
+            frame.tapX, frame.tapY = GetCursorPosition()
+            frame.tapAt, frame.tapUnit = GetTime(), nil
+        end
     elseif event == "UNIT_AURA" then
         -- A new row of buffs moves the debuffs down, in combat as well. The tracker follows after combat.
         if retail then

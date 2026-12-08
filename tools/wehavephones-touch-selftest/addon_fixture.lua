@@ -202,6 +202,20 @@ function GameTooltip_SetDefaultAnchor(tooltip)
     tooltip:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMRIGHT",0,0)
 end
 function SetItemRef() end
+-- Retail runs these after WoW fills a unit tooltip, including the world's mouseover tooltip.
+local unitPostCalls={}
+Enum={TooltipDataType={Unit=2}}
+TooltipDataProcessor={AddTooltipPostCall=function(kind,callback)
+    if kind==Enum.TooltipDataType.Unit then unitPostCalls[#unitPostCalls+1]=callback end
+end}
+local function showUnitTooltip()
+    GameTooltip:Show()
+    for _,callback in ipairs(unitPostCalls) do callback(GameTooltip) end
+end
+WorldFrame=CreateFrame("Frame","WorldFrame")
+local mouseFocus, mouseover = WorldFrame, nil
+function GetMouseFoci() return {mouseFocus} end
+function UnitGUID(unit) if unit=="mouseover" then return mouseover end end
 ChatFrame1EditBox=CreateFrame("EditBox","ChatFrame1EditBox",UIParent)
 ChatFrame1EditBox:SetSize(300,32)
 ChatFrame1EditBox:SetPoint("TOPLEFT",ChatFrame1,"BOTTOMLEFT",-5,-2)
@@ -392,6 +406,7 @@ local function boot(enabled, scale, wheel, launch, wheelX, wheelY, density, full
         hook[1][hook[2]]=hook[3]
     end
     secureHooks={}
+    unitPostCalls={}
     local chunk=assert(load(ADDON,"Touch.lua"))
     local before=#all
     chunk("WeHavePhonesTouch",{enabled=enabled,scale=scale,wheel=wheel,wheelLaunch=launch,wheelX=wheelX,wheelY=wheelY,density=density,fullControlScale=fullControlScale})
@@ -1129,6 +1144,41 @@ GameTooltip.owner=ChatFrame1
 GameTooltip:Show()
 SetItemRef("questie:456")
 assert(not GameTooltip.visible,"tapping a chat link closes an addon's hover tooltip for it")
+do
+    local cursorX, cursorY = 400, 300
+    local savedCursor = GetCursorPosition
+    GetCursorPosition = function() return cursorX, cursorY end
+    local function tap(focus, unit)
+        mouseFocus, mouseover = focus, unit
+        active.scripts.OnEvent(active, "GLOBAL_MOUSE_UP", "LeftButton")
+    end
+    local function walkUnder(unit)
+        mouseover = unit
+        GameTooltip.owner = UIParent
+        showUnitTooltip()
+        return GameTooltip.visible
+    end
+    tap(WorldFrame, nil)
+    clock = clock + 1
+    assert(not walkUnder("Creature-1"), "a unit walking under a tapped spot on the ground shows no tooltip")
+    -- WoW reports the tapped unit as the mouseover unit only after the button is released.
+    tap(nil, nil)
+    assert(walkUnder("Creature-2"), "the tapped unit shows its own tooltip")
+    clock = clock + 1
+    assert(walkUnder("Creature-2"), "the tapped unit keeps its own tooltip")
+    assert(not walkUnder("Player-3"), "another unit walking under the tapped unit's spot shows no tooltip")
+    cursorX = 420
+    assert(walkUnder("Player-3"), "a pointer moved since the tap shows world tooltips again")
+    cursorX = 400
+    tap(ContainerFrame1 or CharacterFrame, nil)
+    assert(walkUnder("Creature-1"), "a tap on a window leaves world tooltips alone")
+    tap(WorldFrame, nil)
+    GameTooltip.owner = PlayerFrame
+    showUnitTooltip()
+    assert(GameTooltip.visible, "unit frame tooltips stay open after a world tap")
+    mouseFocus, mouseover = WorldFrame, nil
+    GetCursorPosition = savedCursor
+end
 GameTooltip.owner=CharacterFrame
 GameTooltip:Show()
 GameTooltip_SetDefaultAnchor(GameTooltip)
@@ -1367,7 +1417,7 @@ GetNumSpellTabs,GetSpellTabInfo,GetSpellBookItemInfo,IsPassiveSpell=nil,nil,nil,
 GetSpellBookItemName,GetSpellBookItemTexture,PickupSpellBookItem=nil,nil,nil
 GetItemInfo,PickupItem,PickupSpell,UnitBuff=nil,nil,nil,nil
 Constants={InventoryConstants={NumBagSlots=4,NumReagentBagSlots=1}}
-Enum={SpellBookSpellBank={Player=0},SpellBookItemType={Spell=1,FutureSpell=2,Flyout=4}}
+Enum.SpellBookSpellBank,Enum.SpellBookItemType={Player=0},{Spell=1,FutureSpell=2,Flyout=4}
 local retailPickup
 C_SpellBook={
     GetNumSpellBookSkillLines=function() return 3 end,
