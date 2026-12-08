@@ -88,6 +88,9 @@ typedef struct {
     PFN_vkGetPhysicalDeviceFormatProperties formatProperties;
     PFN_vkGetPhysicalDeviceFormatProperties2 formatProperties2;
     PFN_vkGetPhysicalDeviceFormatProperties2 formatProperties2Khr;
+    PFN_vkGetPhysicalDeviceImageFormatProperties imageFormatProperties;
+    PFN_vkGetPhysicalDeviceImageFormatProperties2 imageFormatProperties2;
+    PFN_vkGetPhysicalDeviceImageFormatProperties2 imageFormatProperties2Khr;
     PFN_vkGetPhysicalDeviceFeatures features;
     PFN_vkGetPhysicalDeviceFeatures2 features2;
     PFN_vkGetPhysicalDeviceFeatures2 features2Khr;
@@ -126,16 +129,27 @@ typedef struct {
     PFN_vkCreateShaderModule createShaderModule;
     PFN_vkCreateGraphicsPipelines createGraphicsPipelines;
     PFN_vkCreateComputePipelines createComputePipelines;
+    PFN_vkAllocateDescriptorSets allocateDescriptorSets;
+    PFN_vkQueueWaitIdle queueWaitIdle;
+    PFN_vkQueuePresentKHR queuePresentKHR;
+    int bgra8StorageCompat;
+    PFN_vkCreateImage createImage;
     int splitMultiDraw;
     PFN_vkCmdDrawIndirect drawIndirect;
     PFN_vkCmdDrawIndexedIndirect drawIndexedIndirect;
 } DeviceEntry;
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t copyBufferToImageLock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t descriptorAllocLock = PTHREAD_MUTEX_INITIALIZER;
 static InstanceEntry instances[MAX_ENTRIES];
 static DeviceEntry devices[MAX_ENTRIES];
 static InstanceEntry lastInstance;
 static uint32_t loggedFormats[8];
+static int loggedBgra8StorageFeat;
+static int loggedBgra8StorageQuery;
+static int loggedBgra8StorageCreate;
+static int loggedQueuePresentSync;
 
 static void *dispatchKey(const void *handle) {
     return handle ? *(void **)handle : NULL;
@@ -189,7 +203,29 @@ static void logOnce(VkFormat format, uint32_t before, uint32_t emulated) {
 
 static void addEmulatedFeatures(const InstanceEntry *entry, VkPhysicalDevice physicalDevice,
                                 VkFormat format, VkFormatProperties2 *properties) {
-    if (!isBcFormat(format) || !entry->formatProperties || !properties) return;
+    if (!entry->formatProperties || !properties) return;
+    if (format == VK_FORMAT_B8G8R8A8_UNORM) {
+        if (!(properties->formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT)) {
+            VkFormatProperties rgba;
+            memset(&rgba, 0, sizeof(rgba));
+            entry->formatProperties(physicalDevice, VK_FORMAT_R8G8B8A8_UNORM, &rgba);
+            if (rgba.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) {
+                uint32_t before = properties->formatProperties.optimalTilingFeatures;
+                properties->formatProperties.optimalTilingFeatures |= VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
+                for (VkBaseOutStructure *next = (VkBaseOutStructure *)properties->pNext; next; next = next->pNext) {
+                    if (next->sType != STRUCTURE_TYPE_FORMAT_PROPERTIES_3) continue;
+                    ((FormatProperties3 *)next)->optimalTilingFeatures |= VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
+                }
+                if (!loggedBgra8StorageFeat) {
+                    loggedBgra8StorageFeat = 1;
+                    fprintf(stderr, LOG_PREFIX "format B8G8R8A8_UNORM optimal 0x%x -> 0x%x (+STORAGE_IMAGE)\n",
+                            before, properties->formatProperties.optimalTilingFeatures);
+                }
+            }
+        }
+        return;
+    }
+    if (!isBcFormat(format)) return;
     VkFormatProperties emulated;
     memset(&emulated, 0, sizeof(emulated));
     entry->formatProperties(physicalDevice, format, &emulated);
@@ -228,6 +264,102 @@ static VKAPI_ATTR void VKAPI_CALL layerGetPhysicalDeviceFormatProperties2Khr(
     addEmulatedFeatures(&entry, physicalDevice, format, properties);
 }
 
+/*
+ * PowerVR C-Series (Pixel 11 Pro) supports VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT
+ * on R8G8B8A8_UNORM but omits it on B8G8R8A8_UNORM. WoW still creates a
+ * 512x512x16 mipmapped B8G8R8A8_UNORM texture with D3D11_BIND_UNORDERED_ACCESS
+ * even after detecting BGRA8 UAV support is false, causing DXVK's
+ * CheckImageSupport query to fail with VK_ERROR_FORMAT_NOT_SUPPORTED and WoW
+ * to enter an infinite GxRestart device-recovery loop. Retrying the query and
+ * image creation with VK_IMAGE_CREATE_EXTENDED_USAGE_BIT satisfies Vulkan
+ * (R8G8B8A8_UNORM is format-compatible and supports STORAGE_IMAGE) while
+ * leaving B8G8R8A8_UNORM format features truthful.
+ */
+static int needsBgra8StorageCompat(const InstanceEntry *entry, VkPhysicalDevice physicalDevice) {
+    if (!entry->formatProperties) return 0;
+    VkFormatProperties props;
+    memset(&props, 0, sizeof(props));
+    entry->formatProperties(physicalDevice, VK_FORMAT_B8G8R8A8_UNORM, &props);
+    return !(props.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT);
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL layerGetPhysicalDeviceImageFormatProperties(
+        VkPhysicalDevice physicalDevice, VkFormat format, VkImageType type,
+        VkImageTiling tiling, VkImageUsageFlags usage, VkImageCreateFlags flags,
+        VkImageFormatProperties *properties) {
+    InstanceEntry entry = findInstance(physicalDevice);
+    if (!entry.imageFormatProperties) return VK_ERROR_INITIALIZATION_FAILED;
+    VkResult result = entry.imageFormatProperties(physicalDevice, format, type, tiling, usage, flags, properties);
+    if (result == VK_ERROR_FORMAT_NOT_SUPPORTED && format == VK_FORMAT_B8G8R8A8_UNORM
+            && (usage & VK_IMAGE_USAGE_STORAGE_BIT) && !(flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT)) {
+        result = entry.imageFormatProperties(physicalDevice, format, type, tiling, usage,
+                flags | VK_IMAGE_CREATE_EXTENDED_USAGE_BIT, properties);
+        if (!loggedBgra8StorageQuery) {
+            loggedBgra8StorageQuery = 1;
+            fprintf(stderr, LOG_PREFIX "B8G8R8A8_UNORM storage image query retried with EXTENDED_USAGE -> %d\n", (int)result);
+        }
+    }
+    return result;
+}
+
+static VkResult getImageFormatProperties2(
+        VkPhysicalDevice physicalDevice, const VkPhysicalDeviceImageFormatInfo2 *info,
+        VkImageFormatProperties2 *properties, int khr) {
+    InstanceEntry entry = findInstance(physicalDevice);
+    PFN_vkGetPhysicalDeviceImageFormatProperties2 next = khr && entry.imageFormatProperties2Khr
+            ? entry.imageFormatProperties2Khr
+            : entry.imageFormatProperties2 ? entry.imageFormatProperties2 : entry.imageFormatProperties2Khr;
+    if (!next) return VK_ERROR_INITIALIZATION_FAILED;
+    VkResult result = next(physicalDevice, info, properties);
+    if (result == VK_ERROR_FORMAT_NOT_SUPPORTED && info && info->format == VK_FORMAT_B8G8R8A8_UNORM
+            && (info->usage & VK_IMAGE_USAGE_STORAGE_BIT)
+            && !(info->flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT)) {
+        VkPhysicalDeviceImageFormatInfo2 retry = *info;
+        retry.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
+        result = next(physicalDevice, &retry, properties);
+        if (!loggedBgra8StorageQuery) {
+            loggedBgra8StorageQuery = 1;
+            fprintf(stderr, LOG_PREFIX "B8G8R8A8_UNORM storage image query2 retried with EXTENDED_USAGE -> %d\n", (int)result);
+        }
+    }
+    return result;
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL layerGetPhysicalDeviceImageFormatProperties2(
+        VkPhysicalDevice physicalDevice, const VkPhysicalDeviceImageFormatInfo2 *info,
+        VkImageFormatProperties2 *properties) {
+    return getImageFormatProperties2(physicalDevice, info, properties, 0);
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL layerGetPhysicalDeviceImageFormatProperties2Khr(
+        VkPhysicalDevice physicalDevice, const VkPhysicalDeviceImageFormatInfo2 *info,
+        VkImageFormatProperties2 *properties) {
+    return getImageFormatProperties2(physicalDevice, info, properties, 1);
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL layerCreateImage(
+        VkDevice device, const VkImageCreateInfo *createInfo,
+        const VkAllocationCallbacks *allocator, VkImage *image) {
+    DeviceEntry entry = findDevice(device);
+    if (!entry.createImage) return VK_ERROR_INITIALIZATION_FAILED;
+    if (entry.bgra8StorageCompat && createInfo && createInfo->format == VK_FORMAT_B8G8R8A8_UNORM
+            && (createInfo->usage & VK_IMAGE_USAGE_STORAGE_BIT)
+            && !(createInfo->flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT)) {
+        VkImageCreateInfo patched = *createInfo;
+        patched.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
+        VkResult result = entry.createImage(device, &patched, allocator, image);
+        if (!loggedBgra8StorageCreate) {
+            loggedBgra8StorageCreate = 1;
+            fprintf(stderr, LOG_PREFIX "vkCreateImage B8G8R8A8_UNORM (%ux%u mips=%u layers=%u usage=0x%x flags=0x%x) with EXTENDED_USAGE -> %d\n",
+                    createInfo->extent.width, createInfo->extent.height,
+                    createInfo->mipLevels, createInfo->arrayLayers,
+                    createInfo->usage, createInfo->flags, (int)result);
+        }
+        return result;
+    }
+    return entry.createImage(device, createInfo, allocator, image);
+}
+
 static VKAPI_ATTR VkResult VKAPI_CALL layerCreateInstance(
         const VkInstanceCreateInfo *createInfo, const VkAllocationCallbacks *allocator, VkInstance *instance) {
     LayerInstanceCreateInfo *link = (LayerInstanceCreateInfo *)createInfo->pNext;
@@ -252,6 +384,9 @@ static VKAPI_ATTR VkResult VKAPI_CALL layerCreateInstance(
     entry.formatProperties = (PFN_vkGetPhysicalDeviceFormatProperties)nextGipa(*instance, "vkGetPhysicalDeviceFormatProperties");
     entry.formatProperties2 = (PFN_vkGetPhysicalDeviceFormatProperties2)nextGipa(*instance, "vkGetPhysicalDeviceFormatProperties2");
     entry.formatProperties2Khr = (PFN_vkGetPhysicalDeviceFormatProperties2)nextGipa(*instance, "vkGetPhysicalDeviceFormatProperties2KHR");
+    entry.imageFormatProperties = (PFN_vkGetPhysicalDeviceImageFormatProperties)nextGipa(*instance, "vkGetPhysicalDeviceImageFormatProperties");
+    entry.imageFormatProperties2 = (PFN_vkGetPhysicalDeviceImageFormatProperties2)nextGipa(*instance, "vkGetPhysicalDeviceImageFormatProperties2");
+    entry.imageFormatProperties2Khr = (PFN_vkGetPhysicalDeviceImageFormatProperties2)nextGipa(*instance, "vkGetPhysicalDeviceImageFormatProperties2KHR");
     entry.features = (PFN_vkGetPhysicalDeviceFeatures)nextGipa(*instance, "vkGetPhysicalDeviceFeatures");
     entry.features2 = (PFN_vkGetPhysicalDeviceFeatures2)nextGipa(*instance, "vkGetPhysicalDeviceFeatures2");
     entry.features2Khr = (PFN_vkGetPhysicalDeviceFeatures2)nextGipa(*instance, "vkGetPhysicalDeviceFeatures2KHR");
@@ -423,6 +558,11 @@ static VKAPI_ATTR VkResult VKAPI_CALL layerCreateDevice(
     entry.createShaderModule = (PFN_vkCreateShaderModule)nextGdpa(*device, "vkCreateShaderModule");
     entry.createGraphicsPipelines = (PFN_vkCreateGraphicsPipelines)nextGdpa(*device, "vkCreateGraphicsPipelines");
     entry.createComputePipelines = (PFN_vkCreateComputePipelines)nextGdpa(*device, "vkCreateComputePipelines");
+    entry.allocateDescriptorSets = (PFN_vkAllocateDescriptorSets)nextGdpa(*device, "vkAllocateDescriptorSets");
+    entry.queueWaitIdle = (PFN_vkQueueWaitIdle)nextGdpa(*device, "vkQueueWaitIdle");
+    entry.queuePresentKHR = (PFN_vkQueuePresentKHR)nextGdpa(*device, "vkQueuePresentKHR");
+    entry.bgra8StorageCompat = needsBgra8StorageCompat(&instance, physicalDevice);
+    entry.createImage = (PFN_vkCreateImage)nextGdpa(*device, "vkCreateImage");
     entry.splitMultiDraw = splitMultiDraw;
     entry.drawIndirect = (PFN_vkCmdDrawIndirect)nextGdpa(*device, "vkCmdDrawIndirect");
     entry.drawIndexedIndirect = (PFN_vkCmdDrawIndexedIndirect)nextGdpa(*device, "vkCmdDrawIndexedIndirect");
@@ -497,7 +637,48 @@ static void copyBufferToImage2(VkCommandBuffer commandBuffer, const CopyBufferTo
         regions[i].imageOffset = region->imageOffset;
         regions[i].imageExtent = region->imageExtent;
     }
+    /*
+     * libbcn_layer.so accesses its per-device descriptor_pools vector and
+     * calls vkAllocateDescriptorSets on descriptor_pools.back() inside
+     * BCnLayer_CmdCopyBufferToImage without a mutex. Concurrent uploads
+     * (e.g. dxvk-cs + upload threads) race inside PowerVR's
+     * IMG_vkAllocateDescriptorSets chunk array resize and trigger a
+     * double-free (Scudo invalid chunk state). Serialize the call here.
+     */
+    pthread_mutex_lock(&copyBufferToImageLock);
     copy(commandBuffer, info->srcBuffer, info->dstImage, info->dstImageLayout, info->regionCount, regions);
+    pthread_mutex_unlock(&copyBufferToImageLock);
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL layerAllocateDescriptorSets(
+        VkDevice device, const VkDescriptorSetAllocateInfo *allocateInfo, VkDescriptorSet *descriptorSets) {
+    DeviceEntry entry = findDevice(device);
+    if (!entry.allocateDescriptorSets) return VK_ERROR_INITIALIZATION_FAILED;
+    pthread_mutex_lock(&descriptorAllocLock);
+    VkResult result = entry.allocateDescriptorSets(device, allocateInfo, descriptorSets);
+    pthread_mutex_unlock(&descriptorAllocLock);
+    return result;
+}
+
+/*
+ * Winlator's PresentExtension ignores DRI3 wait_fence and immediately locks
+ * and reads the swapchain AHardwareBuffer on the CPU. Without waiting for
+ * PowerVR to finish rendering and resolving the swapchain image before
+ * vkQueuePresentKHR hands it to X11, PresentExtension periodically reads
+ * in-flight tiled/FBCDC data (full-screen horizontal rainbow streaks).
+ */
+static VKAPI_ATTR VkResult VKAPI_CALL layerQueuePresentKHR(
+        VkQueue queue, const VkPresentInfoKHR *presentInfo) {
+    DeviceEntry entry = findDevice(queue);
+    if (!entry.queuePresentKHR) return VK_ERROR_INITIALIZATION_FAILED;
+    if (entry.queueWaitIdle) {
+        if (!loggedQueuePresentSync) {
+            loggedQueuePresentSync = 1;
+            fprintf(stderr, LOG_PREFIX "syncing queue with vkQueueWaitIdle before vkQueuePresentKHR\n");
+        }
+        entry.queueWaitIdle(queue);
+    }
+    return entry.queuePresentKHR(queue, presentInfo);
 }
 
 static VKAPI_ATTR void VKAPI_CALL layerCmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const CopyBufferToImageInfo2 *info) {
@@ -713,6 +894,9 @@ LAYER_EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL WeHavePhonesVulkanCompat_G
     if (!strcmp(name, "vkDestroyDevice")) return (PFN_vkVoidFunction)layerDestroyDevice;
     if (!strcmp(name, "vkGetPhysicalDeviceFormatProperties2")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceFormatProperties2;
     if (!strcmp(name, "vkGetPhysicalDeviceFormatProperties2KHR")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceFormatProperties2Khr;
+    if (!strcmp(name, "vkGetPhysicalDeviceImageFormatProperties")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceImageFormatProperties;
+    if (!strcmp(name, "vkGetPhysicalDeviceImageFormatProperties2")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceImageFormatProperties2;
+    if (!strcmp(name, "vkGetPhysicalDeviceImageFormatProperties2KHR")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceImageFormatProperties2Khr;
     if (!strcmp(name, "vkGetPhysicalDeviceFeatures")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceFeatures;
     if (!strcmp(name, "vkGetPhysicalDeviceFeatures2")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceFeatures2;
     if (!strcmp(name, "vkGetPhysicalDeviceFeatures2KHR")) return (PFN_vkVoidFunction)layerGetPhysicalDeviceFeatures2Khr;
@@ -731,6 +915,9 @@ LAYER_EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL WeHavePhonesVulkanCompat_G
     if (!strcmp(name, "vkCreateShaderModule") && entry.createShaderModule) return (PFN_vkVoidFunction)layerCreateShaderModule;
     if (!strcmp(name, "vkCreateGraphicsPipelines") && entry.createGraphicsPipelines) return (PFN_vkVoidFunction)layerCreateGraphicsPipelines;
     if (!strcmp(name, "vkCreateComputePipelines") && entry.createComputePipelines) return (PFN_vkVoidFunction)layerCreateComputePipelines;
+    if (!strcmp(name, "vkAllocateDescriptorSets") && entry.allocateDescriptorSets) return (PFN_vkVoidFunction)layerAllocateDescriptorSets;
+    if (entry.bgra8StorageCompat && !strcmp(name, "vkQueuePresentKHR") && entry.queuePresentKHR) return (PFN_vkVoidFunction)layerQueuePresentKHR;
+    if (entry.bgra8StorageCompat && !strcmp(name, "vkCreateImage") && entry.createImage) return (PFN_vkVoidFunction)layerCreateImage;
     if (entry.splitMultiDraw && !strcmp(name, "vkCmdDrawIndirect") && entry.drawIndirect) return (PFN_vkVoidFunction)layerCmdDrawIndirect;
     if (entry.splitMultiDraw && !strcmp(name, "vkCmdDrawIndexedIndirect") && entry.drawIndexedIndirect) return (PFN_vkVoidFunction)layerCmdDrawIndexedIndirect;
     return entry.nextGdpa ? entry.nextGdpa(device, name) : NULL;
