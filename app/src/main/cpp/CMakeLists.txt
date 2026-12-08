@@ -66,3 +66,14 @@ target_link_libraries(wehavephones_vulkan_compat dl)
 # GuestProgramLauncherComponent.
 add_library(wehavephones_fdsan SHARED wehavephones_fdsan/wehavephones_fdsan.c)
 target_link_libraries(wehavephones_fdsan dl)
+
+# System Vulkan loader proxy and adrenotools_open_libvulkan LD_PRELOAD hook for
+# non-adrenotools wrapper sessions (works around PowerVR C-Series
+# vkEnumeratePhysicalDevices returning unreduced count with NULL trailing slots).
+add_library(wehavephones_sysvk_hook SHARED wehavephones_sysvk_proxy/wehavephones_sysvk_hook.c)
+target_compile_options(wehavephones_sysvk_hook PRIVATE -fvisibility=hidden)
+target_link_libraries(wehavephones_sysvk_hook dl)
+
+add_library(wehavephones_sysvk_proxy SHARED wehavephones_sysvk_proxy/wehavephones_sysvk_proxy.c)
+target_compile_options(wehavephones_sysvk_proxy PRIVATE -fvisibility=hidden)
+target_link_libraries(wehavephones_sysvk_proxy dl)
