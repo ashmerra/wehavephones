@@ -22,6 +22,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.InputMethodSubtype;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
@@ -194,6 +195,7 @@ import java.util.concurrent.Executors;
     private boolean wowImeFocused = false;
     private static final long TEXT_FIELD_SETTLE_MS = 150L;
     private boolean gameTextFieldFocused = false;
+    private KeyCharacterMap virtualKeyCharacterMap;
     private final Runnable applyGameTextFieldFocus = this::applyGameTextFieldFocus;
     private boolean battleNetSignInShown = false;
     private boolean signInKeyboardPending = false;
@@ -1145,6 +1147,11 @@ import java.util.concurrent.Executors;
                 submitImeText();
                 // WoW focus loss (ime_focus=false) closes the keyboard after submission.
             }
+
+            @Override
+            public boolean forwardsComposingText(CharSequence composing) {
+                return !view.isPrivateInput() && typesGameText(composing) && !composesBeforeCommit();
+            }
         });
     }
 
@@ -1171,6 +1178,13 @@ import java.util.concurrent.Executors;
         // when chat was opened manually and no WoW IME focus event arrived.
         if (value.equals("\n") || value.equals("\r") || value.equals("\r\n")) {
             submitImeText();
+            return;
+        }
+
+        // A focused WoW text field takes key presses, which stay in order with Backspace and
+        // Enter. Pasting waits on the clipboard, so Enter could send chat before its last words.
+        if (!wowImeFocused && typesGameText(value)) {
+            typeKeys(value);
             return;
         }
 
@@ -1215,13 +1229,45 @@ import java.util.concurrent.Executors;
      * so passwords typed with keyboard characters skip the Wine and Android clipboard.
      */
     private void typeSignInText(CharSequence text) {
-        KeyEvent[] events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toString().toCharArray());
-        if (events == null) {
+        if (!typeKeys(text)) {
             // Characters without a key on the virtual keyboard keep the paste path.
             sendImeTextToBridge(text.toString(), false);
-            return;
         }
+    }
+
+    /** Types text as key presses. Returns false, typing nothing, when a character has no key. */
+    private boolean typeKeys(CharSequence text) {
+        KeyEvent[] events = keyEventsFor(text);
+        if (events == null) return false;
         for (KeyEvent event : events) xServer.keyboard.onKeyEvent(event);
+        return true;
+    }
+
+    private KeyEvent[] keyEventsFor(CharSequence text) {
+        if (text == null || text.length() == 0 || xServer == null) return null;
+        if (virtualKeyCharacterMap == null) virtualKeyCharacterMap = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD);
+        KeyEvent[] events = virtualKeyCharacterMap.getEvents(text.toString().toCharArray());
+        if (events == null) return null;
+        for (KeyEvent event : events) {
+            if (!xServer.keyboard.hasKey(event.getKeyCode())) return null;
+        }
+        return events;
+    }
+
+    /** WoW text typed live as key presses: only inside a focused WoW field, and only typeable text. */
+    private boolean typesGameText(CharSequence text) {
+        return gameTextFieldFocused && keyEventsFor(text) != null;
+    }
+
+    /** Chinese and Japanese keyboards spell a word in Latin letters before turning it into characters. */
+    private boolean composesBeforeCommit() {
+        InputMethodManager imm = (InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+        InputMethodSubtype subtype = imm == null ? null : imm.getCurrentInputMethodSubtype();
+        if (subtype == null) return false;
+        String language = subtype.getLanguageTag();
+        if (language == null || language.isEmpty()) language = subtype.getLocale();
+        language = language == null ? "" : language.toLowerCase(Locale.ROOT);
+        return language.startsWith("zh") || language.startsWith("ja");
     }
 
     private void pressKey(XKeycode keycode, int count) {

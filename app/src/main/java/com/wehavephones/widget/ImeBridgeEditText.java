@@ -24,6 +24,8 @@ public class ImeBridgeEditText extends AppCompatEditText {
         void onDeleteSurroundingText(int beforeLength, int afterLength);
         void onSendKeyEvent(KeyEvent event);
         void onEditorAction(int actionCode);
+        /** Whether the keyboard's unfinished word may be shown in the guest before it is committed. */
+        default boolean forwardsComposingText(CharSequence composing) { return false; }
     }
 
     private Listener listener;
@@ -105,7 +107,14 @@ public class ImeBridgeEditText extends AppCompatEditText {
         Editable text = getText();
         if (text == null) return;
         int composingStart = BaseInputConnection.getComposingSpanStart(text);
-        String committed = text.subSequence(0, composingStart >= 0 ? composingStart : text.length()).toString();
+        int composingEnd = BaseInputConnection.getComposingSpanEnd(text);
+        String committed;
+        if (composingStart < 0) committed = text.toString();
+        else if (composingEnd == text.length() && listener.forwardsComposingText(text.subSequence(composingStart, composingEnd))) {
+            // Show the unfinished word as it is typed. Later corrections arrive as Backspaces.
+            committed = text.toString();
+        }
+        else committed = text.subSequence(0, composingStart).toString();
         int common = 0;
         while (common < forwardedText.length() && common < committed.length()
                 && forwardedText.codePointAt(common) == committed.codePointAt(common)) {

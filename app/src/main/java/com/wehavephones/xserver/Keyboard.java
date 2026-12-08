@@ -95,6 +95,11 @@ public class Keyboard {
         }
     }
 
+    /** Whether onKeyEvent sends this Android key to the guest instead of dropping it. */
+    public boolean hasKey(int keyCode) {
+        return keyCode >= 0 && keyCode < keycodeMap.length && keycodeMap[keyCode] != null;
+    }
+
     public boolean onKeyEvent(KeyEvent event) {
         if (ExternalController.isGameController(event.getDevice())) return false;
 
