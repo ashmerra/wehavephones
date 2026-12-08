@@ -726,6 +726,17 @@ local function PositionDefaultTooltip(tooltip)
     end
 end
 
+-- A tapped chat link keeps the pointer resting on it. Addons such as Questie show a hover
+-- tooltip for the link, which then stays open beside the window the tap opened.
+local function HideChatLinkHover()
+    if not enabled then return end
+    local owner = GameTooltip:GetOwner()
+    if not owner then return end
+    for _, name in ipairs(CHAT_FRAMES or {}) do
+        if owner == _G[name] then GameTooltip:Hide() return end
+    end
+end
+
 -- The app rests the pointer in the top-left corner after a camera drag. Over the world there,
 -- anything passing under it would show a tooltip. This blank frame catches the pointer instead.
 local pointerRest
@@ -2051,6 +2062,7 @@ Layout = function()
     PositionChat()
     if not tooltipHooked and GameTooltip_SetDefaultAnchor then
         hooksecurefunc("GameTooltip_SetDefaultAnchor", PositionDefaultTooltip)
+        if SetItemRef then hooksecurefunc("SetItemRef", HideChatLinkHover) end
         -- Classic Era 1.15 calls ChatFrameUtil directly. ChatEdit_* are only deprecated aliases there.
         if ChatFrameUtil and ChatFrameUtil.ActivateChat then
             hooksecurefunc(ChatFrameUtil, "ActivateChat", RaiseEditBox)

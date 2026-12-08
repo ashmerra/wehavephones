@@ -201,6 +201,7 @@ GameTooltip=CreateFrame("GameTooltip","GameTooltip")
 function GameTooltip_SetDefaultAnchor(tooltip)
     tooltip:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMRIGHT",0,0)
 end
+function SetItemRef() end
 ChatFrame1EditBox=CreateFrame("EditBox","ChatFrame1EditBox",UIParent)
 ChatFrame1EditBox:SetSize(300,32)
 ChatFrame1EditBox:SetPoint("TOPLEFT",ChatFrame1,"BOTTOMLEFT",-5,-2)
@@ -1122,6 +1123,14 @@ GameTooltip.owner=CharacterFrame
 GameTooltip:Show()
 menuChord("SHIFT-F9")
 assert(GameTooltip.visible,"hotbar tooltip suppression leaves inventory and world tooltips available")
+SetItemRef("item:1")
+assert(GameTooltip.visible,"tapping a chat link leaves other tooltips open")
+GameTooltip.owner=ChatFrame1
+GameTooltip:Show()
+SetItemRef("questie:456")
+assert(not GameTooltip.visible,"tapping a chat link closes an addon's hover tooltip for it")
+GameTooltip.owner=CharacterFrame
+GameTooltip:Show()
 GameTooltip_SetDefaultAnchor(GameTooltip)
 do
     local targetLeft,targetBottom=topRect(TargetFrame)
