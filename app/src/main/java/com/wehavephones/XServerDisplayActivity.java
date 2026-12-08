@@ -1621,6 +1621,18 @@ import java.util.concurrent.Executors;
                 for (Map.Entry<String, String> entry : plan.env.entrySet()) {
                     if (!envVars.has(entry.getKey())) envVars.put(entry.getKey(), entry.getValue());
                 }
+                // On non-Adreno GPUs using the compat layer with D3D11, disable d3d12.dll so
+                // Battle.net launches (which omit -d3d11) and first-run hwDetect=1 cannot
+                // fall into vkd3d-proton D3D12 (which hangs the GPU queue on Mali and PowerVR).
+                if (plan.vulkanCompatLayer && "-d3d11".equalsIgnoreCase(plan.wowApiArg)) {
+                    String overrides = envVars.get("WINEDLLOVERRIDES");
+                    if (overrides == null || overrides.isEmpty()) {
+                        envVars.put("WINEDLLOVERRIDES", "d3d12,d3d12core=d");
+                    }
+                    else if (!overrides.contains("d3d12")) {
+                        envVars.put("WINEDLLOVERRIDES", overrides + ";d3d12,d3d12core=d");
+                    }
+                }
             }
             else if (!envVars.has("ADRENOTOOLS_DRIVER_PATH") && !envVars.has("ADRENOTOOLS_DRIVER_NAME") &&
                 GPUInformation.mayBeAdreno(this)) {
