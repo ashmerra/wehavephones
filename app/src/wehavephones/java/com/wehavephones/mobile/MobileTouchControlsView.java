@@ -108,7 +108,10 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     // The keyboard pan when the gesture began, and when a touch last placed the pointer.
     private int gesturePan;
     private long pointerPlacedAt = -TAPPED_FIELD_MS, cameraReleasedAt;
-    private static final long TAPPED_FIELD_MS = 1500, POINTER_REST_MS = 120;
+    private static final long TAPPED_FIELD_MS = 1500, POINTER_REST_MS = 120, DRAG_PRESS_MS = 50;
+    // A UI drag whose button press still waits at its start, and where the finger is now.
+    private boolean dragPressPending;
+    private float dragX, dragY;
     /** Guest pixel inside the touch addon's pointer rest frame in the top-left corner. */
     private static final int POINTER_REST = 2;
     private boolean guide, swallowing;
@@ -1304,7 +1307,14 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 xServer.screenInfo.height, fullscreen);
     }
 
-    @Override public void hover(float x, float y) { position(x, y); }
+    @Override public void hover(float x, float y) {
+        if (dragPressPending) {
+            dragX = x;
+            dragY = y;
+            return;
+        }
+        position(x, y);
+    }
 
     @Override public void contextClick(float x, float y) {
         if (!position(x, y)) return;
@@ -1322,15 +1332,38 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         postInvalidateOnAnimation();
     }
 
+    /**
+     * WoW starts a left-drag camera turn at the pointer position it read before the press. A
+     * press in the same instant as the move to the drag's start would anchor the turn where an
+     * earlier tap left the pointer, and every later move would then swing the camera by that
+     * whole distance. The press waits a moment at the start, and moves wait for the press.
+     */
     @Override public void drag(float x, float y, boolean down) {
-        boolean valid = position(x, y);
-        if (down && valid) {
-            pressModifier();
-            xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
-        } else if (!down) {
-            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
-            releaseModifier();
+        if (down) {
+            if (!position(x, y)) return;
+            dragPressPending = true;
+            dragX = x;
+            dragY = y;
+            postDelayed(pressDrag, DRAG_PRESS_MS);
+            return;
         }
+        if (dragPressPending) {
+            removeCallbacks(pressDrag);
+            pressDrag();
+        }
+        position(x, y);
+        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
+        releaseModifier();
+    }
+
+    private final Runnable pressDrag = this::pressDrag;
+
+    private void pressDrag() {
+        if (!dragPressPending) return;
+        dragPressPending = false;
+        pressModifier();
+        xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+        position(dragX, dragY);
     }
 
     @Override public void scroll(float x, float y, int clicks) {
