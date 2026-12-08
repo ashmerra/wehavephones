@@ -2230,8 +2230,10 @@ frame:SetScript("OnEvent", function(_, event)
         end
     elseif event == "PLAYER_REGEN_DISABLED" then
         if editor then editor:Hide() end
-        -- Combat returns chat to its few rows, out of the way of the fight.
-        if chatLarge then SetChatLarge(false) end
+        -- Combat returns chat to its few rows, out of the way of the fight. A message being
+        -- typed stays open with its text, and chat returns to its few rows once it is sent.
+        if activeChatEdit then collapseAfterTyping = true
+        elseif chatLarge then SetChatLarge(false) end
         if inventoryStrip then inventoryStrip:Hide() end
     elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
         C_Timer.After(0, function() if enabled and applied then UniformScale() Layout() ShowPointerRest(true) end end)

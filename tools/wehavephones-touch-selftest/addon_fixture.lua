@@ -601,6 +601,12 @@ local function checkChatLayout(width,height,aspect)
         "collapse restores the exact lower-left anchor")
     ChatFrameUtil.ActivateChat(ChatFrame1EditBox)
     assert(chatIcon()=="in","Chat and Reply expand compact chat before typing")
+    active.scripts.OnEvent(active,"PLAYER_REGEN_DISABLED")
+    assert(ChatFrame1EditBox.visible and ChatFrame1EditBox.point[1]=="TOP" and chatIcon()=="in",
+        "combat keeps a message being typed open")
+    ChatFrameUtil.DeactivateChat(ChatFrame1EditBox)
+    assert(chatIcon()=="out","a message finished after combat starts returns chat to a few rows")
+    ChatFrameUtil.ActivateChat(ChatFrame1EditBox)
     sizeKey.scripts.OnClick(sizeKey)
     assert(not ChatFrame1EditBox.visible and ChatFrame1EditBox.point[2]==ChatFrame1
         and ChatFrame1EditBox:GetWidth()==300 and chatIcon()=="out",
