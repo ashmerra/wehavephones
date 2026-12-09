@@ -981,7 +981,10 @@ local function WorkspaceFrames()
     local panels, bags, seen = {}, {}, {}
     for _, name in ipairs(workspaceNames) do
         local object = _G[name]
-        if object and object:IsShown() then panels[#panels+1] = object seen[object] = true end
+        -- Retail's loot window is an Edit Mode frame. Moving it tainted Blizzard's layout.
+        if object and object:IsShown() and not (retail and object == LootFrame) then
+            panels[#panels+1] = object seen[object] = true
+        end
     end
     -- Include only the visible stock containers, including bank bags and keyring.
     if ContainerFrame1 and ContainerFrame1.bags then
@@ -1452,9 +1455,10 @@ PositionTracker = function()
     local name = retail and "ObjectiveTrackerFrame" or (WatchFrame and "WatchFrame" or "QuestWatchFrame")
     local object = _G[name]
     if not object then return end
-    -- Retail reanchors its unprotected tracker when combat starts. Keep it clear
-    -- of the actions, while leaving protected replacements alone until combat ends.
-    if InCombatLockdown() and (not retail or object:IsProtected()) then return end
+    -- Never move it in combat. On Retail that makes Blizzard's tracker and Edit Mode
+    -- updates run tainted, and their secret aura reads failed and closed the loot window.
+    -- Combat's end lays the HUD out again.
+    if InCombatLockdown() then return end
     positioningTracker = true
     local ok, problem = pcall(function()
         RememberHud(name)

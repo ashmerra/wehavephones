@@ -179,8 +179,9 @@ The stock quest tracker sits in the upper left, under the player frame and
 anything below it such as the pet frame, class bars or party frames, and above
 the movement stick. It keeps to the player frame's width, so the target frame's
 auras stay clear. On Retail and Forever it gets that whole space, so the quests
-it lists stay visible when a target frame appears or combat starts. If WoW hides
-it in combat, it returns when combat ends.
+it lists stay visible when a target frame appears. The touch layout never moves
+it in combat, because that can break Blizzard's own windows. If WoW moves or
+hides it in combat, it returns when combat ends.
 Addon trackers keep their own position, size and visibility.
 A new row of buffs moves the debuffs down, in combat as well.
 
@@ -223,6 +224,8 @@ windows fit the available workspace using their actual effective scale. This
 includes frames such as the world map that ignore their parent's scale.
 Side tabs drawn past a window's edge, such as those on Forever's Character and
 Social windows, stay clear of the next window or bag.
+On Retail and Forever the loot window keeps WoW's own position, which you can
+change in Edit Mode.
 
 The inventory strip offers **Pack**, **Bag 1–4**, **All** and Classic's
 **Keys**, plus bank bag pages while the bank is open. Keys appears once the
