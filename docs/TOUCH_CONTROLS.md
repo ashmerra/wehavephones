@@ -338,7 +338,7 @@ that Action Bar 6 to 8 slot.
 | Camera turn | Drag anywhere in the game in Play, away from the native keys and the stick |
 | Camera zoom | Pinch with two fingers in the camera area |
 | Drag a window, slider, spellbook entry or bag item | Menus, then drag |
-| Scroll a list | Two fingers in Menus |
+| Scroll a list | Two fingers in Menus, at any distance apart. Over windows and chat they always scroll |
 | Jump, nearest enemy, interact with the selected target | Jump, Target and Use |
 | Select a nearby corpse for looting | Face it, hold Target, then tap Use |
 | Previous enemy, follow, sit or stand, walk or run | Menu → Targeting or Movement |

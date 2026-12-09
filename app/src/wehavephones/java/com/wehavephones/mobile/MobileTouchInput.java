@@ -223,8 +223,10 @@ public final class MobileTouchInput {
             float distance = (float)Math.hypot(a.x - b.x, a.y - b.y);
             float centerY = (a.y + b.y) / 2;
             if (multiMode == 0) {
-                if (Math.abs(distance - multiDistance) > slop * 3) multiMode = 1;
-                else if (Math.abs(centerY - multiY) > slop * 3) multiMode = 2;
+                // Over windows and chat two fingers always scroll, at any distance apart and
+                // even when one finger starts moving before the other. Only the camera pinches.
+                if (a.zone == Zone.CAMERA && Math.abs(distance - multiDistance) > slop * 3) multiMode = 1;
+                else if (Math.abs(centerY - multiY) > slop * (a.zone == Zone.CAMERA ? 3 : 1)) multiMode = 2;
             }
             float delta = multiMode == 1 ? distance - multiDistance : centerY - multiY;
             int clicks = multiMode == 0 ? 0 : (int)(delta / (slop * 4));
