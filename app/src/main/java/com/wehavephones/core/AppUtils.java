@@ -223,7 +223,11 @@ public abstract class AppUtils {
         }
     }
 
-    /** The row of view where the soft keyboard begins, in the view's own pixels, or -1 when it is hidden. */
+    /**
+     * The row of view where the soft keyboard begins, in the view's own pixels, or -1 when it is hidden.
+     * A floating keyboard covers no strip of the screen and the player can drag it aside, so it begins
+     * below the view.
+     */
     public static int softKeyboardTop(View view) {
         View root = view.getRootView();
         int keyboard;
@@ -231,6 +235,7 @@ public abstract class AppUtils {
             WindowInsets insets = root.getRootWindowInsets();
             if (insets == null || !insets.isVisible(WindowInsets.Type.ime())) return -1;
             keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom;
+            if (keyboard <= 0) return view.getHeight();
         }
         else {
             Rect rect = new Rect();
