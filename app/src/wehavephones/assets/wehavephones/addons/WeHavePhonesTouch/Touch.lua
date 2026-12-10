@@ -1405,7 +1405,13 @@ PositionAuras = function()
     auraLeft = width-right-11*AURA_ICON
     for _, aura in ipairs({{"BuffFrame", 0, 0}, {"DebuffFrame", 0, rows*AURA_ROW}}) do
         local object = _G[aura[1]]
-        if object then
+        -- A frame the player moved in Edit Mode stays there, also after touch controls are
+        -- turned off. Resetting it in Edit Mode returns it to the touch position.
+        local ok, default = pcall(function() return not object.IsInDefaultPosition or object:IsInDefaultPosition() end)
+        if object and ok and not default then
+            if WeHavePhonesTouchDB.hud then WeHavePhonesTouchDB.hud[aura[1]] = nil end
+            HookTop(object)
+        elseif object then
             RememberHud(aura[1])
             local relative = RelativeScale(object)
             Unanchor(object)

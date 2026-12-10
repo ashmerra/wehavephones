@@ -1625,6 +1625,21 @@ flushLayout()
 local _,_,_,_,deniedDebuffY=DebuffFrame:GetPoint(1)
 close(deniedDebuffY,debuffY,"a denied aura query retains the last accessible spacing")
 deniedAuraAccess=false
+-- Buffs moved in Edit Mode stay there. Debuffs keep the touch position until they move too.
+local touchBuff,buffDefault={unpack(BuffFrame.point)},false
+function BuffFrame:IsInDefaultPosition() return buffDefault end
+BuffFrame:SetPoint("CENTER",UIParent,"CENTER",120,40)
+active.scripts.OnEvent(active,"UNIT_AURA")
+flushLayout()
+assert(BuffFrame.point[1]=="CENTER" and BuffFrame.point[4]==120,"buffs moved in Edit Mode keep that position")
+assert(DebuffFrame.point[1]=="TOPRIGHT","debuffs keep the touch position when only buffs moved")
+assert(not (WeHavePhonesTouchDB.hud or {}).BuffFrame,"turning touch off leaves moved buffs where the player put them")
+buffDefault=true
+BuffFrame:SetPoint("TOPRIGHT",UIParent,"TOPRIGHT",-205,-13)
+flushLayout()
+assert(BuffFrame.point[1]=="TOPRIGHT" and BuffFrame.point[4]==touchBuff[4] and BuffFrame.point[5]==touchBuff[5],
+    "buffs reset in Edit Mode return to the touch position")
+BuffFrame.IsInDefaultPosition=nil
 restrictedAuras=true
 combat=true
 local beforeRetail=layout
