@@ -1550,13 +1550,6 @@ for _,scale in ipairs(TOUCH_SCALES) do
 end
 if geometry then geometry:close() end
 closeWorkspace()
-LootFrame:ClearAllPoints()
-LootFrame:SetPoint("TOPLEFT",UIParent,"TOPLEFT",10,-10)
-LootFrame:Show()
-UpdateContainerFrameAnchors()
-assert(LootFrame.point[3]=="TOPLEFT" and LootFrame:GetScale()==1,"Retail's Edit Mode loot window keeps its own place")
-checkWorkspace({"CharacterFrame"},0)
-closeWorkspace()
 ContainerFrame1.bags=nil
 UIParent:SetSize(1600,900)
 WeHavePhonesTouchDB.touchScale=1.5

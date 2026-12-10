@@ -224,8 +224,6 @@ windows fit the available workspace using their actual effective scale. This
 includes frames such as the world map that ignore their parent's scale.
 Side tabs drawn past a window's edge, such as those on Forever's Character and
 Social windows, stay clear of the next window or bag.
-On Retail and Forever the loot window keeps WoW's own position, which you can
-change in Edit Mode.
 
 The inventory strip offers **Pack**, **Bag 1–4**, **All** and Classic's
 **Keys**, plus bank bag pages while the bank is open. Keys appears once the
