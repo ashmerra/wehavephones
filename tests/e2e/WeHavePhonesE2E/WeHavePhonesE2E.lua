@@ -185,8 +185,9 @@ strip:SetScript("OnUpdate", function()
     if falling and not wasFalling then fellAt = GetTime() end
     wasFalling = falling
     showJump()
-    local speed = GetUnitSpeed("player")
-    if speed and speed > 0 and not IsFalling() then set("moved", "on") end
+    -- In combat the speed can be a secret number that tainted code cannot compare.
+    local ok, moving = pcall(function() return GetUnitSpeed("player") > 0 end)
+    if ok and moving and not IsFalling() then set("moved", "on") end
     if state.turned ~= "on" and not pcall(checkTurn) then set("turned", "pressed") end
     watchWheel()
 end)
