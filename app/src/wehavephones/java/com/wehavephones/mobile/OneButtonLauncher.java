@@ -238,7 +238,8 @@ public final class OneButtonLauncher {
                 WeHavePhonesConfig.getGameScreenSize(appContext),
                 WeHavePhonesConfig.effectiveGameRegionOverride(appContext, installed.directoryName),
                 DeviceProfileSelector.wowApiArg(appContext),
-                installed.getFlavor().family == WowFlavor.Family.FOREVER);
+                installed.getFlavor().family == WowFlavor.Family.FOREVER
+                        && !WeHavePhonesConfig.isMobileTouchEnabled(appContext));
         // The scanned exe (native ARM64 first) wins; the table's exe is the fallback.
         String exe = installed.getExecutable();
         if (exe.isEmpty()) exe = product.exe;
