@@ -1640,6 +1640,26 @@ flushLayout()
 assert(BuffFrame.point[1]=="TOPRIGHT" and BuffFrame.point[4]==touchBuff[4] and BuffFrame.point[5]==touchBuff[5],
     "buffs reset in Edit Mode return to the touch position")
 BuffFrame.IsInDefaultPosition=nil
+-- A minimap moved or resized in Edit Mode stays as the player set it.
+Enum.EditModeMinimapSetting={Size=2}
+local touchMap,mapDefault,mapSize={MinimapCluster.point,MinimapCluster:GetScale()},true,100
+function MinimapCluster:IsInDefaultPosition() return mapDefault end
+function MinimapCluster:GetSettingValue() return mapSize end
+mapSize=150
+MinimapCluster:SetScale(1.5)
+flushLayout()
+assert(MinimapCluster:GetScale()==1.5,"a minimap resized in Edit Mode keeps its size")
+assert(not (WeHavePhonesTouchDB.hud or {}).MinimapCluster,"turning touch off leaves an edited minimap as the player set it")
+mapSize,mapDefault=100,false
+MinimapCluster:SetPoint("CENTER",UIParent,"CENTER",0,0)
+flushLayout()
+assert(MinimapCluster.point[1]=="CENTER","a minimap moved in Edit Mode keeps its position")
+mapDefault=true
+MinimapCluster:SetPoint("TOPRIGHT",UIParent,"TOPRIGHT",0,0)
+flushLayout()
+assert(MinimapCluster:GetScale()==touchMap[2] and MinimapCluster.point[4]==touchMap[1][4],
+    "a minimap reset in Edit Mode returns to the touch layout")
+MinimapCluster.IsInDefaultPosition,MinimapCluster.GetSettingValue=nil,nil
 restrictedAuras=true
 combat=true
 local beforeRetail=layout

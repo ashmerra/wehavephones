@@ -1301,11 +1301,21 @@ local function PositionTopHud()
     local rail = compact and (width-LayoutWidth())/2 or 0
     minimapLeft, minimapBottom = width-rail, 0
     if MinimapCluster then
-        RememberHud("MinimapCluster")
         local scale = math.min(1, MINIMAP_RESERVE*height/math.max(1, MinimapCluster:GetWidth(), MinimapCluster:GetHeight()))
-        SetRelativeScale(MinimapCluster, scale)
-        Unanchor(MinimapCluster)
-        Anchor(MinimapCluster, "TOPRIGHT", UIParent, "TOPRIGHT", -rail/scale, 0)
+        -- A minimap the player moved or resized in Edit Mode stays as they set it, also after
+        -- touch controls are turned off. The rest of the layout keeps the touch minimap's space.
+        local ok, edited = pcall(function()
+            return MinimapCluster.IsInDefaultPosition and (not MinimapCluster:IsInDefaultPosition()
+                or MinimapCluster:GetSettingValue(Enum.EditModeMinimapSetting.Size) ~= 100)
+        end)
+        if ok and edited then
+            if WeHavePhonesTouchDB.hud then WeHavePhonesTouchDB.hud.MinimapCluster = nil end
+        else
+            RememberHud("MinimapCluster")
+            SetRelativeScale(MinimapCluster, scale)
+            Unanchor(MinimapCluster)
+            Anchor(MinimapCluster, "TOPRIGHT", UIParent, "TOPRIGHT", -rail/scale, 0)
+        end
         minimapLeft = width-rail-MinimapCluster:GetWidth()*scale
         minimapBottom = MinimapCluster:GetHeight()*scale
         HookTop(MinimapCluster)
