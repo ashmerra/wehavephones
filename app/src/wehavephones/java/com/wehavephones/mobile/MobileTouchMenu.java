@@ -89,7 +89,8 @@ final class MobileTouchMenu {
         HIDE(Category.TOUCH, R.drawable.wehavephones_touch_ic_arrows_in_simple, R.string.wehavephones_touch_act_hide),
         UNDO(Category.TOUCH, R.drawable.wehavephones_touch_ic_arrow_counter_clockwise, R.string.wehavephones_touch_act_undo),
         PAGE(Category.TOUCH, R.drawable.wehavephones_touch_ic_stack, R.string.wehavephones_touch_act_page),
-        WHEEL(Category.TOUCH, R.drawable.wehavephones_touch_ic_squares_four, R.string.wehavephones_touch_act_wheel);
+        WHEEL(Category.TOUCH, R.drawable.wehavephones_touch_ic_squares_four, R.string.wehavephones_touch_act_wheel),
+        FLOATING_STICK(Category.TOUCH, R.drawable.wehavephones_touch_ic_joystick, R.string.wehavephones_touch_act_floating_stick);
 
         final Category category;
         final int icon, label, arg;

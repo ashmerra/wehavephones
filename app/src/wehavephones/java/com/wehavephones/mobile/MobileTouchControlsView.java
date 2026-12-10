@@ -52,6 +52,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             SILVER_LIGHT = 0xFFEFF4F8, SILVER = 0xFFBAC7D6, BLUE_LIGHT = 0xFF2C91E5, WHITE = 0xFFFFFFFF,
             SHADE = 0x9906162D, PANEL = 0xF20B2344;
     private static final long BANNER_MS = 3400, RIPPLE_MS = 260, PULSE_MS = 380, HOLD_DELAY_MS = 120;
+    /** Catch radius of a floating stick, in stick radii. */
+    private static final float FLOAT_REACH = 1.6f;
     private static final int STICK = MobileTouchLayout.COUNT, WHEEL_CONTROL = STICK + 1,
             EDIT_DONE = WHEEL_CONTROL + 1, EDIT_RESET = WHEEL_CONTROL + 2;
     private static final String POSITION_PREFIX = "wehavephones_mobile_touch_position_",
@@ -91,6 +93,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private MobileTouchLayout.Wheel wheel;
     private PointF wheelPosition;
     private float stickX, stickY, radius, knobX, knobY;
+    /** Where the stick rests. A floating stick moves its center to the thumb and returns here. */
+    private float homeX, homeY;
     private int stickPointer = -1;
     private XKeycode nextModifier, heldModifier;
     private final Runnable holdCheck;
@@ -237,8 +241,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     private void applyPositions() {
         updateWheel(wheelPosition);
-        stickX = knobX = layout.stickX;
-        stickY = knobY = layout.stickY;
+        stickX = knobX = homeX = layout.stickX;
+        stickY = knobY = homeY = layout.stickY;
         for (int i = 0; i < buttons.length; i++) {
             MobileTouchLayout.Bounds bounds = layout.buttons[i];
             if (bounds == null || toolbarCollapsed) buttons[i].setEmpty();
@@ -274,7 +278,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                     .put("guide", guide)
                     .put("editing", editing)
                     .put("hidden", hiddenNames())
-                    .put("stick", new JSONArray().put(origin[0] + stickX).put(origin[1] + stickY).put(radius));
+                    .put("stick", new JSONArray().put(origin[0] + homeX).put(origin[1] + homeY).put(radius));
             if (editing) {
                 json.put("editDone", new JSONArray().put(origin[0] + editDone.centerX()).put(origin[1] + editDone.centerY()));
                 json.put("editReset", new JSONArray().put(origin[0] + editReset.centerX()).put(origin[1] + editReset.centerY()));
@@ -381,8 +385,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         MobileTouchLayout.Bounds placed = new MobileTouchLayout.Bounds(bounds.left, bounds.top, bounds.right, bounds.bottom)
                 .centeredInside(x, y, area);
         if (control == STICK) {
-            stickX = knobX = placed.left + placed.width() / 2;
-            stickY = knobY = placed.top + placed.height() / 2;
+            stickX = knobX = homeX = placed.left + placed.width() / 2;
+            stickY = knobY = homeY = placed.top + placed.height() / 2;
         } else {
             float dx = placed.left - bounds.left, dy = placed.top - bounds.top;
             buttons[control].offset(dx, dy);
@@ -534,7 +538,15 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     }
 
     private boolean hitsStick(float x, float y) {
-        return (editing || !hidden[STICK]) && Math.hypot(x - stickX, y - stickY) <= radius * 1.2f;
+        return (editing || !hidden[STICK]) && Math.hypot(x - homeX, y - homeY) <= stickReach();
+    }
+
+    /**
+     * A floating stick catches a thumb in a wider circle and centers itself where the thumb
+     * lands, so an off-center touch starts still instead of already walking that way.
+     */
+    private float stickReach() {
+        return radius * (!editing && WeHavePhonesConfig.isMobileTouchFloatingStick(getContext()) ? FLOAT_REACH : 1.2f);
     }
 
     private MobileTouchInput.Zone zone(float x, float y) {
@@ -583,7 +595,13 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                     handlePointer = id;
                     handleLastX = event.getX(index); handleLastY = event.getY(index);
                 }
-                if (zone == MobileTouchInput.Zone.STICK && stickPointer == -1) stickPointer = id;
+                if (zone == MobileTouchInput.Zone.STICK && stickPointer == -1) {
+                    stickPointer = id;
+                    if (WeHavePhonesConfig.isMobileTouchFloatingStick(getContext())) {
+                        stickX = knobX = event.getX(index);
+                        stickY = knobY = event.getY(index);
+                    }
+                }
                 input.down(id, zone, event.getX(index), event.getY(index), SystemClock.uptimeMillis());
                 postDelayed(holdCheck, MobileTouchInput.HOLD_MS);
                 break;
@@ -620,8 +638,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 if (id == handlePointer) handlePointer = -1;
                 if (id == stickPointer) {
                     stickPointer = -1;
-                    knobX = stickX;
-                    knobY = stickY;
+                    stickX = knobX = homeX;
+                    stickY = knobY = homeY;
                 }
                 break;
             case MotionEvent.ACTION_CANCEL:
@@ -1113,8 +1131,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(2 * density);
             paint.setColor(BLUE_LIGHT);
-            canvas.drawCircle(stickX, stickY, radius * 1.2f, paint);
-            pill(canvas, getContext().getString(R.string.wehavephones_touch_guide_stick), stickX, stickY - radius * 1.2f - 8 * density, 0, 1);
+            canvas.drawCircle(homeX, homeY, stickReach(), paint);
+            pill(canvas, getContext().getString(R.string.wehavephones_touch_guide_stick), homeX, homeY - stickReach() - 8 * density, 0, 1);
             String[] thumbs = {getContext().getString(R.string.wehavephones_touch_guide_target),
                     getContext().getString(R.string.wehavephones_touch_guide_use), getContext().getString(R.string.wehavephones_touch_guide_jump)};
             for (int i = 0; i < 3; i++) {
@@ -1431,6 +1449,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case SIZE_75: case SIZE_90: case SIZE_110: case SIZE_125: case SIZE_150: case SIZE_175:
                 return WeHavePhonesConfig.getMobileTouchScale(getContext()) == action.arg / 100f;
             case WHEEL: return WeHavePhonesConfig.isMobileTouchWheel(getContext());
+            case FLOATING_STICK: return WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
             case DIVE: return diving;
             case SHIFT: return nextModifier == XKeycode.KEY_SHIFT_L;
             case CTRL: return nextModifier == XKeycode.KEY_CTRL_L;
@@ -1532,6 +1551,15 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case UNDO: chord(shift, XKeycode.KEY_F3); break;
             case PAGE: tap(XKeycode.KEY_N); break;
             case WHEEL: setWheel(!WeHavePhonesConfig.isMobileTouchWheel(getContext()), true); break;
+            case FLOATING_STICK: {
+                boolean floating = !WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
+                WeHavePhonesConfig.setMobileTouchFloatingStick(getContext(), floating);
+                banner(activity.getDrawable(R.drawable.wehavephones_touch_ic_joystick).mutate(),
+                        getContext().getString(floating ? R.string.wehavephones_touch_floating_stick_on
+                                : R.string.wehavephones_touch_floating_stick_off),
+                        floating ? getContext().getString(R.string.wehavephones_touch_floating_stick_hint) : null);
+                break;
+            }
         }
         invalidate();
     }
@@ -1696,8 +1724,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         if (movedControl) applyPositions();
         editPointer = editTarget = -1;
         movedControl = false;
-        knobX = stickX;
-        knobY = stickY;
+        stickX = knobX = homeX;
+        stickY = knobY = homeY;
         invalidate();
     }
 

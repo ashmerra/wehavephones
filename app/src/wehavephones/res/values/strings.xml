@@ -529,6 +529,10 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_act_wheel">Action wheel</string>
     <string name="wehavephones_touch_wheel_on">Action wheel on</string>
     <string name="wehavephones_touch_wheel_off">Action wheel off</string>
+    <string name="wehavephones_touch_act_floating_stick">Floating stick</string>
+    <string name="wehavephones_touch_floating_stick_on">Floating stick on</string>
+    <string name="wehavephones_touch_floating_stick_off">Floating stick off</string>
+    <string name="wehavephones_touch_floating_stick_hint">Put your thumb anywhere near the stick. It centers where you touch.</string>
     <string name="wehavephones_touch_wheel_hint">Swipe around the wheel to change ring. It uses Action Bars 6 to 8, and 3 to 5 for stances and forms.</string>
 
     <!-- Battle.net Agent jobs (install, update, repair, uninstall without the Battle.net window) -->

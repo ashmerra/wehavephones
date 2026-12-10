@@ -34,6 +34,7 @@ public final class WeHavePhonesConfig {
     public static final String KEY_MOBILE_TOUCH = "wehavephones_mobile_touch";
     private static final String KEY_MOBILE_TOUCH_SCALE = "wehavephones_mobile_touch_scale";
     private static final String KEY_MOBILE_TOUCH_WHEEL = "wehavephones_mobile_touch_wheel";
+    private static final String KEY_MOBILE_TOUCH_FLOATING_STICK = "wehavephones_mobile_touch_floating_stick";
     private static final String KEY_MOBILE_TOUCH_WHEEL_POSITION = "wehavephones_mobile_touch_position_wheel";
     private static final String KEY_MOBILE_TOUCH_GUIDE = "wehavephones_mobile_touch_guide_";
     public static final String KEY_KEEP_RUNNING_IN_BACKGROUND = "wehavephones_keep_running_in_background";
@@ -246,6 +247,15 @@ public final class WeHavePhonesConfig {
 
     public static void setMobileTouchWheel(Context context, boolean wheel) {
         prefs(context).edit().putBoolean(KEY_MOBILE_TOUCH_WHEEL, wheel).apply();
+    }
+
+    /** Opt-in floating stick: its center jumps to where the thumb lands near it. */
+    public static boolean isMobileTouchFloatingStick(Context context) {
+        return prefs(context).getBoolean(KEY_MOBILE_TOUCH_FLOATING_STICK, false);
+    }
+
+    public static void setMobileTouchFloatingStick(Context context, boolean floating) {
+        prefs(context).edit().putBoolean(KEY_MOBILE_TOUCH_FLOATING_STICK, floating).apply();
     }
 
     /** Wheel hub as fractions of the game's viewport, measured from the top left. */
