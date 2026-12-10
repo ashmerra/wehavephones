@@ -28,6 +28,10 @@ and D3D12 through vkd3d-proton fails on Mali.
   unsupported 3D accelerator. On those drivers the compat layer reports the feature and replays
   each multi-draw as single draws. `WEHAVEPHONES_VULKAN_COMPAT_SPLIT_MULTI_DRAW=1` forces this on
   any GPU for testing, and `0` turns it off.
+  Arm's Mali driver also kept host memory from DXVK's command pool resets, so WoW grew by about
+  13 MB a minute and froze after 30 to 45 minutes on the Pixel 8a. On Arm GPUs the compat layer makes
+  each reset release that memory. `WEHAVEPHONES_VULKAN_COMPAT_RELEASE_POOLS=1` forces this on any GPU
+  that uses the layer, and `0` turns it off.
 - Adreno 840 and newer (Snapdragon 8 Elite Gen 5): WoW in D3D11 with the system driver. On a OnePlus 15
   every offered Turnip build drew glitches in WoW Retail, while the Qualcomm drivers played in-world
   (issue #13). The Turnip builds stay in the driver picker. The profile also disables `d3d12.dll`

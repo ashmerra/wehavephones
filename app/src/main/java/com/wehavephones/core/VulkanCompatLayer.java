@@ -16,6 +16,8 @@ import java.io.File;
  * corrupts the heap, so that pass is switched off whenever the layer is used.
  * On drivers without multiDrawIndirect (Galaxy A35, Mali-G68) it emulates
  * that feature, which DXVK needs for the D3D11 feature level WoW requires.
+ * On Arm GPUs it makes command pool resets release their memory, which the
+ * Mali driver otherwise keeps for good.
  * See app/src/main/cpp/wehavephones_vulkan_compat.
  */
 public final class VulkanCompatLayer {

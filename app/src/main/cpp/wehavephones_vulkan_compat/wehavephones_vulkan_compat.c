@@ -13,6 +13,7 @@
  *   and turns v2 buffer-to-image copies into v1 copies.
  * - Shaders: see the Mali shader fixes below.
  * - Multi-draw indirect: see the emulation below.
+ * - Command pool memory on Mali: see the reset fix below.
  *
  * Everything else passes through. Enabled by ENABLE_WEHAVEPHONES_VULKAN_COMPAT=1
  * (see VulkanCompatLayer.java).
@@ -129,6 +130,7 @@ typedef struct {
     int splitMultiDraw;
     PFN_vkCmdDrawIndirect drawIndirect;
     PFN_vkCmdDrawIndexedIndirect drawIndexedIndirect;
+    PFN_vkResetCommandPool resetCommandPool;
 } DeviceEntry;
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -371,6 +373,37 @@ static VKAPI_ATTR void VKAPI_CALL layerCmdDrawIndexedIndirect(VkCommandBuffer co
     }
 }
 
+/*
+ * Command pool memory on Mali. DXVK resets each command pool for reuse
+ * without VK_COMMAND_POOL_RESET_RELEASE_RESOURCES_BIT. Arm's driver (Pixel 8a,
+ * Mali-G715) then keeps a 64 KiB block of host memory from every few resets
+ * and never reuses it, so WoW grew by about 13 MB a minute until Android ran
+ * out of memory and the game froze. Releasing the resources on every reset
+ * keeps the memory flat with no measurable frame rate cost. Set
+ * WEHAVEPHONES_VULKAN_COMPAT_RELEASE_POOLS=1 to force this on another driver,
+ * or 0 to turn it off.
+ */
+#define VENDOR_ID_ARM 0x13B5
+
+static int releasesPoolMemory(const InstanceEntry *entry, VkPhysicalDevice physicalDevice) {
+    const char *value = getenv("WEHAVEPHONES_VULKAN_COMPAT_RELEASE_POOLS");
+    if (value && *value) return value[0] == '1';
+    PFN_vkGetPhysicalDeviceProperties properties = entry->nextGipa
+            ? (PFN_vkGetPhysicalDeviceProperties)entry->nextGipa(entry->instance, "vkGetPhysicalDeviceProperties") : NULL;
+    if (!properties) return 0;
+    VkPhysicalDeviceProperties native;
+    memset(&native, 0, sizeof(native));
+    properties(physicalDevice, &native);
+    return native.vendorID == VENDOR_ID_ARM;
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL layerResetCommandPool(VkDevice device, VkCommandPool commandPool,
+        VkCommandPoolResetFlags flags) {
+    DeviceEntry entry = findDevice(device);
+    if (!entry.resetCommandPool) return VK_ERROR_DEVICE_LOST;
+    return entry.resetCommandPool(device, commandPool, flags | VK_COMMAND_POOL_RESET_RELEASE_RESOURCES_BIT);
+}
+
 static VKAPI_ATTR VkResult VKAPI_CALL layerCreateDevice(
         VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *createInfo,
         const VkAllocationCallbacks *allocator, VkDevice *device) {
@@ -426,6 +459,10 @@ static VKAPI_ATTR VkResult VKAPI_CALL layerCreateDevice(
     entry.splitMultiDraw = splitMultiDraw;
     entry.drawIndirect = (PFN_vkCmdDrawIndirect)nextGdpa(*device, "vkCmdDrawIndirect");
     entry.drawIndexedIndirect = (PFN_vkCmdDrawIndexedIndirect)nextGdpa(*device, "vkCmdDrawIndexedIndirect");
+    if (releasesPoolMemory(&instance, physicalDevice)) {
+        entry.resetCommandPool = (PFN_vkResetCommandPool)nextGdpa(*device, "vkResetCommandPool");
+        if (entry.resetCommandPool) fprintf(stderr, LOG_PREFIX "command pool resets release their memory\n");
+    }
     if (splitMultiDraw) fprintf(stderr, LOG_PREFIX "multi-draw indirect is emulated with single draws\n");
     pthread_mutex_lock(&lock);
     for (int i = 0; i < MAX_ENTRIES; i++) {
@@ -731,6 +768,7 @@ LAYER_EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL WeHavePhonesVulkanCompat_G
     if (!strcmp(name, "vkCreateShaderModule") && entry.createShaderModule) return (PFN_vkVoidFunction)layerCreateShaderModule;
     if (!strcmp(name, "vkCreateGraphicsPipelines") && entry.createGraphicsPipelines) return (PFN_vkVoidFunction)layerCreateGraphicsPipelines;
     if (!strcmp(name, "vkCreateComputePipelines") && entry.createComputePipelines) return (PFN_vkVoidFunction)layerCreateComputePipelines;
+    if (!strcmp(name, "vkResetCommandPool") && entry.resetCommandPool) return (PFN_vkVoidFunction)layerResetCommandPool;
     if (entry.splitMultiDraw && !strcmp(name, "vkCmdDrawIndirect") && entry.drawIndirect) return (PFN_vkVoidFunction)layerCmdDrawIndirect;
     if (entry.splitMultiDraw && !strcmp(name, "vkCmdDrawIndexedIndirect") && entry.drawIndexedIndirect) return (PFN_vkVoidFunction)layerCmdDrawIndexedIndirect;
     return entry.nextGdpa ? entry.nextGdpa(device, name) : NULL;
