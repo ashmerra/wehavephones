@@ -90,6 +90,10 @@ first. If a driver fails its test load, the next one in the profile (finally the
 used. Adreno 840 phones use the system driver, because every Turnip build drew glitches in WoW on a
 OnePlus 15. Non-Adreno devices
 retain the wrapper's system Vulkan path with the BCn compat layer.
+The BCn layer is built from source by `scripts/build-bcn-layer.sh` and ships in `layers.tzst`,
+which the app extracts after `extra_libs.tzst` so it replaces the older binary that archive carries.
+Our patch frees each decode's descriptor set and image view when its command buffer is reset or
+freed. The older layer never freed them, so WoW's memory grew until it froze on the Pixel 8a.
 
 The rules replace the graphics `version` of the container at session start. The `p10-ge34` profile
 still sets that `version` so Play keeps existing managed containers consistent through the usual

@@ -1,0 +1,326 @@
+diff --git a/src/bcn.cpp b/src/bcn.cpp
+index 8b5dc95..a67b3f3 100644
+--- a/src/bcn.cpp
++++ b/src/bcn.cpp
+@@ -1,6 +1,7 @@
+ #include "bcn.hpp"
+ #include "buffer.hpp"
+ #include "image.hpp"
++#include "command_buffer.hpp"
+ #include "s3tc_spv.h"
+ #include "s3tc_iv_spv.h"
+ #include "bc6_spv.h"
+@@ -108,11 +109,11 @@ create_new_pool(struct device *device) {
+ 	{
+ 		{
+ 	        .type = (device->use_image_view) ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+-	        .descriptorCount = 1
++	        .descriptorCount = 32
+ 	    },
+ 	    {
+ 	    	.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+-	    	.descriptorCount = 1
++	    	.descriptorCount = 32
+ 	    }
+ 	};
+ 	
+@@ -394,18 +395,25 @@ decompress_bcn_compute(struct device *dev,
+ 		.pSetLayouts = &dev->setLayout
+ 	};
+ 
+-	result = table.AllocateDescriptorSets(device,
+-		&desc_alloc_info, &descriptorSet);
+-
+-	if (result == VK_ERROR_OUT_OF_POOL_MEMORY) {
+-		create_new_pool(dev);
+-
+-		desc_alloc_info.descriptorPool = dev->pools.back();
+-
+-		result = table.AllocateDescriptorSets(device,
+-			&desc_alloc_info, &descriptorSet);
++	{
++		/* Sets are freed again (track_decode), so try every pool before adding one. */
++		std::lock_guard<std::mutex> dl(dev->desc_lock);
++		result = VK_ERROR_OUT_OF_POOL_MEMORY;
++		for (size_t p = dev->pools.size(); p-- > 0 && result != VK_SUCCESS;) {
++			desc_alloc_info.descriptorPool = dev->pools[p];
++			result = table.AllocateDescriptorSets(device, &desc_alloc_info, &descriptorSet);
++		}
++		if (result != VK_SUCCESS && create_new_pool(dev) == VK_SUCCESS) {
++			desc_alloc_info.descriptorPool = dev->pools.back();
++			result = table.AllocateDescriptorSets(device, &desc_alloc_info, &descriptorSet);
++		}
++	}
++	if (result != VK_SUCCESS) {
++		Logger::log("error", "Failed to allocate descriptor set, res %d", result);
++		return result;
+ 	}
+ 
++	VkImageView dstImageView = VK_NULL_HANDLE;
+ 	VkWriteDescriptorSet desc_writes[2];
+ 	
+ 	VkDescriptorBufferInfo src_info = {
+@@ -432,12 +440,18 @@ decompress_bcn_compute(struct device *dev,
+ 	desc_writes[1].dstArrayElement = 0;
+ 	desc_writes[1].descriptorCount = 1;
+ 
++	/* Both infos must live until UpdateDescriptorSets below. They were declared
++	   inside the branches, which left the driver reading dead stack memory once
++	   the compiler optimised. */
++	VkDescriptorBufferInfo dst_info = {};
++	VkDescriptorImageInfo image_info = {};
++
+ 	if (!use_image_view) {
+-		VkDescriptorBufferInfo dst_info = {
++		dst_info = {
+ 			.buffer = stagingBuffer->handle,
+ 			.offset = 0,
+ 			.range = VK_WHOLE_SIZE
+-		};                                           
++		};
+ 
+ 		desc_writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+ 		desc_writes[1].pImageInfo = nullptr;                                                    
+@@ -469,10 +483,9 @@ decompress_bcn_compute(struct device *dev,
+ 	    	}
+ 		};
+ 
+-		VkImageView dstImageView;
+ 		table.CreateImageView(dev->handle, &viewCreateInfo, nullptr, &dstImageView);
+ 
+-		VkDescriptorImageInfo image_info = {
++		image_info = {
+ 			.sampler = VK_NULL_HANDLE,
+ 			.imageView = dstImageView,
+ 			.imageLayout = VK_IMAGE_LAYOUT_GENERAL
+@@ -565,5 +578,11 @@ decompress_bcn_compute(struct device *dev,
+ 		    0, 0, nullptr, 0, nullptr, 1, &second_barrier);
+ 	}
+ 
++	{
++		struct command_buffer *cb = get_command_buffer(commandbuffer);
++		track_decode(dev, commandbuffer, cb ? cb->pool : VK_NULL_HANDLE,
++			desc_alloc_info.descriptorPool, descriptorSet, dstImageView);
++	}
++
+ 	return VK_SUCCESS;
+ }
+diff --git a/src/bcn_layer.cpp b/src/bcn_layer.cpp
+index 6536b4b..50d2270 100644
+--- a/src/bcn_layer.cpp
++++ b/src/bcn_layer.cpp
+@@ -456,6 +456,10 @@ BCnLayer_CreateDevice(VkPhysicalDevice physicalDevice,
+     table.DestroyPipelineLayout = (PFN_vkDestroyPipelineLayout)gdpa(*pDevice, "vkDestroyPipelineLayout");
+     table.DestroyPipeline = (PFN_vkDestroyPipeline)gdpa(*pDevice, "vkDestroyPipeline");
+     table.DestroyShaderModule = (PFN_vkDestroyShaderModule)gdpa(*pDevice, "vkDestroyShaderModule");
++    table.ResetCommandPool = (PFN_vkResetCommandPool)gdpa(*pDevice, "vkResetCommandPool");
++    table.DestroyCommandPool = (PFN_vkDestroyCommandPool)gdpa(*pDevice, "vkDestroyCommandPool");
++    table.FreeDescriptorSets = (PFN_vkFreeDescriptorSets)gdpa(*pDevice, "vkFreeDescriptorSets");
++    table.DestroyImageView = (PFN_vkDestroyImageView)gdpa(*pDevice, "vkDestroyImageView");
+ 
+     uint32_t queueCount;
+     VkQueue queue;
+@@ -543,6 +547,10 @@ BCnLayer_GetDeviceProcAddr(VkDevice device,
+ 	GETPROCADDR(DestroyBuffer);
+ 	GETPROCADDR(AllocateCommandBuffers);
+ 	GETPROCADDR(FreeCommandBuffers);
++	GETPROCADDR(BeginCommandBuffer);
++	GETPROCADDR(ResetCommandBuffer);
++	GETPROCADDR(ResetCommandPool);
++	GETPROCADDR(DestroyCommandPool);
+ 	GETPROCADDR(CmdCopyBufferToImage);
+ 	GETPROCADDR(GetDeviceQueue);
+ 	GETPROCADDR(QueueSubmit);
+diff --git a/src/bcn_layer.hpp b/src/bcn_layer.hpp
+index 1b74ba9..5242e48 100755
+--- a/src/bcn_layer.hpp
++++ b/src/bcn_layer.hpp
+@@ -51,6 +51,7 @@ struct device {
+ 	int use_image_view;
+ 	VkDescriptorSetLayout setLayout;
+ 	std::vector<VkDescriptorPool> pools;
++	std::mutex desc_lock;
+ 	const VkAllocationCallbacks *alloc;
+ };
+ 
+diff --git a/src/command_buffer.cpp b/src/command_buffer.cpp
+index 766f85a..3a3c6b6 100755
+--- a/src/command_buffer.cpp
++++ b/src/command_buffer.cpp
+@@ -4,6 +4,130 @@
+ 
+ std::unordered_map<VkCommandBuffer, std::shared_ptr<struct command_buffer>> commandBuffersMap;
+ 
++struct decode_resources {
++	VkDescriptorPool pool;
++	VkDescriptorSet set;
++	VkImageView view;
++};
++
++struct pending_decodes {
++	struct device *dev;
++	VkCommandPool pool;
++	std::vector<struct decode_resources> items;
++};
++
++static std::mutex pending_lock;
++static std::unordered_map<VkCommandBuffer, struct pending_decodes> pendingMap;
++static uint64_t trackedCount, releasedCount;
++
++static void
++report_counts(void)
++{
++	if (trackedCount % 5000 == 0)
++		fprintf(stderr, "bcn_layer: %llu decodes, %llu released\n",
++			(unsigned long long)trackedCount, (unsigned long long)releasedCount);
++}
++
++void
++track_decode(struct device *dev, VkCommandBuffer cmd, VkCommandPool pool,
++             VkDescriptorPool descPool, VkDescriptorSet set, VkImageView view)
++{
++	std::lock_guard<std::mutex> l(pending_lock);
++	struct pending_decodes &p = pendingMap[cmd];
++	p.dev = dev;
++	p.pool = pool;
++	p.items.push_back({descPool, set, view});
++	trackedCount++;
++	report_counts();
++}
++
++static void
++release_decodes(struct pending_decodes &p)
++{
++	struct device *dev = p.dev;
++	std::lock_guard<std::mutex> dl(dev->desc_lock);
++	for (const auto &item : p.items) {
++		dev->table.FreeDescriptorSets(dev->handle, item.pool, 1, &item.set);
++		if (item.view != VK_NULL_HANDLE)
++			dev->table.DestroyImageView(dev->handle, item.view, nullptr);
++		releasedCount++;
++	}
++	p.items.clear();
++}
++
++static void
++release_command_buffer(VkCommandBuffer cmd)
++{
++	std::lock_guard<std::mutex> l(pending_lock);
++	auto it = pendingMap.find(cmd);
++	if (it == pendingMap.end())
++		return;
++	release_decodes(it->second);
++	pendingMap.erase(it);
++}
++
++static void
++release_command_pool(VkCommandPool pool)
++{
++	std::lock_guard<std::mutex> l(pending_lock);
++	for (auto it = pendingMap.begin(); it != pendingMap.end();) {
++		if (it->second.pool == pool) {
++			release_decodes(it->second);
++			it = pendingMap.erase(it);
++		} else {
++			++it;
++		}
++	}
++}
++
++VK_LAYER_EXPORT VkResult VKAPI_CALL
++BCnLayer_BeginCommandBuffer(VkCommandBuffer commandBuffer,
++                            const VkCommandBufferBeginInfo *pBeginInfo)
++{
++	release_command_buffer(commandBuffer);
++	struct device *dev = get_device((VkDevice)commandBuffer);
++	return dev->table.BeginCommandBuffer(commandBuffer, pBeginInfo);
++}
++
++VK_LAYER_EXPORT VkResult VKAPI_CALL
++BCnLayer_ResetCommandBuffer(VkCommandBuffer commandBuffer,
++                            VkCommandBufferResetFlags flags)
++{
++	release_command_buffer(commandBuffer);
++	struct device *dev = get_device((VkDevice)commandBuffer);
++	return dev->table.ResetCommandBuffer(commandBuffer, flags);
++}
++
++VK_LAYER_EXPORT VkResult VKAPI_CALL
++BCnLayer_ResetCommandPool(VkDevice device,
++                          VkCommandPool commandPool,
++                          VkCommandPoolResetFlags flags)
++{
++	release_command_pool(commandPool);
++	struct device *dev = get_device(device);
++	return dev->table.ResetCommandPool(device, commandPool, flags);
++}
++
++VK_LAYER_EXPORT void VKAPI_CALL
++BCnLayer_DestroyCommandPool(VkDevice device,
++                            VkCommandPool commandPool,
++                            const VkAllocationCallbacks *pAllocator)
++{
++	release_command_pool(commandPool);
++	struct device *dev = get_device(device);
++	{
++		/* Freeing the pool frees its command buffers. */
++		scoped_lock l(global_lock);
++		for (auto it = commandBuffersMap.begin(); it != commandBuffersMap.end();) {
++			if (it->second->pool == commandPool)
++				it = commandBuffersMap.erase(it);
++			else
++				++it;
++		}
++	}
++	dev->table.DestroyCommandPool(device, commandPool, pAllocator);
++}
++
+ struct command_buffer *
+ get_command_buffer(VkCommandBuffer commandbuffer)
+ {
+@@ -62,6 +186,7 @@ BCnLayer_FreeCommandBuffers(VkDevice device,
+ 		return;
+ 	
+ 	for (uint32_t i = 0; i < commandBufferCount; i++) {
++		release_command_buffer(pCommandBuffers[i]);
+ 		struct command_buffer *cb = get_command_buffer(pCommandBuffers[i]);
+ 		if (!cb)
+ 			continue;
+diff --git a/src/command_buffer.hpp b/src/command_buffer.hpp
+index 022ab80..de8b3a8 100755
+--- a/src/command_buffer.hpp
++++ b/src/command_buffer.hpp
+@@ -14,4 +14,10 @@ struct command_buffer {
+ 
+ struct command_buffer *get_command_buffer(VkCommandBuffer);
+ 
++/* Decode resources stay alive until the command buffer that used them can no
++   longer be pending: it is begun or reset again, its pool is reset or
++   destroyed, or it is freed. They were never released before. */
++void track_decode(struct device *dev, VkCommandBuffer cmd, VkCommandPool pool,
++                  VkDescriptorPool descPool, VkDescriptorSet set, VkImageView view);
++
+ #endif
+diff --git a/src/vk_func.hpp b/src/vk_func.hpp
+index 81296a5..9eabdb0 100755
+--- a/src/vk_func.hpp
++++ b/src/vk_func.hpp
+@@ -44,6 +44,18 @@ BCnLayer_AllocateCommandBuffers(VkDevice device,
+                                 const VkCommandBufferAllocateInfo *pAllocateInfo,
+                                 VkCommandBuffer *pCommandBuffers);
+ 
++VkResult VKAPI_CALL
++BCnLayer_BeginCommandBuffer(VkCommandBuffer, const VkCommandBufferBeginInfo *);
++
++VkResult VKAPI_CALL
++BCnLayer_ResetCommandBuffer(VkCommandBuffer, VkCommandBufferResetFlags);
++
++VkResult VKAPI_CALL
++BCnLayer_ResetCommandPool(VkDevice, VkCommandPool, VkCommandPoolResetFlags);
++
++void VKAPI_CALL
++BCnLayer_DestroyCommandPool(VkDevice, VkCommandPool, const VkAllocationCallbacks *);
++
+ void VKAPI_CALL
+ BCnLayer_FreeCommandBuffers(VkDevice device,
+                             VkCommandPool commandPool,

@@ -65,7 +65,8 @@ License texts: [GPL-2.0](docs/licenses/GPL-2.0.txt),
 | virglrenderer | `libwinlator.so` / native code | MIT, [text](docs/licenses/virglrenderer-MIT.txt) | [`app/src/main/cpp/virglrenderer/`](app/src/main/cpp/virglrenderer/) |
 | libadrenotools | native code | BSD-2-Clause, [text](docs/licenses/libadrenotools-BSD-2-Clause.txt) | [`app/src/main/cpp/adrenotools/`](app/src/main/cpp/adrenotools/) |
 | OpenXR SDK | `libopenxr_loader.so` | Apache-2.0, [text](docs/licenses/Apache-2.0.txt) | [`app/src/main/cpp/OpenXR-SDK/`](app/src/main/cpp/OpenXR-SDK/) |
-| Vulkan wrapper, vkBasalt, BCn layer | `assets/graphics_driver/wrapper.tzst`, `extra_libs.tzst` | **To confirm** | **To confirm** |
+| Vulkan wrapper, vkBasalt, older BCn layer (replaced at extraction by the build below) | `assets/graphics_driver/wrapper.tzst`, `extra_libs.tzst` | **To confirm** | **To confirm** |
+| BCn layer (`libbcn_layer.so`, built by WeHavePhones) | `assets/layers.tzst` | MIT, [text](docs/licenses/bcn_layer-MIT.txt) | [Pipetto-crypto/bcn_layer](https://github.com/Pipetto-crypto/bcn_layer) at commit `9236231`, plus our [`release-decode-resources.patch`](patches/bcn_layer/release-decode-resources.patch), built with [`scripts/build-bcn-layer.sh`](scripts/build-bcn-layer.sh) |
 | Tiny5 font | WeHavePhones LCD headings | SIL OFL 1.1, [text](docs/licenses/Tiny5-OFL.txt) | https://github.com/Gissio/font_tiny5 |
 | ConsolePort addon (the release pinned in `consoleport.json`, fetched at build time, and the app can also download newer releases) | `assets/wehavephones/addons/ConsolePort.zip`, installed into each game's AddOns folder | Artistic-2.0, [text](docs/licenses/ConsolePort-Artistic-2.0.txt) | https://github.com/seblindfors/ConsolePort |
 

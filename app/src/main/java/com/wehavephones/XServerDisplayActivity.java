@@ -1785,13 +1785,13 @@ import java.util.concurrent.Executors;
         if (!wrapperLib.isFile() || !wrapperIcd.isFile()) {
             TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/wrapper.tzst", rootDir);
         }
-        // Vulkan layers used by the wrapper stack (validation, bcn layer, vkbasalt, etc).
-        TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "layers.tzst", rootDir);
-
         // Ensure the Mesa driver + GL helper libs exist (used by wrapper + zink).
         if (!freedrenoLib.isFile() || !glapiLib.isFile() || !glLib.isFile()) {
             TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/extra_libs.tzst", rootDir);
         }
+        // Vulkan layers used by the wrapper stack, extracted after extra_libs.tzst
+        // so its patched BCn layer replaces the leaking one that archive carries.
+        TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "layers.tzst", rootDir);
 
         // Keep freedreno ICD JSON consistent in case something still references it.
         ensureTurnipIcdJson(rootDir);
