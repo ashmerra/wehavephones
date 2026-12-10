@@ -1130,6 +1130,28 @@ ChatFrame1:ApplySystemAnchor()
 assert(ChatFrame1.point[3]=="CENTER" and ChatFrame1.detached, "late Edit Mode changes cannot move chat over the controls")
 ChatFrame1:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
 assert(ChatFrame1.point[3]=="CENTER", "panel-driven anchor changes cannot cover the joystick")
+-- Chat moved or resized in Edit Mode keeps that place. The large view returns there.
+local chatDefault=false
+function ChatFrame1:IsInitialized() return true end
+function ChatFrame1:IsInDefaultPosition() return chatDefault end
+ChatFrame1:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",30,200)
+ChatFrame1:SetSize(400,300)
+assert(ChatFrame1.point[1]=="BOTTOMLEFT" and ChatFrame1.point[5]==200 and ChatFrame1:GetHeight()==300,
+    "chat moved and resized in Edit Mode keeps that place and size")
+assert(ChatFrame1Tab.mouse==true,"tabs of chat placed in Edit Mode work as usual")
+local chatKey=objects.WeHavePhonesTouchChatSize
+chatKey.scripts.OnClick(chatKey)
+assert(ChatFrame1.point[3]=="CENTER","the chat key still opens the large view")
+chatKey.scripts.OnClick(chatKey)
+assert(ChatFrame1.point[1]=="BOTTOMLEFT" and ChatFrame1.point[5]==200 and ChatFrame1:GetHeight()==300,
+    "closing the large view returns chat to its Edit Mode place")
+assert(WeHavePhonesTouchDB.chat.edit.point=="BOTTOMLEFT" and WeHavePhonesTouchDB.chat.edit.height==300,
+    "turning touch off leaves chat at its Edit Mode place")
+chatDefault=true
+ChatFrame1:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",0,0)
+assert(ChatFrame1.point[3]=="CENTER" and not WeHavePhonesTouchDB.chat.edit,
+    "chat reset in Edit Mode returns to the touch corner, and touch off restores the default place")
+ChatFrame1.IsInitialized,ChatFrame1.IsInDefaultPosition=nil,nil
 ActionButton1:SetTooltip()
 assert(not GameTooltip.visible,"casting leaves no persistent hotbar tooltip")
 ActionButton1:SetTooltip()

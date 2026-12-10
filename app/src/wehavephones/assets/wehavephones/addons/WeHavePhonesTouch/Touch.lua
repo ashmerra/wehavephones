@@ -602,6 +602,9 @@ end
 local function PositionChat()
     if not enabled or not ChatFrame1 or positioningChat then return end
     if InCombatLockdown() and ChatFrame1:IsProtected() then return end
+    -- Leave chat to Edit Mode while the player drags or resizes it.
+    local resize = ChatFrame1.EditModeResizeButton
+    if ChatFrame1.isDragging or resize and resize:GetButtonState() == "PUSHED" then return end
     positioningChat = true
     local db = WeHavePhonesTouchDB
     if not db.chat then
@@ -609,41 +612,83 @@ local function PositionChat()
         db.chat = {point=point, relative=relative and relative:GetName(), relativePoint=relativePoint,
             x=x, y=y, width=ChatFrame1:GetWidth(), height=ChatFrame1:GetHeight()}
     end
-    if not InCombatLockdown() and ChatFrame1.BreakFromFrameManager then ChatFrame1:BreakFromFrameManager() end
-    Unanchor(ChatFrame1)
-    local height, screenWidth = UIParent:GetHeight(), UIParent:GetWidth()
-    local party = PartyFrame and PartyFrame.MemberFrame1 and PartyFrame.MemberFrame1:IsShown()
-    local left, top = 40, height*.78
-    -- Match the native stick's largest possible bounds, including its margin.
-    -- Keep the size key's expanded hit area beyond its right edge on tablets too.
-    -- An ultrawide guest can be letterboxed inside a taller landscape display.
-    local controlHeight = math.max(height, screenWidth/COMPACT)
-    local radius = math.min(controlHeight*(screenWidth/height<1.6 and .12 or .13), screenWidth*.13)*controlScale
-    local stickRight = math.max(radius*1.2+screenWidth*.025, screenWidth*.12)+radius*1.2
-    local width = math.max(math.min(300, LayoutWidth()*.34), stickRight-left+16)
-    local chatHeight = math.min(ChatRows(CHAT_ROWS), height*.14)
-    if chatLarge then
-        width = math.min(560, LayoutWidth()*.65)
-        left = (screenWidth-width)/2
-        top = math.max(height*.20, activeChatEdit and 0 or unitBottom+38,
-            party and not activeChatEdit and height*.34+32 or 0)
-        if activeChatEdit then
-            RaiseEditBox(activeChatEdit)
-            local relative = activeChatEdit:GetEffectiveScale()/UIParent:GetEffectiveScale()
-            local editBottom = height*TOOLBAR_BAND*controlScale+6+activeChatEdit:GetHeight()*relative
-            -- Tabs sit above the conversation. Both stay below the raised input.
-            top = math.max(top, editBottom+36)
+    -- Chat the player moved or resized in Edit Mode keeps that place while compact, also after
+    -- touch is turned off. db.chat.edit holds that place, which the large view returns to.
+    local ok, edited = pcall(function()
+        local chat, setting = ChatFrame1, Enum.EditModeChatFrameSetting
+        -- Before Edit Mode has loaded its layout, every frame reports a moved position.
+        if not chat.IsInDefaultPosition or not chat:IsInitialized() then return false end
+        if not chat:IsInDefaultPosition() then return true end
+        -- Compare the size with the preset in use, or with the default preset for saved layouts.
+        local layout = EditModeManagerFrame:GetActiveLayoutInfo()
+        local map = EditModePresetLayoutManager:GetPresetLayoutMapByIndex(
+            layout.layoutType == Enum.EditModeLayoutType.Preset and layout.layoutIndex or C_EditMode.GetEditModeDefaultLayout())
+        local default = chat.systemIndex and map[chat.system][chat.systemIndex] or map[chat.system]
+        for _, key in ipairs({"WidthHundreds", "WidthTensAndOnes", "HeightHundreds", "HeightTensAndOnes"}) do
+            if chat:HasSetting(setting[key]) and chat:GetSettingValue(setting[key], true) ~= default.settings[setting[key]] then
+                return true
+            end
         end
-        -- Landscape keyboards can cover more than half of the display.
-        chatHeight = math.min(ChatRows(11), math.max(1, height*(activeChatEdit and .42 or .70)-top))
+        return false
+    end)
+    edited = ok and edited
+    if not edited then
+        db.chat.edit = nil
+    elseif not chatLarge and not db.chat.large then
+        local point, relative, relativePoint, x, y = ChatFrame1:GetPoint(1)
+        db.chat.edit = {point=point, relative=relative and relative:GetName(), relativePoint=relativePoint,
+            x=x, y=y, width=ChatFrame1:GetWidth(), height=ChatFrame1:GetHeight()}
     end
-    Anchor(ChatFrame1, "TOPLEFT", UIParent, "CENTER", left-screenWidth/2, height/2-top)
-    ChatFrame1:SetSize(width, chatHeight)
+    if edited and not chatLarge then
+        if db.chat.large then
+            -- Back from the large view.
+            local place = db.chat.edit
+            if place then
+                Unanchor(ChatFrame1)
+                Anchor(ChatFrame1, place.point, (place.relative and _G[place.relative]) or UIParent,
+                    place.relativePoint, place.x, place.y)
+                ChatFrame1:SetSize(place.width, place.height)
+            end
+            db.chat.large = nil
+        end
+    else
+        db.chat.large = edited and chatLarge or nil
+        if not InCombatLockdown() and ChatFrame1.BreakFromFrameManager then ChatFrame1:BreakFromFrameManager() end
+        Unanchor(ChatFrame1)
+        local height, screenWidth = UIParent:GetHeight(), UIParent:GetWidth()
+        local party = PartyFrame and PartyFrame.MemberFrame1 and PartyFrame.MemberFrame1:IsShown()
+        local left, top = 40, height*.78
+        -- Match the native stick's largest possible bounds, including its margin.
+        -- Keep the size key's expanded hit area beyond its right edge on tablets too.
+        -- An ultrawide guest can be letterboxed inside a taller landscape display.
+        local controlHeight = math.max(height, screenWidth/COMPACT)
+        local radius = math.min(controlHeight*(screenWidth/height<1.6 and .12 or .13), screenWidth*.13)*controlScale
+        local stickRight = math.max(radius*1.2+screenWidth*.025, screenWidth*.12)+radius*1.2
+        local width = math.max(math.min(300, LayoutWidth()*.34), stickRight-left+16)
+        local chatHeight = math.min(ChatRows(CHAT_ROWS), height*.14)
+        if chatLarge then
+            width = math.min(560, LayoutWidth()*.65)
+            left = (screenWidth-width)/2
+            top = math.max(height*.20, activeChatEdit and 0 or unitBottom+38,
+                party and not activeChatEdit and height*.34+32 or 0)
+            if activeChatEdit then
+                RaiseEditBox(activeChatEdit)
+                local relative = activeChatEdit:GetEffectiveScale()/UIParent:GetEffectiveScale()
+                local editBottom = height*TOOLBAR_BAND*controlScale+6+activeChatEdit:GetHeight()*relative
+                -- Tabs sit above the conversation. Both stay below the raised input.
+                top = math.max(top, editBottom+36)
+            end
+            -- Landscape keyboards can cover more than half of the display.
+            chatHeight = math.min(ChatRows(11), math.max(1, height*(activeChatEdit and .42 or .70)-top))
+        end
+        Anchor(ChatFrame1, "TOPLEFT", UIParent, "CENTER", left-screenWidth/2, height/2-top)
+        ChatFrame1:SetSize(width, chatHeight)
+    end
     -- Compact chat shares the movement corner. Its tabs take no touches there, so a
     -- stray press or drag cannot switch tabs or pull one out into its own window.
     for _, name in ipairs(CHAT_FRAMES or {}) do
         local tab = _G[name.."Tab"]
-        if tab and not tab:IsProtected() then tab:EnableMouse(chatLarge and true or false) end
+        if tab and not tab:IsProtected() then tab:EnableMouse((chatLarge or edited) and true or false) end
     end
     if not chatTabsHooked and FCF_OpenTemporaryWindow then
         -- Whisper tabs opened later start with the mouse enabled.
@@ -2127,7 +2172,12 @@ Layout = function()
         -- Panel and layout updates can move chat again after login. Reapply only
         -- when its anchor changes, without editing the player's saved layout.
         for _, method in ipairs({"SetPoint", "SetSize", "SetHeight", "SetWidth"}) do
-            hooksecurefunc(ChatFrame1, method, PositionChat)
+            hooksecurefunc(ChatFrame1, method, function()
+                -- A drag in Edit Mode sets the new point before Edit Mode records chat as moved.
+                -- Look a frame later, so the touch layout does not take the place back.
+                if EditModeManagerFrame and EditModeManagerFrame:IsShown() then C_Timer.After(0, PositionChat)
+                else PositionChat() end
+            end)
         end
         chatHooked = true
     end
@@ -2245,9 +2295,11 @@ local function Apply()
             db.actionBars = nil
         end
         if db.chat and ChatFrame1 then
+            -- Chat placed in Edit Mode returns there, other chat to where it was before touch.
+            local place = db.chat.edit or db.chat
             Unanchor(ChatFrame1)
-            Anchor(ChatFrame1, db.chat.point, (db.chat.relative and _G[db.chat.relative]) or UIParent, db.chat.relativePoint, db.chat.x, db.chat.y)
-            ChatFrame1:SetSize(db.chat.width, db.chat.height)
+            Anchor(ChatFrame1, place.point, (place.relative and _G[place.relative]) or UIParent, place.relativePoint, place.x, place.y)
+            ChatFrame1:SetSize(place.width, place.height)
             db.chat = nil
         end
         RestoreHud()
