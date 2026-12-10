@@ -1286,6 +1286,24 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
         xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
         releaseModifier();
+        if (!input.isUiMode()) {
+            tapPlacedAt = pointerPlacedAt;
+            removeCallbacks(restAfterTap);
+            postDelayed(restAfterTap, POINTER_REST_MS);
+        }
+    }
+
+    /**
+     * A tap in Play mode leaves the pointer resting on what it hit, so a hotbar button kept its
+     * hover border and the world kept a hover tooltip. The pointer rests in the corner instead,
+     * unless a later touch has placed it. Menus mode keeps it, for windows that follow the pointer.
+     */
+    private long tapPlacedAt;
+    private final Runnable restAfterTap = this::restAfterTap;
+
+    private void restAfterTap() {
+        if (pointerPlacedAt != tapPlacedAt || mouselook || input.isUiMode()) return;
+        xServer.injectPointerMove(POINTER_REST, POINTER_REST);
     }
 
     private boolean position(float x, float y) {
