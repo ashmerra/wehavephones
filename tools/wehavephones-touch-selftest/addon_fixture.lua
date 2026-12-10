@@ -406,7 +406,7 @@ local function chatIcon()
     local line=objects.WeHavePhonesTouchChatSize.lines[1]
     return line.finish[3]>line.start[3] and "out" or "in"
 end
-local function boot(enabled, scale, wheel, launch, wheelX, wheelY, density, fullControlScale)
+local function boot(enabled, scale, wheel, launch, wheelX, wheelY, density, fullControlScale, extraBar)
     -- Reloading WoW discards the previous Lua runtime and its secure hooks.
     -- Keep the DB and frame geometry here, but never run old enabled callbacks
     -- while exercising a new disabled addon instance.
@@ -418,7 +418,7 @@ local function boot(enabled, scale, wheel, launch, wheelX, wheelY, density, full
     unitPostCalls={}
     local chunk=assert(load(ADDON,"Touch.lua"))
     local before=#all
-    chunk("WeHavePhonesTouch",{enabled=enabled,scale=scale,wheel=wheel,wheelLaunch=launch,wheelX=wheelX,wheelY=wheelY,density=density,fullControlScale=fullControlScale})
+    chunk("WeHavePhonesTouch",{enabled=enabled,scale=scale,wheel=wheel,wheelLaunch=launch,wheelX=wheelX,wheelY=wheelY,density=density,fullControlScale=fullControlScale,extraBar=extraBar})
     active=all[before+1]
     active.scripts.OnEvent(active,"PLAYER_LOGIN")
 end
@@ -983,6 +983,65 @@ assert(WeHavePhonesTouchWheelLayout.x==nil and WeHavePhonesTouchWheelLayout.y==n
 menuChord("CTRL-SHIFT-END")
 boot(true,1.5,true,20,.52,.66)
 checkWheelPosition(.52,.66)
+-- The extra action bar: Action Bar 2 with the wheel, between compact chat and the wheel, below the camera.
+do
+    local savedWidth,savedHeight=UIParent:GetWidth(),UIParent:GetHeight()
+    boot(true,1.5,true,21)
+    assert(not objects.WeHavePhonesTouchExtraBar.visible,"the extra bar is off unless the app asks for it")
+    boot(true,1.5,true,21,nil,nil,nil,nil,true)
+    local bar=objects.WeHavePhonesTouchExtraBar
+    assert(bar.visible,"the extra bar shows with the wheel when the app asks for it")
+    UIParent:SetSize(768/1.5*4/3,768/1.5)
+    active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
+    assert(not bar.visible,"a nearly square game has no room for the extra bar")
+    for _,aspect in ipairs({3/2,16/10,16/9,2,19.5/9,21/9,32/9}) do
+        UIParent:SetSize(768/1.5*aspect,768/1.5)
+        active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
+        local width,height=UIParent:GetWidth(),UIParent:GetHeight()
+        assert(bar.visible,"the extra bar fits at "..aspect)
+        local others={wheelRect(objects.WeHavePhonesTouchWheelHub)}
+        for i=1,9 do others[#others+1]=wheelRect(objects["WeHavePhonesTouchWheelSlot"..i]) end
+        local placed,rows={},{}
+        for i=1,12 do
+            local slot=objects["WeHavePhonesTouchExtraSlot"..i]
+            assert(slot.action==60+i and slot.template=="ActionBarButtonTemplate" and slot.type2=="","the extra bar holds Action Bar 2")
+            local r=wheelRect(slot)
+            assert(r[1]>=0 and r[3]<=width and r[2]>=0 and r[4]<=height*.28,"the extra bar stays below the camera area at "..aspect)
+            for _,o in ipairs(others) do
+                assert(r[3]<=o[1] or o[3]<=r[1] or r[4]<=o[2] or o[4]<=r[2],"the extra bar never covers the wheel at "..aspect)
+            end
+            for _,o in ipairs(placed) do
+                assert(r[3]<=o[1] or o[3]<=r[1] or r[4]<=o[2] or o[4]<=r[2],"extra bar slots never overlap")
+            end
+            placed[#placed+1]=r
+            rows[math.floor(r[2]+.5)]=true
+        end
+        local count=0
+        for _ in pairs(rows) do count=count+1 end
+        assert(count>=1 and count<=3,"the extra bar takes one to three rows")
+        local slotWidth=others[2][3]-others[2][1]
+        assert(placed[1][3]-placed[1][1]>=slotWidth*.5-.01,"extra bar buttons are at least half a wheel slot at "..aspect)
+    end
+    actions[61]={"spell",103}
+    edit(objects.WeHavePhonesTouchWheelSlot3)
+    assert(objects.WeHavePhonesTouchChoice2.check.visible and objects.WeHavePhonesTouchChoice2.place.text=="Extra bar",
+        "the picker names the extra bar")
+    objects.WeHavePhonesTouchEditor:Hide()
+    actions[61]=nil
+    menuChord("CTRL-SHIFT-PAGEDOWN")
+    assert(not bar.visible,"the menu hides the extra bar")
+    combat=true
+    menuChord("CTRL-SHIFT-PAGEUP")
+    assert(not bar.visible,"the extra bar waits for the end of combat")
+    combat=false
+    active.scripts.OnEvent(active,"PLAYER_REGEN_ENABLED")
+    assert(bar.visible,"the extra bar shows after combat")
+    menuChord("CTRL-F12")
+    assert(not objects.WeHavePhonesTouchWheel.visible and bar:GetParent()==objects.WeHavePhonesTouchWheel and ActionButton1.visible,
+        "the extra bar hides with the wheel")
+    UIParent:SetSize(savedWidth,savedHeight)
+    boot(true,1.5,true,19,.52,.66)
+end
 boot(true)
 assert(ActionButton1.visible and MultiBar5.visible,"a launch without the wheel uses the stock grid")
 if geometry then geometry:close() end

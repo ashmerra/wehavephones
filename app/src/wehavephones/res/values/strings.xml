@@ -529,6 +529,10 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_act_wheel">Action wheel</string>
     <string name="wehavephones_touch_wheel_on">Action wheel on</string>
     <string name="wehavephones_touch_wheel_off">Action wheel off</string>
+    <string name="wehavephones_touch_act_extra_bar">Extra action bar</string>
+    <string name="wehavephones_touch_extra_bar_on">Extra action bar on</string>
+    <string name="wehavephones_touch_extra_bar_off">Extra action bar off</string>
+    <string name="wehavephones_touch_extra_bar_hint">Action Bar 2 shows at the bottom middle, beside the wheel. Hold a slot to change it.</string>
     <string name="wehavephones_touch_act_floating_stick">Floating stick</string>
     <string name="wehavephones_touch_floating_stick_on">Floating stick on</string>
     <string name="wehavephones_touch_floating_stick_off">Floating stick off</string>

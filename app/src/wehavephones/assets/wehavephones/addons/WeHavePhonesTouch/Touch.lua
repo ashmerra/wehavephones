@@ -433,6 +433,7 @@ local function BarPlaces()
                 Add(action, "Ring " .. ring)
             end
         end
+        if addon.extraBar then for i = 1, 12 do Add(60+i, "Extra bar") end end
     else
         local bonus = GetBonusBarOffset and GetBonusBarOffset() or 0
         if bonus > 0 then
@@ -1926,11 +1927,11 @@ local function CreateWheel()
     wheel:SetSize(1, 1)
     wheel:SetPoint("BOTTOMLEFT")
     wheel.slots = {}
-    for i = 1, WHEEL_SLOTS do
+    local function Slot(name, parent, action)
         -- Blizzard's own action button, so icons, cooldowns, charges, range and casting work as on the stock bars.
-        local slot = CreateFrame("CheckButton", "WeHavePhonesTouchWheelSlot" .. i, wheel, "ActionBarButtonTemplate")
+        local slot = CreateFrame("CheckButton", name, parent, "ActionBarButtonTemplate")
         slot:SetAttribute("type", "action")
-        slot:SetAttribute("action", WHEEL_FIRST+i-1)
+        slot:SetAttribute("action", action)
         slot:SetAttribute("showgrid", 1)
         slot:SetAttribute("type2", "")
         slot:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
@@ -1939,9 +1940,20 @@ local function CreateWheel()
         end)
         if slot.SetTooltip then hooksecurefunc(slot, "SetTooltip", PositionActionTooltip) end
         buttons[slot] = true
+        return slot
+    end
+    for i = 1, WHEEL_SLOTS do
+        local slot = Slot("WeHavePhonesTouchWheelSlot" .. i, wheel, WHEEL_FIRST+i-1)
         SecureHandlerSetFrameRef(wheel, "slot" .. i, slot)
         wheel.slots[i] = slot
     end
+    -- The extra action bar, an option of the wheel: Action Bar 2 (slots 61 to 72) at the bottom
+    -- middle. It belongs to the wheel, so it hides with it for vehicles and possession.
+    wheel.bar = CreateFrame("Frame", "WeHavePhonesTouchExtraBar", wheel)
+    wheel.bar:SetSize(1, 1)
+    wheel.bar:SetPoint("BOTTOMLEFT", UIParent)
+    wheel.bar.slots = {}
+    for i = 1, 12 do wheel.bar.slots[i] = Slot("WeHavePhonesTouchExtraSlot" .. i, wheel.bar, 60+i) end
     -- Ring 1 changes with the stance or form, as the stock main bar does, to its own page for
     -- that stance on Action Bars 3 to 5 (see WHEEL_PAGES). The other rings stay the same.
     wheel:SetAttribute("_onattributechanged", ([=[
@@ -1996,6 +2008,38 @@ local function PlaceWheel()
     SetRelativeScale(wheel.hub, hubScale)
     wheel.hub:ClearAllPoints()
     wheel.hub:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (hubX+WHEEL_KEY_X*wheelUnit)/hubScale, (hubY+WHEEL_KEY_Y*wheelUnit)/hubScale)
+    -- The extra bar fills the gap between compact chat and the wheel, level with the wheel's
+    -- lowest slots and below the camera area. It takes one, two or three rows, whichever gives
+    -- the largest buttons. A narrow game, or a wheel moved toward the middle, can leave no room
+    -- for buttons half the wheel's size. The bar then stays hidden.
+    local bar = wheel.bar
+    bar:Hide()
+    if not addon.extraBar then return end
+    local width = UIParent:GetWidth()
+    local _, bottom, unit = DefaultWheelHub()
+    local left, right = width*.28, hubX-(WHEEL_OUTER+WHEEL_SLOT*.6)*wheelUnit
+    local chat, uiScale = ChatFrame1, UIParent:GetEffectiveScale()
+    if chat and chat:IsShown() and not chatLarge and chat:GetRight() and chat:GetBottom()*chat:GetEffectiveScale() < UIParent:GetHeight()*.35*uiScale then
+        left = math.max(left, chat:GetRight()*chat:GetEffectiveScale()/uiScale+WHEEL_SLOT*unit*.15)
+    end
+    local size, columns = 0, 12
+    for _, fit in ipairs({12, 6, 4}) do
+        -- The top row stays below the camera area, which starts 28% up the game.
+        local fitted = math.min(WHEEL_SLOT*unit, (right-left)/fit/1.1,
+            (UIParent:GetHeight()*.27-bottom)/((12/fit-1)*1.1+.5))
+        if fitted > size*1.05 then size, columns = fitted, fit end
+    end
+    if size < WHEEL_SLOT*unit*.5 then return end
+    bar:Show()
+    local pitch, rows = size*1.1, 12/columns
+    local first = (left+right)/2-(columns-1)*pitch/2
+    for i, slot in ipairs(bar.slots) do
+        local scale = size/math.max(1, slot:GetWidth())
+        SetRelativeScale(slot, scale)
+        slot:ClearAllPoints()
+        local column, row = (i-1)%columns, math.floor((i-1)/columns)
+        slot:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (first+column*pitch)/scale, (bottom+(rows-1-row)*pitch)/scale)
+    end
 end
 
 -- The app places the guest pointer at the requested hub and releases the move chord.
@@ -2232,7 +2276,21 @@ local function Apply()
                 ["CTRL-SHIFT-END"] = function() SetWheelPosition(false) end,
                 ["CTRL-SHIFT-DELETE"] = function() SetWheelPosition(true) end,
                 ["SHIFT-F8"] = function() SetActionTooltips(true) end,
-                ["SHIFT-F9"] = function() SetActionTooltips(false) end}) do
+                ["SHIFT-F9"] = function() SetActionTooltips(false) end,
+                -- The extra action bar: Ctrl-Shift-Page Up shows it with the wheel, Page Down hides it.
+                ["CTRL-SHIFT-PAGEUP"] = function()
+                    addon.extraBar = true
+                    if InCombatLockdown() then Notice("The extra action bar changes after combat.") end
+                    Layout()
+                    if wheel and WheelWanted() and not InCombatLockdown() and not wheel.bar:IsShown() then
+                        Notice("This screen has no room for the extra action bar.")
+                    end
+                end,
+                ["CTRL-SHIFT-PAGEDOWN"] = function()
+                    addon.extraBar = false
+                    if InCombatLockdown() then Notice("The extra action bar changes after combat.") end
+                    Layout()
+                end}) do
                 local name = "WeHavePhonesTouchMenu" .. key:gsub("%-", "")
                 local trigger = _G[name] or CreateFrame("Button", name, UIParent)
                 trigger:RegisterForClicks("AnyUp", "AnyDown")

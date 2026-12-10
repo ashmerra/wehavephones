@@ -90,7 +90,8 @@ final class MobileTouchMenu {
         UNDO(Category.TOUCH, R.drawable.wehavephones_touch_ic_arrow_counter_clockwise, R.string.wehavephones_touch_act_undo),
         PAGE(Category.TOUCH, R.drawable.wehavephones_touch_ic_stack, R.string.wehavephones_touch_act_page),
         WHEEL(Category.TOUCH, R.drawable.wehavephones_touch_ic_squares_four, R.string.wehavephones_touch_act_wheel),
-        FLOATING_STICK(Category.TOUCH, R.drawable.wehavephones_touch_ic_joystick, R.string.wehavephones_touch_act_floating_stick);
+        FLOATING_STICK(Category.TOUCH, R.drawable.wehavephones_touch_ic_joystick, R.string.wehavephones_touch_act_floating_stick),
+        EXTRA_BAR(Category.TOUCH, R.drawable.wehavephones_touch_ic_rows, R.string.wehavephones_touch_act_extra_bar);
 
         final Category category;
         final int icon, label, arg;
@@ -111,6 +112,8 @@ final class MobileTouchMenu {
         void run(Action action);
         /** Toggles and choices that are currently on: size, Dive, an armed modifier, Inspect or auto run. */
         boolean isActive(Action action);
+        /** Options that depend on another one, greyed out while it is off. */
+        default boolean isAvailable(Action action) { return true; }
         String modeName();
     }
 
@@ -278,7 +281,8 @@ final class MobileTouchMenu {
     }
 
     private TextView tile(Action action) {
-        boolean active = host.isActive(action);
+        boolean available = host.isAvailable(action);
+        boolean active = available && host.isActive(action);
         TextView tile = new TextView(activity);
         tile.setText(action.text(activity));
         tile.setGravity(Gravity.CENTER);
@@ -295,6 +299,11 @@ final class MobileTouchMenu {
         tile.setCompoundDrawablePadding(dp(4));
         tile.setPadding(dp(6), dp(10), dp(6), dp(10));
         tile.setSelected(active);
+        if (!available) {
+            tile.setEnabled(false);
+            tile.setAlpha(.4f);
+            return tile;
+        }
         tile.setOnClickListener(view -> {
             dismiss();
             host.run(action);

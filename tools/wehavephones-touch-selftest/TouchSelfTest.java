@@ -262,12 +262,14 @@ public final class TouchSelfTest {
             check(MobileTouchSetup.SCALES[0] == .75f && MobileTouchSetup.SCALES.length == 6, "the menu offers sizes from 75% to 175%");
             MobileTouchSetup.prepare(root.toFile(), true, 3f, 11509, script);
             check(Files.readString(mode).contains("addon.scale = 1.50"), "unknown sizes fall back to the default");
-            MobileTouchSetup.prepare(root.toFile(), true, 1.5f, true, .48f, .62f, 1234, 11509, script);
+            MobileTouchSetup.prepare(root.toFile(), true, 1.5f, true, true, .48f, .62f, 1234, 11509, script);
             String positionedMode = Files.readString(mode);
             check(positionedMode.contains("addon.wheelLaunch = 1234\n") && positionedMode.contains("addon.wheelX = 0.48\n")
                     && positionedMode.contains("addon.wheelY = 0.62\n"), "a new launch sends the saved wheel position");
+            check(positionedMode.contains("addon.extraBar = true\n"), "a launch sends the extra action bar choice");
             MobileTouchSetup.prepare(root.toFile(), true, 11509, script);
             check(!Files.readString(mode).contains("addon.wheelX"), "the default wheel position clears any previous override");
+            check(Files.readString(mode).contains("addon.extraBar = false\n"), "the extra action bar is off by default");
             check(Files.readString(config).equals(touchConfig), "repeated touch launches keep the first saved controller settings");
             MobileTouchSetup.prepare(root.toFile(), false, 11509, script);
             check(Files.isDirectory(addons.resolve("ConsolePort")) && Files.isDirectory(addons.resolve("ConsolePort_Bar")), "opt-out restores owned folders");

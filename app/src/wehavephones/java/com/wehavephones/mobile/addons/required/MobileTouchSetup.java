@@ -39,11 +39,14 @@ public final class MobileTouchSetup {
 
     /** {@code scale} is the app-wide touch interface size, applied to every character at login. */
     public static void prepare(File product, boolean enabled, float scale, int interfaceVersion, byte[] script) throws IOException {
-        prepare(product, enabled, scale, false, Float.NaN, Float.NaN, 0, interfaceVersion, script);
+        prepare(product, enabled, scale, false, false, Float.NaN, Float.NaN, 0, interfaceVersion, script);
     }
 
-    /** The wheel position is app-wide. A new launch replaces positions saved by the addon for UI reloads. */
-    public static void prepare(File product, boolean enabled, float scale, boolean wheel, float wheelX, float wheelY,
+    /**
+     * The wheel position is app-wide. A new launch replaces positions saved by the addon for UI reloads.
+     * {@code extraBar} shows Action Bar 2 at the bottom middle while the wheel is on.
+     */
+    public static void prepare(File product, boolean enabled, float scale, boolean wheel, boolean extraBar, float wheelX, float wheelY,
                                long launch, int interfaceVersion, byte[] script) throws IOException {
         File state = new File(product, STATE);
         File folder = new File(product, "Interface/AddOns/" + FOLDER);
@@ -94,7 +97,8 @@ public final class MobileTouchSetup {
         String placement = wheelX >= 0 && wheelX <= 1 && wheelY >= 0 && wheelY <= 1
                 ? "addon.wheelX = " + wheelX + "\naddon.wheelY = " + wheelY + "\n" : "";
         write(new File(folder, "Mode.lua"), ("local _, addon = ...\naddon.enabled = " + enabled
-                + "\naddon.scale = " + size + "\naddon.wheel = " + wheel + "\naddon.wheelLaunch = " + launch + "\n"
+                + "\naddon.scale = " + size + "\naddon.wheel = " + wheel + "\naddon.extraBar = " + extraBar
+                + "\naddon.wheelLaunch = " + launch + "\n"
                 + placement).getBytes(StandardCharsets.UTF_8));
     }
 

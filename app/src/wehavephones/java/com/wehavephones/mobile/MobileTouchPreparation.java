@@ -24,13 +24,14 @@ public final class MobileTouchPreparation {
         }
         boolean enabled = WeHavePhonesConfig.isMobileTouchEnabled(context);
         boolean wheel = WeHavePhonesConfig.isMobileTouchWheel(context);
+        boolean extraBar = WeHavePhonesConfig.isMobileTouchExtraBar(context);
         float scale = WeHavePhonesConfig.getMobileTouchScale(context);
         PointF wheelPosition = WeHavePhonesConfig.getMobileTouchWheelPosition(context);
         long launch = enabled ? System.currentTimeMillis() : 0;
         synchronized (AddonInstaller.LOCK) {
             for (WowProduct product : WowInstallationScanner.scan(container)) {
                 int clientInterface = WowFlavor.interfaceFromVersion(product.getVersion());
-                MobileTouchSetup.prepare(product.directory, enabled, scale, wheel,
+                MobileTouchSetup.prepare(product.directory, enabled, scale, wheel, extraBar,
                         wheelPosition == null ? Float.NaN : wheelPosition.x, wheelPosition == null ? Float.NaN : wheelPosition.y, launch,
                         clientInterface > 0 ? clientInterface : product.getFlavor().fallbackInterface, script);
             }

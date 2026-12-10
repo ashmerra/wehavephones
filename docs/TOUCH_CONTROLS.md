@@ -98,7 +98,7 @@ items in Menus.
 | Targeting | Self, Party 1–4, Next friend, Assist, Previous enemy, Nearby corpse, Enemy nameplates |
 | Movement | Auto run, Follow target, Walk or run, Sit or stand, Dive key |
 | Typing and items | Chat, Reply, Keyboard, Inspect, Shift, Ctrl, Alt, No modifier |
-| Touch controls | Interface size 75%, 90%, 110%, 125%, 150% or 175%, Move controls, Touch guide, Hide controls, Undo hotbar edit, Next action page |
+| Touch controls | Interface size 75%, 90%, 110%, 125%, 150% or 175%, Move controls, Touch guide, Hide controls, Undo hotbar edit, Next action page, Action wheel, Floating stick, Extra action bar |
 
 Entries use WoW's own key bindings as session-only overrides. Windows with no
 stock binding, such as Macros and Help, and the size and Undo entries use
@@ -332,6 +332,17 @@ because they would repeat it.
 
 New rings start empty. A slot keeps whatever the character already had in
 that Action Bar 6 to 8 slot.
+
+**Menu → Touch controls → Extra action bar** adds WoW's Action Bar 2 (slots
+61 to 72) at the bottom middle, between compact chat and the wheel. It is off
+by default and only works with the wheel, so the option is greyed out while
+the wheel is off. The bar stays below the camera area and takes one, two or
+three rows, whichever gives the largest buttons. A nearly square game, or a
+wheel moved toward the middle, can leave no room for it. The bar then stays
+hidden and a notice says so. Hold a slot to change it with the same picker as
+the wheel. The bar hides with the wheel for vehicles and possession, and its
+changes made in combat apply once combat ends. A PC shows these actions on
+Action Bar 2 when that bar is turned on there.
 
 ## Inputs for WoW
 

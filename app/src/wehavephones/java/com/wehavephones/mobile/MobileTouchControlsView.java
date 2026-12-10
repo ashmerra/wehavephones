@@ -1450,6 +1450,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 return WeHavePhonesConfig.getMobileTouchScale(getContext()) == action.arg / 100f;
             case WHEEL: return WeHavePhonesConfig.isMobileTouchWheel(getContext());
             case FLOATING_STICK: return WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
+            case EXTRA_BAR: return WeHavePhonesConfig.isMobileTouchExtraBar(getContext());
             case DIVE: return diving;
             case SHIFT: return nextModifier == XKeycode.KEY_SHIFT_L;
             case CTRL: return nextModifier == XKeycode.KEY_CTRL_L;
@@ -1458,6 +1459,11 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case AUTO_RUN: return input.isAutoRunning();
             default: return false;
         }
+    }
+
+    @Override public boolean isAvailable(MobileTouchMenu.Action action) {
+        // The extra action bar sits beside the wheel and goes with it.
+        return action != MobileTouchMenu.Action.EXTRA_BAR || WeHavePhonesConfig.isMobileTouchWheel(getContext());
     }
 
     @Override public String modeName() {
@@ -1551,6 +1557,18 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case UNDO: chord(shift, XKeycode.KEY_F3); break;
             case PAGE: tap(XKeycode.KEY_N); break;
             case WHEEL: setWheel(!WeHavePhonesConfig.isMobileTouchWheel(getContext()), true); break;
+            case EXTRA_BAR: {
+                if (!WeHavePhonesConfig.isMobileTouchWheel(getContext())) break;
+                boolean extraBar = !WeHavePhonesConfig.isMobileTouchExtraBar(getContext());
+                WeHavePhonesConfig.setMobileTouchExtraBar(getContext(), extraBar);
+                // Ctrl-Shift-Page Up shows the bar and Page Down hides it, after combat if needed.
+                chord(XKeycode.KEY_CTRL_L, XKeycode.KEY_SHIFT_L, extraBar ? XKeycode.KEY_PRIOR : XKeycode.KEY_NEXT);
+                banner(activity.getDrawable(R.drawable.wehavephones_touch_ic_rows).mutate(),
+                        getContext().getString(extraBar ? R.string.wehavephones_touch_extra_bar_on
+                                : R.string.wehavephones_touch_extra_bar_off),
+                        extraBar ? getContext().getString(R.string.wehavephones_touch_extra_bar_hint) : null);
+                break;
+            }
             case FLOATING_STICK: {
                 boolean floating = !WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
                 WeHavePhonesConfig.setMobileTouchFloatingStick(getContext(), floating);
