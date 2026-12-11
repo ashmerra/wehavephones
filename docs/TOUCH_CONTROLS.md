@@ -257,6 +257,16 @@ with their Base methods (`SetPointBase`, `HideBase` and similar). Calling the
 Edit Mode versions from an addon taints the main action bar, and Blizzard's
 own action bar layout is then blocked in combat.
 
+The touch layout is the default, and Edit Mode overrides it. A frame moved in
+Edit Mode keeps that place at its own size, also after touch is turned off.
+Where the game exposes them in Edit Mode, this covers the player and target
+frames, party frames, the stance, pet, possession and totem bars, the
+experience and reputation bars, swing timers, the minimap, buffs and
+debuffs, chat, the quest tracker, tooltips and the loot window.
+Resetting a frame in Edit Mode returns it to the touch layout. Frames the
+touch layout hides, such as the micro menu, the bags bar and the stock action
+bars, stay hidden.
+
 Touch mode enables stock equipment comparison tooltips and restores the
 prior preference on opt-out. Inspect never uses, equips, casts or drags.
 

@@ -1925,6 +1925,110 @@ do
     flushLayout()
     assert(tracker.point[3]=="CENTER","the default tracker returns to the touch place")
 end
+-- Dragging, dropping and resetting the stock HUD frames.
+do
+    local function editModeFrame(object)
+        object.IsInitialized=function() return true end
+        object.IsInDefaultPosition=function(self) return not self.moved end
+        object.SetPointBase=object.SetPointBase or methods.SetPoint
+        object.SetScaleBase=object.SetScaleBase or methods.SetScale
+        object.OnSystemPositionChange=function(self) self.moved=true end
+        object.ApplySystemAnchor=function(self) self:SetPointBase("TOP",UIParent,"TOP",0,0) end
+    end
+    local function relayout()
+        active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
+        flushLayout()
+    end
+    for _,name in ipairs({"PlayerFrame","TargetFrame","StanceBar","PetActionBar","PossessActionBar",
+        "SwingTimerMainHandFrame"}) do
+        local object=_G[name]
+        editModeFrame(object)
+        relayout()
+        local touchPoint,touchScale=object.point[4],object:GetScale()
+        object.isDragging=true
+        object:SetPointBase("CENTER",UIParent,"CENTER",123/touchScale,45/touchScale)
+        relayout()
+        assert(object.point[1]=="CENTER" and object:GetScale()==touchScale, name.." remains under the pointer")
+        object.isDragging=false
+        object:OnSystemPositionChange()
+        flushLayout()
+        assert(object.point[1]=="CENTER" and math.abs(object.point[4]-123)<.001 and object:GetScale()==1,
+            name.." moved in Edit Mode keeps its place at its own scale")
+        if name=="PetActionBar" then
+            assert(PossessActionBar.point[1]=="BOTTOMLEFT" and PossessActionBar.point[4]~=123,
+                "moving the pet bar leaves the possession bar in the touch footer")
+        end
+        object.moved=nil
+        object:ApplySystemAnchor()
+        flushLayout()
+        -- Swing timers are only scaled where Blizzard stacks them.
+        assert((object.point[4]==touchPoint or name=="SwingTimerMainHandFrame") and object:GetScale()==touchScale,
+            name.." returns to the touch layout after an Edit Mode reset")
+    end
+    editModeFrame(PartyFrame)
+    for i=1,4 do PartyFrame["MemberFrame"..i]:Show() end
+    relayout()
+    assert(PartyFrame.MemberFrame1.point[3]=="CENTER","party members start in the touch row")
+    PartyFrame:OnSystemPositionChange()
+    flushLayout()
+    assert(PartyFrame.MemberFrame1.point[2]==PartyFrame and PartyFrame.MemberFrame1:GetScale()==1
+        and PartyFrame.Background:GetAlpha()==.6,"party frames moved in Edit Mode keep Blizzard's own layout")
+    PartyFrame.moved=nil
+    PartyFrame:ApplySystemAnchor()
+    flushLayout()
+    assert(PartyFrame.MemberFrame1.point[3]=="CENTER","reset party frames return to the touch row")
+    for i=1,4 do PartyFrame["MemberFrame"..i]:Hide() end
+    -- With touch turned off, a moved frame keeps its Edit Mode place.
+    PlayerFrame.moved=true
+    PlayerFrame:ClearAllPointsBase()
+    PlayerFrame:SetPointBase("CENTER",UIParent,"CENTER",123,45)
+    relayout()
+    boot(false)
+    assert(PlayerFrame.point[1]=="CENTER" and PlayerFrame.point[4]==123,"a moved player frame keeps its place after touch is turned off")
+    PlayerFrame.moved=nil
+    boot(true)
+    relayout()
+    assert(PlayerFrame.point[3]=="TOPLEFT","the default player frame returns to the touch place")
+
+    local manager=StatusTrackingBarManager
+    local main=CreateFrame("Frame","MainStatusTrackingBarContainer",manager)
+    local secondary=CreateFrame("Frame","SecondaryStatusTrackingBarContainer",manager)
+    for _,object in ipairs({main,secondary}) do editModeFrame(object) end
+    relayout()
+    local touchScale=manager:GetScale()
+    for _,object in ipairs({main,secondary}) do
+        object:SetPointBase("TOP",UIParent,"TOP",50,-100)
+        object:OnSystemPositionChange()
+        flushLayout()
+        assert(manager:GetScale()==1 and object.point[4]==50,
+            "each moved status bar uses the stock manager scale")
+        object.moved=nil
+        object:ApplySystemAnchor()
+        flushLayout()
+        assert(manager:GetScale()==touchScale,"resetting a status bar restores the touch fit")
+    end
+
+    local totems=CreateFrame("Frame","MultiCastActionBarFrame",UIParent)
+    function totems:SetClampRectInsets(left, right) self.clamp={left,right} end
+    editModeFrame(totems)
+    totems:SetPointBase("BOTTOMLEFT",UIParent,"BOTTOMLEFT",0,0)
+    totems:Show()
+    boot(true, nil, true)
+    flushLayout()
+    local touchX,touchScale=totems.point[4],totems:GetScale()
+    assert(totems.point[1]=="LEFT" and totems.point[3]=="BOTTOMLEFT","totems start beside the touch wheel")
+    totems:SetPointBase("CENTER",UIParent,"CENTER",100/touchScale,20/touchScale)
+    totems:OnSystemPositionChange()
+    flushLayout()
+    assert(totems:GetScale()==1 and math.abs(totems.point[4]-100)<.001
+        and totems.clamp[1]==0 and totems.clamp[2]==0,"moving totems restores their stock scale and clamping")
+    totems.moved=nil
+    totems:ApplySystemAnchor()
+    flushLayout()
+    assert(totems.point[4]==touchX and totems:GetScale()==touchScale,"resetting totems puts them beside the wheel")
+    totems:Hide()
+    boot(true)
+end
 assert(held["CTRL-SHIFT-F6"]=="TOGGLEPROFESSIONBOOK","Forever opens its profession book")
 -- Forever keeps Classic's keyring, as bag -1, beside Retail's reagent bag.
 KEYRING_CONTAINER=-1

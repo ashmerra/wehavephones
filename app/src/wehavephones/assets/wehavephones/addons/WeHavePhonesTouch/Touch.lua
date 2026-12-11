@@ -1267,15 +1267,20 @@ local function PositionClassBars()
         if MultiCastActionBarFrame_Update then hooksecurefunc("MultiCastActionBarFrame_Update", QueueHud) end
         stanceHooked[totems] = true
     end
-    if totems and not totems:IsShown() then totems = nil end
+    local totemsOwned = totems and addon.EditModeOwns("MultiCastActionBarFrame")
+    if totemsOwned then totems:SetClampRectInsets(0, 0, 0, 0) end
+    if totems and (totemsOwned or not totems:IsShown()) then totems = nil end
+    local stanceOwned = addon.EditModeOwns("StanceBar")
+    if stanceOwned then RestoreStanceGrid() end
+    local petOwned = addon.EditModeOwns("PetActionBar")
     for _, name in ipairs({"StanceBar", "MultiCastActionBarFrame", "PetActionBar"}) do
         local object = _G[name]
         if name == "MultiCastActionBarFrame" then object = totems end
-        if object then
+        if object and not (name == "StanceBar" and stanceOwned or name == "PetActionBar" and petOwned) then
             RememberHud(name)
             -- With the wheel, stances, forms and totems sit in the lower right corner beside it
             -- instead. Stances and totems share it in two bands when both are shown.
-            local shared = totems and StanceBar and StanceBar:IsShown()
+            local shared = totems and StanceBar and not stanceOwned and StanceBar:IsShown()
             local hubX, hubY, wheelUnit = DefaultWheelHub()
             local tallest = math.min(STANCE_HEIGHT*wheelUnit, 2*((WHEEL_HUB_Y+STANCE_HEIGHT/2)*UIParent:GetHeight()-hubY))
             if name == "StanceBar" and CornerStances() then
@@ -1330,9 +1335,13 @@ local function PositionClassBars()
     end
     -- Possession replaces normal pet commands. Keep its native secure buttons
     -- in the same reserved strip, including the return-to-player action.
-    if PossessActionBar and PetActionBar then
+    if PossessActionBar and PetActionBar and not addon.EditModeOwns("PossessActionBar") then
         RememberHud("PossessActionBar")
         local _, _, _, petX, petY = PetActionBar:GetPoint(1)
+        if petOwned then
+            petX = x/scale
+            petY = (math.max(12, 18*math.min(1, LayoutWidth()/760))-UIParent:GetHeight()/2)/scale
+        end
         SetRelativeScale(PossessActionBar, scale)
         Unanchor(PossessActionBar)
         Anchor(PossessActionBar, "BOTTOMLEFT", UIParent, "CENTER", petX, petY)
@@ -1361,7 +1370,62 @@ local function HookTop(object)
     if not object or topHooks[object] then return end
     hooksecurefunc(object, "SetPoint", QueueHud)
     hooksecurefunc(object, "SetScale", QueueHud)
-    topHooks[object] = true
+    topHooks[object] = {}
+end
+
+-- A Blizzard frame the player moved in Edit Mode keeps that place, also after touch controls are
+-- turned off. The touch layout lets go of it, puts back its own scale and drops its saved state.
+-- Further names are touch-placed parts of it, such as party members, which go back on their own
+-- anchors. Resetting it in Edit Mode hands it back to the touch layout. During a drag it is not in
+-- its new place yet. (No local: the main chunk is at Lua's 200-local limit.)
+addon.IsEditModePlaced = function(object)
+    if not object or not object.IsInDefaultPosition then return false end
+    local ok, moved = pcall(function()
+        return object.isDragging or object:IsInitialized() and not object:IsInDefaultPosition()
+    end)
+    return ok and moved
+end
+
+addon.EditModeOwns = function(system, ...)
+    local object = _G[system]
+    if not object or not object.IsInDefaultPosition then return false end
+    if not topHooks[object] then HookTop(object) end
+    if object.OnSystemPositionChange and not topHooks[object].editMode then
+        hooksecurefunc(object, "OnSystemPositionChange", QueueHud)
+        if object.ApplySystemAnchor then hooksecurefunc(object, "ApplySystemAnchor", QueueHud) end
+        if object.SetScaleBase then
+            hooksecurefunc(object, "SetScale", function()
+                -- Touch uses SetScaleBase. The wrapper records Blizzard's configured scale.
+                local state = WeHavePhonesTouchDB.hud and WeHavePhonesTouchDB.hud[system]
+                if state then state.scale = object:GetScale() end
+            end)
+        end
+        topHooks[object].editMode = true
+    end
+    if not addon.IsEditModePlaced(object) then return false end
+    local states = WeHavePhonesTouchDB.hud
+    if not states or object.isDragging or InCombatLockdown() then return true end
+    for _, name in ipairs(select("#", ...) > 0 and {...} or {system}) do
+        local part, state = HudObject(name), states[name]
+        if part and state then
+            if part ~= object then
+                ApplyHud(name)
+                if state.alpha then part:SetAlpha(state.alpha) end
+            elseif state.scale and part:GetScale() ~= state.scale then
+                -- Edit Mode stores offsets at scale 1 and applies them at the current scale.
+                -- Rebase the live points as its SetScale wrapper would, without touching snap state.
+                local current = part:GetScale()
+                local points = {}
+                for i = 1, part:GetNumPoints() do points[i] = {part:GetPoint(i)} end
+                Rescale(part, state.scale)
+                for _, point in ipairs(points) do
+                    Anchor(part, point[1], point[2], point[3], point[4]*current/state.scale, point[5]*current/state.scale)
+                end
+            end
+        end
+        states[name] = nil
+    end
+    return true
 end
 
 local function ToolbarZone()
@@ -1410,33 +1474,41 @@ local function PositionTopHud()
     -- when the target frame would reach the toolbar, or the minimap on narrower games.
     if PlayerFrame and TargetFrame then
         local right = compact and minimapLeft-8 or width-(MINIMAP_RESERVE+ZONE_GAP+ToolbarZone())*height-8
-        RememberHud("PlayerFrame")
-        RememberHud("TargetFrame")
+        local playerOwned = addon.EditModeOwns("PlayerFrame")
+        local targetOwned = addon.EditModeOwns("TargetFrame")
+        if not playerOwned then RememberHud("PlayerFrame") end
+        if not targetOwned then RememberHud("TargetFrame") end
         if retail then
             -- Retail's Edit Mode stores screen positions in absolute UI units. Scaling
             -- the root alone can leave the unit frames in the stick or outside the game.
             local scale = math.min(1, (right-16)/(PlayerFrame:GetWidth()+TargetFrame:GetWidth()+8))
             for i, object in ipairs({PlayerFrame, TargetFrame}) do
-                SetRelativeScale(object, scale)
-                Unanchor(object)
-                Anchor(object, "TOPLEFT", UIParent, "TOPLEFT", (8+(i-1)*(PlayerFrame:GetWidth()*scale+8))/scale, -8/scale)
+                if not (i == 1 and playerOwned or i == 2 and targetOwned) then
+                    SetRelativeScale(object, scale)
+                    Unanchor(object)
+                    Anchor(object, "TOPLEFT", UIParent, "TOPLEFT", (8+(i-1)*(PlayerFrame:GetWidth()*scale+8))/scale, -8/scale)
+                end
             end
         else
-            ApplyHud("PlayerFrame")
-            ApplyHud("TargetFrame")
-            local edge = TargetFrame:GetRight() and TargetFrame:GetRight()*RelativeScale(TargetFrame)
+            -- Classic Anniversary has Edit Mode too.
+            if not playerOwned then ApplyHud("PlayerFrame") end
+            if not targetOwned then ApplyHud("TargetFrame") end
+            local edge = not targetOwned and TargetFrame:GetRight() and TargetFrame:GetRight()*RelativeScale(TargetFrame)
                 or (232+TargetFrame:GetWidth())*RelativeScale(TargetFrame)
             local scale = math.max(.4, math.min(1, right/math.max(1, edge)))
             if scale < 1 then
-                ApplyHud("PlayerFrame", scale)
-                ApplyHud("TargetFrame", scale)
+                if not playerOwned then ApplyHud("PlayerFrame", scale) end
+                if not targetOwned then ApplyHud("TargetFrame", scale) end
             end
         end
         HookTop(PlayerFrame)
         HookTop(TargetFrame)
+        -- The tracker and chat start below the unit frames the touch layout placed.
         local bottom = height-100
-        for _, object in ipairs({PlayerFrame, TargetFrame}) do
-            if object:GetBottom() then bottom = math.min(bottom, object:GetBottom()*RelativeScale(object)) end
+        for i, object in ipairs({PlayerFrame, TargetFrame}) do
+            if object:GetBottom() and not (i == 1 and playerOwned or i == 2 and targetOwned) then
+                bottom = math.min(bottom, object:GetBottom()*RelativeScale(object))
+            end
         end
         unitBottom = height-bottom
     end
@@ -1518,6 +1590,11 @@ local function PositionParty()
         hooksecurefunc(PartyFrame, "Layout", QueueHud)
         partyHooked = true
     end
+    if addon.EditModeOwns("PartyFrame", "PartyFrame.MemberFrame1", "PartyFrame.MemberFrame2",
+        "PartyFrame.MemberFrame3", "PartyFrame.MemberFrame4", "PartyFrame.Background") then
+        PositionChat()
+        return
+    end
     local width, maxWidth = UIParent:GetWidth(), 128
     for i = 1, 4 do
         local member = PartyFrame["MemberFrame"..i]
@@ -1558,8 +1635,12 @@ PositionTracker = function()
         -- target frame's auras.
         local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
         local below = unitBottom
-        for _, object in ipairs({PlayerFrame, PetFrame, PlayerFrameBottomManagedFramesContainer,
-            PartyFrame and PartyFrame.MemberFrame1, PartyFrame and PartyFrame.MemberFrame4}) do
+        -- Only frames in their touch place count. The pet frame and class bars follow the player frame.
+        local player = not addon.IsEditModePlaced(PlayerFrame)
+        local party = PartyFrame and not addon.IsEditModePlaced(PartyFrame)
+        for _, object in ipairs({player and PlayerFrame or false, player and PetFrame or false,
+            player and PlayerFrameBottomManagedFramesContainer or false, party and PartyFrame.MemberFrame1 or false,
+            party and PartyFrame.MemberFrame4 or false}) do
             if object and object:IsShown() and object:GetBottom() then
                 below = math.max(below, screenHeight-object:GetBottom()*RelativeScale(object))
             end
@@ -1568,7 +1649,7 @@ PositionTracker = function()
         local radius = math.min(controlHeight*(screenWidth/screenHeight<1.6 and .12 or .13), screenWidth*.13)*controlScale
         local stickTop = screenHeight*(screenWidth/screenHeight<1.6 and .68 or .70)-radius*1.2
         local columnWidth = math.min(LayoutWidth()*.30, math.max(160,
-            PlayerFrame and PlayerFrame:GetRight() and PlayerFrame:GetRight()*RelativeScale(PlayerFrame)-8 or 0))
+            player and PlayerFrame and PlayerFrame:GetRight() and PlayerFrame:GetRight()*RelativeScale(PlayerFrame)-8 or 0))
         -- Distances from the top edge become offsets from UIParent's center.
         local top = screenHeight-(below+8)
         local height = math.max(32, top-(screenHeight-stickTop)-12)
@@ -1796,7 +1877,9 @@ local function PlaceHud()
     PositionTracker()
     for _, name in ipairs({"MicroMenuContainer", "MicroMenu", "BagsBar", "MicroButtonAndBagsBar", "MainMenuBarPerformanceBarFrame",
         "MainActionBar.ActionBarPageNumber", "MainActionBar.EndCaps", "MainActionBar.BorderArt"}) do RememberHud(name, true) end
-    if StatusTrackingBarManager then
+    local mainStatusOwned = addon.EditModeOwns("MainStatusTrackingBarContainer", "StatusTrackingBarManager")
+    local secondaryStatusOwned = addon.EditModeOwns("SecondaryStatusTrackingBarContainer", "StatusTrackingBarManager")
+    if StatusTrackingBarManager and not mainStatusOwned and not secondaryStatusOwned then
         RememberHud("StatusTrackingBarManager")
         local scale = math.min(.35, LayoutWidth()/math.max(1, StatusTrackingBarManager:GetWidth()))
         SetRelativeScale(StatusTrackingBarManager, scale)
@@ -1807,7 +1890,7 @@ local function PlaceHud()
     -- Blizzard stacks them, and again whenever Edit Mode sizes them.
     for _, name in ipairs({"SwingTimerMainHandFrame", "SwingTimerOffHandFrame", "SwingTimerRangedFrame"}) do
         local object = _G[name]
-        if object then
+        if object and not addon.EditModeOwns(name) then
             RememberHud(name)
             HookTop(object)
             SetRelativeScale(object, math.min(.5, LayoutWidth()*SWING_WIDTH/math.max(1, object:GetWidth())))
