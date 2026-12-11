@@ -494,7 +494,9 @@ def enter_world_button(image, viewport=None):
 
     Classic clients draw it dark red (about 80,13,18), Retail-style ones a little brighter. The on-screen
     gamepad or touch keys can cover parts of it, so this looks for a wide horizontal band of
-    red rows near the bottom center rather than a filled rectangle.
+    red rows near the bottom center rather than a filled rectangle. On a 20:9 phone such as the
+    Pixel 8a the gamepad's View and Menu buttons sit on Classic's button, leaving red rows about
+    7% of the screen wide, so a row needs to span 6.5%.
     """
     if launch_overlay(image):
         return None
@@ -512,7 +514,7 @@ def enter_world_button(image, viewport=None):
             # Button reds carry almost no green. Desert ground and fire do.
             if r >= 55 and g <= r * .2 and b <= r * .35:
                 row.append(x)
-        if len(row) * 2 >= vw * .05 and row[-1] - row[0] >= vw * .08:
+        if len(row) * 2 >= vw * .05 and row[-1] - row[0] >= vw * .065:
             band.append((y, row))
     if len(band) >= 4:
         xs = sorted(x for _, row in band for x in row)
