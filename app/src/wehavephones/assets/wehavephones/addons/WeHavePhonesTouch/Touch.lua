@@ -1037,7 +1037,11 @@ local function WorkspaceFrames()
     local panels, bags, seen = {}, {}, {}
     for _, name in ipairs(workspaceNames) do
         local object = _G[name]
-        if object and object:IsShown() then panels[#panels+1] = object seen[object] = true end
+        -- Retail's and Forever's loot window is an Edit Mode frame. Edit Mode alone places it,
+        -- so it opens in one place, in combat too, and the player can move it there.
+        if object and object:IsShown() and not (retail and object == LootFrame) then
+            panels[#panels+1] = object seen[object] = true
+        end
     end
     -- Include only the visible stock containers, including bank bags and keyring.
     if ContainerFrame1 and ContainerFrame1.bags then
