@@ -21,14 +21,19 @@ public enum AddonApp {
      */
     CURSEFORGE("curseforge", "CurseForge",
             "https://electron-updates.overwolf.com/electron-updates/electron/cfiahnpaolfnlgaihhmobmnjdafknjnjdpdabpcm/latest.yml",
-            null, "overwolf.com", "CurseForge", "CurseForge.exe", "CurseForge/storage.json", "com.overwolf.curseforge", true),
+            null, "overwolf.com", "CurseForge", "CurseForge.exe", "CurseForge/storage.json", "com.overwolf.curseforge", true,
+            true),
     /** WowUp (its Wago edition) adds Wago, WoWInterface, Tukui and GitHub addons without keys. */
     WOWUP("wowup", "WowUp",
             "https://github.com/WowUp/WowUp/releases/latest/download/latest.yml",
             "https://github.com/WowUp/WowUp/releases/download/v%s/", "github.com", "wowup", "WowUp.exe",
-            "WowUp/preferences.json", null, false);
+            "WowUp/preferences.json", null, false, false);
 
     public static final String VERSION_FILE = "installed-version.txt";
+    /** Written by the launcher once a fresh install is page-aligned. The batch file waits for it. */
+    public static final String ALIGNED_FILE = "aligned.txt";
+    /** How long the batch file waits for {@link #ALIGNED_FILE}, in seconds, before it starts the app anyway. */
+    static final int ALIGN_WAIT_SECONDS = 120;
     /** Desktop size for the apps, more room than the low game default. */
     public static final String DESKTOP_SIZE = "1280x800";
     /**
@@ -56,9 +61,16 @@ public enum AddonApp {
     final String startupValue;
     /** The app runs a .NET helper, which needs write-xor-execute off under emulation. */
     final boolean dotnetHelper;
+    /**
+     * Its executable is page-aligned after install and listed in the runtime
+     * profile's {@code WINE_IMAGE_FILE_MAP}, so its processes share it, and
+     * Chromium runs with fewer processes. See {@link #chromiumFlags()}.
+     */
+    public final boolean memorySaving;
 
     AddonApp(String id, String displayName, String feedUrl, String downloadBase, String trustedHost,
-            String installDir, String exe, String settingsFile, String startupValue, boolean dotnetHelper) {
+            String installDir, String exe, String settingsFile, String startupValue, boolean dotnetHelper,
+            boolean memorySaving) {
         this.id = id;
         this.displayName = displayName;
         this.feedUrl = feedUrl;
@@ -69,6 +81,19 @@ public enum AddonApp {
         this.settingsFile = settingsFile;
         this.startupValue = startupValue;
         this.dotnetHelper = dotnetHelper;
+        this.memorySaving = memorySaving;
+    }
+
+    /**
+     * Chromium's sandbox and GPU process do not start under this runtime.
+     * Every extra process costs a full emulated Chromium, so the memory saving
+     * apps also keep the GPU code in the browser process and put every page
+     * and frame, ads included, in one renderer instead of one per site.
+     */
+    public String chromiumFlags() {
+        return memorySaving
+                ? "--no-sandbox --disable-gpu --in-process-gpu --disable-site-isolation-trials --renderer-process-limit=1"
+                : "--no-sandbox --disable-gpu";
     }
 
     public String installerName() {
@@ -256,6 +281,16 @@ public enum AddonApp {
                 .append("if not \"%RESULT%\"==\"0\" exit /b %RESULT%\r\n");
         if (version != null) {
             bat.append(">\"%STAGE%\\").append(VERSION_FILE).append("\" echo ").append(version).append("\r\n");
+            if (memorySaving) {
+                // The launcher aligns the new executable before it starts.
+                bat.append("set WAITED=0\r\n")
+                        .append(":aligning\r\n")
+                        .append("if exist \"%STAGE%\\").append(ALIGNED_FILE).append("\" goto launch\r\n")
+                        .append("if %WAITED% GEQ ").append(ALIGN_WAIT_SECONDS).append(" goto launch\r\n")
+                        .append("timeout /t 1 /nobreak >NUL\r\n")
+                        .append("set /a WAITED+=1\r\n")
+                        .append("goto aligning\r\n");
+            }
         }
         bat.append(":launch\r\n")
                 .append("if not exist \"%APP%\\").append(exe).append("\" exit /b 1\r\n");
@@ -271,8 +306,7 @@ public enum AddonApp {
             // .NET's write-xor-execute double mapping crashes the helper under emulation.
             bat.append("set DOTNET_EnableWriteXorExecute=0\r\n");
         }
-        // Chromium's sandbox and GPU process do not start under this runtime.
-        bat.append("\"%APP%\\").append(exe).append("\" --no-sandbox --disable-gpu\r\n");
+        bat.append("\"%APP%\\").append(exe).append("\" ").append(chromiumFlags()).append("\r\n");
         return bat.toString();
     }
 }

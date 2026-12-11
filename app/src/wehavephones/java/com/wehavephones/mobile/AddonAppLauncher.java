@@ -2,6 +2,7 @@ package com.wehavephones.mobile;
 
 import android.app.Activity;
 import android.util.Base64;
+import android.util.Log;
 
 import com.wehavephones.R;
 import com.wehavephones.XServerDisplayActivity;
@@ -16,6 +17,7 @@ import com.wehavephones.winhandler.WinHandler;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -33,6 +35,9 @@ import java.util.function.Consumer;
  * bundled. See {@link AddonApp} for what the container needs.
  */
 public final class AddonAppLauncher {
+    private static final String TAG = "AddonAppLauncher";
+    /** How long a fresh install may take before the launcher stops waiting to align it. */
+    private static final long INSTALL_WAIT_MS = 15 * 60 * 1000L;
     private static final int FEED_MAX_BYTES = 64 * 1024;
     private static final long FEED_CACHE_MS = 10 * 60 * 1000L;
     private static final Map<AddonApp, AddonApp.Release> cachedReleases = new EnumMap<>(AddonApp.class);
@@ -254,6 +259,10 @@ public final class AddonAppLauncher {
     private static void start(Activity activity, Container container, AddonApp app, String installVersion,
             Listener listener) {
         configureSettings(container, app);
+        if (app.memorySaving) {
+            new File(stageDir(container, app), AddonApp.ALIGNED_FILE).delete();
+            if (installVersion == null) alignExecutable(container, app);
+        }
         String batGuest = "C:\\" + app.batName();
         if (!FileUtils.write(new File(WeHavePhonesPaths.driveC(container), app.batName()),
                 app.bat(installVersion).getBytes(StandardCharsets.UTF_8))) {
@@ -267,6 +276,7 @@ public final class AddonAppLauncher {
         XServerDisplayActivity session = XServerDisplayActivity.getActiveInstance();
         WinHandler winHandler = session != null && session.isSessionActive() ? session.getWinHandler() : null;
         if (winHandler != null) {
+            if (installVersion != null && app.memorySaving) alignAfterInstall(container, app, installVersion);
             winHandler.exec(WeHavePhonesLaunchPlan.winHandlerCommand(batGuest));
             activity.runOnUiThread(() -> {
                 WeHavePhonesSessionLauncher.launch(activity, container, null);
@@ -284,10 +294,59 @@ public final class AddonAppLauncher {
         File shortcut = ensureShortcut(container, app, batGuest);
         activity.runOnUiThread(() -> {
             if (shortcut != null && WeHavePhonesSessionLauncher.launch(activity, container, shortcut)) {
+                if (installVersion != null && app.memorySaving) alignAfterInstall(container, app, installVersion);
                 listener.onStatus(started, false);
             }
             else {
                 listener.onStatus(activity.getString(R.string.wehavephones_stage_launch_failed), true);
+            }
+        });
+    }
+
+    /**
+     * Page-aligns the installed executable so that Wine maps it from the file
+     * and its processes share it ({@link PeImageAligner}). A file that is
+     * already aligned is left alone. On failure the app still starts, with
+     * its own copy of the executable in each process.
+     */
+    private static void alignExecutable(Container container, AddonApp app) {
+        File exe = findApp(container, app);
+        if (exe == null) return;
+        try {
+            if (PeImageAligner.align(exe)) Log.i(TAG, "Aligned " + exe.getName() + " for shared mapping");
+        }
+        catch (IOException e) {
+            Log.w(TAG, "Could not align " + exe.getName() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * The batch file installs inside the session, records the version and then
+     * waits for {@link AddonApp#ALIGNED_FILE}. This aligns the new executable
+     * once the version appears and writes that file. The batch file starts the
+     * app on its own if this never happens.
+     */
+    private static void alignAfterInstall(Container container, AddonApp app, String version) {
+        File stage = stageDir(container, app);
+        File versionFile = new File(stage, AddonApp.VERSION_FILE);
+        // Only a version written by this install counts, not one left by an earlier one.
+        long since = System.currentTimeMillis() - 2000;
+        Executors.newSingleThreadExecutor().execute(() -> {
+            long deadline = System.currentTimeMillis() + INSTALL_WAIT_MS;
+            while (System.currentTimeMillis() < deadline) {
+                String recorded = versionFile.isFile() && versionFile.lastModified() >= since
+                        ? FileUtils.readString(versionFile) : null;
+                if (recorded != null && recorded.trim().equals(version)) {
+                    alignExecutable(container, app);
+                    FileUtils.write(new File(stage, AddonApp.ALIGNED_FILE), version.getBytes(StandardCharsets.UTF_8));
+                    return;
+                }
+                try {
+                    Thread.sleep(1000);
+                }
+                catch (InterruptedException e) {
+                    return;
+                }
             }
         });
     }

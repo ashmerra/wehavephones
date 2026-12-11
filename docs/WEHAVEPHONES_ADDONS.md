@@ -296,7 +296,7 @@ install and start path:
   the native ARM64 game, which x64 apps cannot load (status `c000007b`), and
   Chromium aborts without `CreateDXGIFactory1`. Wine's own ARM64X builds are
   staged and copied next to the app before each start. Chromium runs with
-  `--no-sandbox --disable-gpu`. CurseForge's .NET mods agent
+  `--no-sandbox --disable-gpu`. CurseForge adds the memory flags below. Its .NET mods agent
   (`Curse.Agent.Host.exe`) crashes with `ExecutionEngineException` under
   emulation unless `DOTNET_EnableWriteXorExecute=0` is set.
 - **WowUp:** it runs unmodified. Its tray icon used to hang the session
@@ -306,6 +306,27 @@ install and start path:
   `C:\ProgramData`. They also keep the app in a signed bundle and turn off
   Electron's RunAsNode fuse, so the earlier `app.asar` patches can no longer
   be applied.
+- **CurseForge memory:** every CurseForge process is an emulated x64
+  Chromium, so the app saves memory in two ways. Measured on a Pixel 8a
+  (8 GB), it used to run seven processes (browser, GPU, network, four
+  renderers and the .NET agent). They peaked at 3.0 to 3.3 GB of PSS with 1 to
+  3 GB more in swap, and Android's low-memory killer closed the session about
+  2.5 minutes after start in both runs. Now:
+  - Chromium runs with `--in-process-gpu --disable-site-isolation-trials
+    --renderer-process-limit=1`. The GPU code stays in the browser process,
+    and the page and its ad frames share one renderer instead of one per site.
+  - The runtime's Wine maps `CurseForge.exe` from its file, so all its
+    processes share one copy instead of reading 235 MB each (see
+    [WEHAVEPHONES_RUNTIME.md](WEHAVEPHONES_RUNTIME.md#shared-image-mapping-in-ntdll)).
+    That needs page-aligned sections, so before each start the launcher
+    rewrites the executable with its sections on 4 KiB boundaries
+    (`PeImageAligner`). This drops its signature, which Wine does not check.
+    After a fresh install or update the batch file waits, up to two minutes,
+    for the launcher to align the new executable before it starts the app.
+  With both, the session stayed open for ten minutes at 3.0 to 3.7 GB of PSS
+  and about 0.6 GB of swap. The renderer is the largest part (up to 1.9 GB),
+  much of it FEX's JIT code buffers, followed by the .NET agent (about
+  0.5 GB). `--js-flags=--jitless` and .NET GC settings did not reduce it.
 - **Settings:** before each start the launcher sets the app to exit when
   closed instead of hiding in the tray (CurseForge `storage.json` →
   `general-settings`, WowUp `preferences.json` → `collapse_to_tray`), turns

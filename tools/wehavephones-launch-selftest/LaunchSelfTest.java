@@ -46,6 +46,7 @@ public final class LaunchSelfTest {
         curseForgeFeed();
         curseForgeBat();
         curseForgeSettings();
+        peImageAligner();
         wowUp();
 
         System.out.println("[launch-selftest] " + checks + " checks, " + failures + " failure(s)");
@@ -754,7 +755,13 @@ public final class LaunchSelfTest {
         String install = AddonApp.CURSEFORGE.bat("1.324.0-41180");
         check("cf launch restores PowerShell first", true,
                 launch.indexOf("if exist \"%PS64%.wehavephones\"") < launch.indexOf(":launch"));
-        check("cf launch runs the app", "\"%APP%\\CurseForge.exe\" --no-sandbox --disable-gpu", lastLine(launch));
+        check("cf launch runs the app with one renderer", "\"%APP%\\CurseForge.exe\" --no-sandbox --disable-gpu"
+                + " --in-process-gpu --disable-site-isolation-trials --renderer-process-limit=1", lastLine(launch));
+        check("cf launch waits for no alignment", false, launch.contains("aligned.txt"));
+        check("cf install waits for alignment after the version", true,
+                install.indexOf("installed-version.txt\" echo") < install.indexOf("if exist \"%STAGE%\\aligned.txt\" goto launch")
+                && install.indexOf("aligned.txt\" goto launch") < install.indexOf(":launch\r\n"));
+        check("cf install alignment wait is bounded", true, install.contains("if %WAITED% GEQ 120 goto launch\r\n"));
         check("cf launch disables W^X for the agent", true, launch.contains("set DOTNET_EnableWriteXorExecute=0\r\n"));
         check("cf launch copies hybrid dxgi", true,
                 launch.contains("copy /y \"%STAGE%\\dxgi.dll\" \"%APP%\\dxgi.dll\""));
@@ -766,6 +773,90 @@ public final class LaunchSelfTest {
         check("cf install records version", true,
                 install.contains(">\"%STAGE%\\installed-version.txt\" echo 1.324.0-41180\r\n"));
         check("cf bat uses CRLF only", false, install.replace("\r\n", "").contains("\n"));
+    }
+
+    /** A small PE32+ file: 512-byte file alignment, a debug directory and a signature at the end. */
+    private static byte[] samplePe(boolean trailingJunk) {
+        int headerSize = 0x400;
+        int[][] sections = {{0x1000, 0x600, 0x400}, {0x2000, 0xa00, 0x200}, {0x3000, 0, 0}, {0x4000, 0xc00, 0x200}};
+        int signature = 0xe00;
+        ByteBuffer b = ByteBuffer.allocate(signature + 16 + (trailingJunk ? 8 : 0)).order(ByteOrder.LITTLE_ENDIAN);
+        b.putShort(0, (short)0x5a4d);
+        b.putInt(0x3c, 0x80);
+        b.putInt(0x80, 0x00004550);
+        b.putShort(0x86, (short)sections.length);
+        b.putShort(0x94, (short)240);
+        int opt = 0x98;
+        b.putShort(opt, (short)0x20b);
+        b.putInt(opt + 32, 0x1000);
+        b.putInt(opt + 36, 0x200);
+        b.putInt(opt + 60, headerSize);
+        b.putInt(opt + 108, 16);
+        b.putInt(opt + 112 + 8 * 4, signature);
+        b.putInt(opt + 112 + 8 * 4 + 4, 16);
+        b.putInt(opt + 112 + 8 * 6, 0x2010);
+        b.putInt(opt + 112 + 8 * 6 + 4, 28);
+        int table = opt + 240;
+        for (int i = 0; i < sections.length; i++) {
+            int entry = table + 40 * i;
+            b.putInt(entry + 8, 0x800);
+            b.putInt(entry + 12, sections[i][0]);
+            b.putInt(entry + 16, sections[i][2]);
+            b.putInt(entry + 20, sections[i][1]);
+            for (int at = 0; at < sections[i][2]; at++) b.put(sections[i][1] + at, (byte)(i + 1));
+        }
+        // The debug entry's data is the first 16 bytes of section 3, at file offset 0xc00.
+        b.putInt(0xa00 + 0x10 + 24, 0xc00);
+        for (int at = 0; at < 16; at++) b.put(signature + at, (byte)0xee);
+        return b.array();
+    }
+
+    private static void peImageAligner() throws Exception {
+        File dir = Files.createTempDirectory("pe-align").toFile();
+        File exe = new File(dir, "App.exe");
+        Files.write(exe.toPath(), samplePe(false));
+        check("pe sample unaligned", false, PeImageAligner.isAligned(exe));
+        check("pe align changes it", true, PeImageAligner.align(exe));
+        check("pe aligned after", true, PeImageAligner.isAligned(exe));
+        check("pe align again is a no-op", false, PeImageAligner.align(exe));
+        ByteBuffer b = ByteBuffer.wrap(Files.readAllBytes(exe.toPath())).order(ByteOrder.LITTLE_ENDIAN);
+        int table = 0x98 + 240;
+        check("pe section 1 moved", 0x1000, b.getInt(table + 20));
+        check("pe section 2 moved", 0x2000, b.getInt(table + 40 + 20));
+        check("pe empty section kept empty", 0, b.getInt(table + 80 + 20));
+        check("pe section 4 moved", 0x3000, b.getInt(table + 120 + 20));
+        check("pe section 1 data", (byte)1, b.get(0x1000 + 0x3ff));
+        check("pe section 2 data", (byte)2, b.get(0x2000));
+        check("pe section 4 data", (byte)4, b.get(0x3000 + 0x1ff));
+        check("pe signature dropped", 0L, b.getLong(0x98 + 112 + 8 * 4));
+        check("pe debug data offset follows its section", 0x3000, b.getInt(0x2000 + 0x10 + 24));
+        check("pe file ends on a page", 0L, b.capacity() % 0x1000L);
+        check("pe no temp file left", 1, dir.list().length);
+
+        File junk = new File(dir, "Junk.exe");
+        byte[] original = samplePe(true);
+        Files.write(junk.toPath(), original);
+        boolean refused = false;
+        try {
+            PeImageAligner.align(junk);
+        }
+        catch (java.io.IOException e) {
+            refused = true;
+        }
+        check("pe refuses unknown trailing data", true, refused);
+        check("pe refused file unchanged", true, java.util.Arrays.equals(original, Files.readAllBytes(junk.toPath())));
+        File text = new File(dir, "Text.exe");
+        Files.write(text.toPath(), "not a program".getBytes(StandardCharsets.UTF_8));
+        refused = false;
+        try {
+            PeImageAligner.isAligned(text);
+        }
+        catch (java.io.IOException e) {
+            refused = true;
+        }
+        check("pe rejects a non-PE file", true, refused);
+        for (File f : dir.listFiles()) f.delete();
+        dir.delete();
     }
 
     private static void curseForgeSettings() {
@@ -811,6 +902,7 @@ public final class LaunchSelfTest {
         long starts = java.util.Arrays.stream(bat.split("\r\n")).filter(line -> line.startsWith("\"%APP%\\WowUp.exe\"")).count();
         check("wowup starts once, with the runtime flags", 1L, starts);
         check("wowup runs no Node patch", false, bat.contains("ELECTRON_RUN_AS_NODE"));
+        check("wowup install waits for no alignment", false, bat.contains("aligned.txt"));
         check("wowup skips the .NET setting", false, bat.contains("DOTNET_"));
         check("wowup skips the startup entry", false, bat.contains("CurrentVersion\\Run"));
         check("wowup bat name", "wehavephones-wowup.bat", AddonApp.WOWUP.batName());
