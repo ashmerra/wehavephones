@@ -129,21 +129,23 @@ public final class TouchSelfTest {
         input.move(2, 700, 300, 100, 100, 60, 0);
         check(sink.scrolls != beforeScroll && !sink.dragging, "two-finger movement scrolls windows without dragging items");
         MobileTouchInput pair = new MobileTouchInput(sink, 8);
-        pair.setUiMode(true);
-        beforeScroll = sink.scrolls;
-        pair.down(40, Zone.UI, 600, 400, 3200);
-        pair.down(41, Zone.UI, 630, 400, 3200);
-        for (int y = 392; y >= 200; y -= 8) {
-            float trailing = Math.min(400, y + 64);
-            pair.updateMultiPosition(40, 600, y);
-            pair.updateMultiPosition(41, 630, trailing);
-            pair.move(40, 600, y, 100, 100, 60, 0);
-            pair.move(41, 630, trailing, 100, 100, 60, 0);
+        for (boolean menus : new boolean[]{true, false}) {
+            pair.setUiMode(menus);
+            beforeScroll = sink.scrolls;
+            pair.down(40, Zone.UI, 600, 400, 3200);
+            pair.down(41, Zone.UI, 630, 400, 3200);
+            for (int y = 392; y >= 200; y -= 8) {
+                float trailing = Math.min(400, y + 64);
+                pair.updateMultiPosition(40, 600, y);
+                pair.updateMultiPosition(41, 630, trailing);
+                pair.move(40, 600, y, 100, 100, 60, 0);
+                pair.move(41, 630, trailing, 100, 100, 60, 0);
+            }
+            pair.up(40);
+            pair.up(41);
+            check(sink.scrolls < beforeScroll, "close fingers scroll a window up even when one trails the other in "
+                    + (menus ? "Menus" : "Play"));
         }
-        pair.up(41);
-        pair.up(40);
-        check(sink.scrolls < beforeScroll, "close fingers scroll a window up even when one trails the other");
-        pair.setUiMode(false);
         beforeScroll = sink.scrolls;
         pair.down(42, Zone.CAMERA, 600, 250, 3300);
         pair.down(43, Zone.CAMERA, 660, 250, 3300);

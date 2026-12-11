@@ -234,9 +234,12 @@ public final class MobileTouchInput {
                     setCamera(false);
                 }
             } else if (multiMode == MULTI_PENDING) {
-                // Menus always scroll, even when one finger starts moving first.
-                if (!uiMode && Math.abs(distance - multiDistance) > slop * 3) multiMode = MULTI_PINCH;
-                else if (Math.abs(centerY - multiY) > slop * (uiMode ? 1 : 3)) multiMode = MULTI_SCROLL;
+                // Over the UI, a staggered scroll can also change the distance between
+                // fingers. In Play, require them to move in opposite directions to pinch there.
+                boolean cameraPair = a.zone == Zone.CAMERA;
+                if (!uiMode && Math.abs(distance - multiDistance) > slop * 3
+                        && (cameraPair || movesInOppositeDirections(a, b))) multiMode = MULTI_PINCH;
+                else if (Math.abs(centerY - multiY) > slop * (cameraPair ? 3 : 1)) multiMode = MULTI_SCROLL;
             }
             if (multiMode != MULTI_MIXED) {
                 float delta = multiMode == MULTI_PINCH ? distance - multiDistance : centerY - multiY;
