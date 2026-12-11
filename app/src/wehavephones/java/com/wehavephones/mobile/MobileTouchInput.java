@@ -51,6 +51,7 @@ public final class MobileTouchInput {
     private boolean inspectMode;
     private int drag = -1, multiA = -1, multiB = -1;
     private float multiDistance, multiY;
+    private static final int MULTI_PENDING = 0, MULTI_PINCH = 1, MULTI_SCROLL = 2, MULTI_MIXED = 3;
     private int multiMode;
     private boolean runReach, runArmed, autoRun;
     private long runTargetSince = -1;
@@ -133,19 +134,23 @@ public final class MobileTouchInput {
         if (drag != -1 && (zone == Zone.UI || zone == Zone.CAMERA)) fingers.get(id).consumed = true;
         if (zone == Zone.STICK) stick = id;
         else if (zone == Zone.CAMERA && camera == -1) camera = id;
-        // Pair only fingers in the same gesture area. A spell tap must stay independent
-        // from the camera finger during three-finger movement/camera/casting.
         if (multiA == -1 && drag == -1 && (zone == Zone.CAMERA || zone == Zone.UI)) {
             for (Map.Entry<Integer, Finger> entry : fingers.entrySet()) {
                 Finger other = entry.getValue();
-                if (entry.getKey() == id || other.zone != zone || other.consumed) continue;
+                if (entry.getKey() == id || other.consumed) continue;
+                boolean mixed = other.zone != zone;
+                // A fresh pinch can span the camera boundary. Keep a tap beside an
+                // active camera drag independent so it can still cast a spell.
+                if (mixed && (uiMode || other.dragged || (other.zone != Zone.CAMERA && other.zone != Zone.UI))) continue;
                 multiA = entry.getKey();
                 multiB = id;
                 multiDistance = (float)Math.hypot(other.x - x, other.y - y);
                 multiY = (other.y + y) / 2;
-                multiMode = 0;
-                other.consumed = fingers.get(id).consumed = true;
-                setCamera(false);
+                multiMode = mixed ? MULTI_MIXED : MULTI_PENDING;
+                if (!mixed) {
+                    other.consumed = fingers.get(id).consumed = true;
+                    setCamera(false);
+                }
                 break;
             }
         }
@@ -205,7 +210,7 @@ public final class MobileTouchInput {
 
     /** Supply both paired positions before interpreting one Android move event. */
     public void updateMultiPosition(int id, float x, float y) {
-        if (id != multiA && id != multiB) return;
+        if (multiMode == MULTI_MIXED || (id != multiA && id != multiB)) return;
         Finger finger = fingers.get(id);
         if (finger != null) { finger.x = x; finger.y = y; }
     }
@@ -222,20 +227,27 @@ public final class MobileTouchInput {
             if (a == null || b == null) return;
             float distance = (float)Math.hypot(a.x - b.x, a.y - b.y);
             float centerY = (a.y + b.y) / 2;
-            if (multiMode == 0) {
-                // Over windows and chat two fingers always scroll, at any distance apart and
-                // even when one finger starts moving before the other. Only the camera pinches.
-                if (a.zone == Zone.CAMERA && Math.abs(distance - multiDistance) > slop * 3) multiMode = 1;
-                else if (Math.abs(centerY - multiY) > slop * (a.zone == Zone.CAMERA ? 3 : 1)) multiMode = 2;
+            if (multiMode == MULTI_MIXED) {
+                if (Math.abs(distance - multiDistance) >= slop * 4 && movesInOppositeDirections(a, b)) {
+                    multiMode = MULTI_PINCH;
+                    a.consumed = b.consumed = true;
+                    setCamera(false);
+                }
+            } else if (multiMode == MULTI_PENDING) {
+                // Menus always scroll, even when one finger starts moving first.
+                if (!uiMode && Math.abs(distance - multiDistance) > slop * 3) multiMode = MULTI_PINCH;
+                else if (Math.abs(centerY - multiY) > slop * (uiMode ? 1 : 3)) multiMode = MULTI_SCROLL;
             }
-            float delta = multiMode == 1 ? distance - multiDistance : centerY - multiY;
-            int clicks = multiMode == 0 ? 0 : (int)(delta / (slop * 4));
-            if (clicks != 0) {
-                sink.scroll((a.x + b.x) / 2, centerY, Math.max(-4, Math.min(4, clicks)));
-                if (multiMode == 1) multiDistance = distance;
-                else multiY = centerY;
+            if (multiMode != MULTI_MIXED) {
+                float delta = multiMode == MULTI_PINCH ? distance - multiDistance : centerY - multiY;
+                int clicks = multiMode == MULTI_PENDING ? 0 : (int)(delta / (slop * 4));
+                if (clicks != 0) {
+                    sink.scroll((a.x + b.x) / 2, centerY, Math.max(-4, Math.min(4, clicks)));
+                    if (multiMode == MULTI_PINCH) multiDistance = distance;
+                    else multiY = centerY;
+                }
+                return;
             }
-            return;
         }
         if (id == stick) {
             setKey(Key.LEFT, x - stickX < -radius * .24f);
@@ -287,6 +299,14 @@ public final class MobileTouchInput {
             }
             if (drag == id) sink.hover(x, y);
         }
+    }
+
+    private boolean movesInOppositeDirections(Finger a, Finger b) {
+        float axisX = b.startX - a.startX, axisY = b.startY - a.startY;
+        float minimum = slop * multiDistance;
+        float alongA = (a.x - a.startX) * axisX + (a.y - a.startY) * axisY;
+        float alongB = (b.x - b.startX) * axisX + (b.y - b.startY) * axisY;
+        return (alongA > minimum && alongB < -minimum) || (alongA < -minimum && alongB > minimum);
     }
 
     public void up(int id) {

@@ -371,7 +371,7 @@ Action Bar 2 when that bar is turned on there.
 | Movement | Left stick, including diagonal movement and strafing |
 | Auto run | Hold the stick on the runner until blue and release, or Menu → Movement |
 | Camera turn | Drag anywhere in the game in Play, away from the native keys and the stick |
-| Camera zoom | Pinch with two fingers in the camera area |
+| Camera zoom | In Play, bring two fingers together to zoom out or spread them to zoom in |
 | Drag a window, slider, spellbook entry or bag item | Menus, then drag |
 | Scroll a list | Two fingers in Menus, at any distance apart. Over windows and chat they always scroll |
 | Jump, nearest enemy, interact with the selected target | Jump, Target and Use |

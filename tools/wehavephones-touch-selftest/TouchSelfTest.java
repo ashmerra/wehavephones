@@ -129,6 +129,7 @@ public final class TouchSelfTest {
         input.move(2, 700, 300, 100, 100, 60, 0);
         check(sink.scrolls != beforeScroll && !sink.dragging, "two-finger movement scrolls windows without dragging items");
         MobileTouchInput pair = new MobileTouchInput(sink, 8);
+        pair.setUiMode(true);
         beforeScroll = sink.scrolls;
         pair.down(40, Zone.UI, 600, 400, 3200);
         pair.down(41, Zone.UI, 630, 400, 3200);
@@ -142,6 +143,7 @@ public final class TouchSelfTest {
         pair.up(41);
         pair.up(40);
         check(sink.scrolls < beforeScroll, "close fingers scroll a window up even when one trails the other");
+        pair.setUiMode(false);
         beforeScroll = sink.scrolls;
         pair.down(42, Zone.CAMERA, 600, 250, 3300);
         pair.down(43, Zone.CAMERA, 660, 250, 3300);
@@ -166,6 +168,24 @@ public final class TouchSelfTest {
         pair.up(47);
         pair.up(46);
         check(sink.scrolls > beforeScroll, "wide camera fingers moving together scroll");
+        for (Zone leftZone : new Zone[]{Zone.CAMERA, Zone.UI}) {
+            for (Zone rightZone : new Zone[]{Zone.CAMERA, Zone.UI}) {
+                pair.setUiMode(false);
+                beforeScroll = sink.scrolls;
+                int beforeClicks = sink.clicks;
+                pair.down(48, leftZone, 450, 250, 3600);
+                pair.down(49, rightZone, 750, 250, 3600);
+                pair.updateMultiPosition(48, 490, 250);
+                pair.updateMultiPosition(49, 710, 250);
+                pair.move(48, 490, 250, 100, 100, 60, 3616);
+                pair.move(49, 710, 250, 100, 100, 60, 3616);
+                check(sink.scrolls < beforeScroll && !sink.camera, "fresh Play pinch zooms out from "
+                        + leftZone + " and " + rightZone);
+                pair.up(48);
+                pair.up(49);
+                check(sink.clicks == beforeClicks, "lifting a Play pinch never clicks");
+            }
+        }
         input.setUiMode(false);
         sink.events.clear();
         input.down(30, Zone.TARGET, 900, 600, 4000);
