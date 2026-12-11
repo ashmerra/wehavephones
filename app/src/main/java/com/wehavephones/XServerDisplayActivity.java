@@ -74,6 +74,7 @@ import com.wehavephones.inputcontrols.InputControlsManager;
 import com.wehavephones.inputcontrols.GamepadState;
 import com.wehavephones.math.Mathf;
 import com.wehavephones.renderer.GLRenderer;
+import com.wehavephones.renderer.GPUImage;
 import com.wehavephones.widget.FrameRating;
 import com.wehavephones.widget.ImeBridgeEditText;
 import com.wehavephones.widget.InputControlsView;
@@ -1621,18 +1622,6 @@ import java.util.concurrent.Executors;
                 for (Map.Entry<String, String> entry : plan.env.entrySet()) {
                     if (!envVars.has(entry.getKey())) envVars.put(entry.getKey(), entry.getValue());
                 }
-                // On non-Adreno GPUs using the compat layer with D3D11, disable d3d12.dll so
-                // Battle.net launches (which omit -d3d11) and first-run hwDetect=1 cannot
-                // fall into vkd3d-proton D3D12 (which hangs the GPU queue on Mali and PowerVR).
-                if (plan.vulkanCompatLayer && "-d3d11".equalsIgnoreCase(plan.wowApiArg)) {
-                    String overrides = envVars.get("WINEDLLOVERRIDES");
-                    if (overrides == null || overrides.isEmpty()) {
-                        envVars.put("WINEDLLOVERRIDES", "d3d12,d3d12core=d");
-                    }
-                    else if (!overrides.contains("d3d12")) {
-                        envVars.put("WINEDLLOVERRIDES", overrides + ";d3d12,d3d12core=d");
-                    }
-                }
             }
             else if (!envVars.has("ADRENOTOOLS_DRIVER_PATH") && !envVars.has("ADRENOTOOLS_DRIVER_NAME") &&
                 GPUInformation.mayBeAdreno(this)) {
@@ -1640,21 +1629,10 @@ import java.util.concurrent.Executors;
                 new AdrenotoolsManager(this).setDriverById(envVars, imageFs, driverId);
             }
 
-            // When using the system Vulkan driver through libvulkan_wrapper.so, route it through
-            // our proxy so vkEnumeratePhysicalDevices() queries the available device count first
-            // (PowerVR C-Series leaves count > 1 with NULL trailing entries when passed count=16).
-            if (!envVars.has("ADRENOTOOLS_DRIVER_PATH") && !envVars.has("ADRENOTOOLS_DRIVER_NAME") &&
-                !envVars.has("WEHAVEPHONES_SYSVK_PROXY")) {
-                String nativeLibDir = getApplicationInfo().nativeLibraryDir;
-                File sysvkHook = new File(nativeLibDir, "libwehavephones_sysvk_hook.so");
-                File sysvkProxy = new File(nativeLibDir, "libwehavephones_sysvk_proxy.so");
-                if (sysvkHook.isFile() && sysvkProxy.isFile()) {
-                    File tmpDir = new File(rootDir, "usr/tmp");
-                    tmpDir.mkdirs();
-                    envVars.put("ADRENOTOOLS_DRIVER_PATH", tmpDir.getAbsolutePath());
-                    envVars.put("ADRENOTOOLS_HOOKS_PATH", imageFs.getLibDir().getAbsolutePath());
-                    envVars.put("WEHAVEPHONES_SYSVK_PROXY", sysvkProxy.getAbsolutePath());
-                }
+            // PowerVR (Pixel 11) workarounds. Only a PowerVR plan, or WEHAVEPHONES_POWERVR=1
+            // for testing, turns these on, so every other GPU keeps its usual session.
+            if ((plan != null && plan.powervr) || "1".equals(envVars.get("WEHAVEPHONES_POWERVR"))) {
+                applyPowerVrWorkarounds(envVars, rootDir);
             }
 
             // Vulkan version exposed by wrapper (vanilla uses 1.3.x).
@@ -1739,6 +1717,44 @@ import java.util.concurrent.Executors;
         if (t.isEmpty()) return;
         if (sb.length() > 0) sb.append(',');
         sb.append(t);
+    }
+
+    /**
+     * Session setup for PowerVR GPUs (Pixel 11 with the C-Series GPU).
+     * <ul>
+     * <li>Its system driver leaves NULL device slots when libvulkan_wrapper.so asks for 16
+     * physical devices, which crashed Wine at startup. The wrapper loads the system driver
+     * through a small proxy that asks for the real count first.</li>
+     * <li>Battle.net starts WoW without -d3d11, and on a first run WoW picks D3D12 when
+     * d3d12.dll loads. vkd3d-proton hangs the PowerVR queue, so D3D12 is turned off.</li>
+     * <li>Its buffers are not CPU coherent. DRI3 frames are read under a fresh lock for each
+     * copy, and windows keep the plain uploaded texture instead of a shared hardware buffer
+     * that stayed locked for good, which showed stale lines and stripes.</li>
+     * </ul>
+     */
+    private void applyPowerVrWorkarounds(EnvVars envVars, File rootDir) {
+        envVars.put("WEHAVEPHONES_POWERVR", "1");
+        String nativeLibDir = getApplicationInfo().nativeLibraryDir;
+        File sysvkHook = new File(nativeLibDir, "libwehavephones_sysvk_hook.so");
+        File sysvkProxy = new File(nativeLibDir, "libwehavephones_sysvk_proxy.so");
+        if (!envVars.has("ADRENOTOOLS_DRIVER_PATH") && !envVars.has("ADRENOTOOLS_DRIVER_NAME")
+                && !envVars.has("WEHAVEPHONES_SYSVK_PROXY") && sysvkHook.isFile() && sysvkProxy.isFile()) {
+            File tmpDir = new File(rootDir, "usr/tmp");
+            tmpDir.mkdirs();
+            envVars.put("ADRENOTOOLS_DRIVER_PATH", tmpDir.getAbsolutePath());
+            envVars.put("ADRENOTOOLS_HOOKS_PATH", imageFs.getLibDir().getAbsolutePath());
+            envVars.put("WEHAVEPHONES_SYSVK_PROXY", sysvkProxy.getAbsolutePath());
+        }
+
+        String overrides = envVars.get("WINEDLLOVERRIDES");
+        if (overrides.isEmpty()) envVars.put("WINEDLLOVERRIDES", "d3d12,d3d12core=d");
+        else if (!overrides.contains("d3d12")) envVars.put("WINEDLLOVERRIDES", overrides + ";d3d12,d3d12core=d");
+
+        GPUImage.setLockPerCopy(true);
+        PresentExtension present = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
+        if (present != null) present.setUploadWindowTexture(true);
+        Log.i(TAG_GUEST_DEBUG, "PowerVR workarounds: sysvkProxy=" + envVars.has("WEHAVEPHONES_SYSVK_PROXY")
+                + " WINEDLLOVERRIDES=" + envVars.get("WINEDLLOVERRIDES"));
     }
 
     private static String computeWrapperVkVersion(String vulkanVersion) {

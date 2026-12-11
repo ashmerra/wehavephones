@@ -133,6 +133,7 @@ typedef struct {
     PFN_vkAllocateDescriptorSets allocateDescriptorSets;
     PFN_vkQueueWaitIdle queueWaitIdle;
     PFN_vkQueuePresentKHR queuePresentKHR;
+    int powervr;
     int bgra8StorageCompat;
     PFN_vkCreateImage createImage;
     int splitMultiDraw;
@@ -142,8 +143,9 @@ typedef struct {
 } DeviceEntry;
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t copyBufferToImageLock = PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t descriptorAllocLock = PTHREAD_MUTEX_INITIALIZER;
+/* One lock for both PowerVR upload paths: see copyBufferToImage2. Recursive so a
+   BCn layer above this one can allocate while its own copy holds it. */
+static pthread_mutex_t powervrUploadLock = PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
 static InstanceEntry instances[MAX_ENTRIES];
 static DeviceEntry devices[MAX_ENTRIES];
 static InstanceEntry lastInstance;
@@ -187,6 +189,31 @@ static DeviceEntry findDevice(const void *handle) {
     return found;
 }
 
+#define VENDOR_ID_ARM 0x13B5
+#define VENDOR_ID_IMAGINATION 0x1010
+
+static uint32_t vendorOf(const InstanceEntry *entry, VkPhysicalDevice physicalDevice) {
+    PFN_vkGetPhysicalDeviceProperties properties = entry->nextGipa
+            ? (PFN_vkGetPhysicalDeviceProperties)entry->nextGipa(entry->instance, "vkGetPhysicalDeviceProperties") : NULL;
+    if (!properties) return 0;
+    VkPhysicalDeviceProperties native;
+    memset(&native, 0, sizeof(native));
+    properties(physicalDevice, &native);
+    return native.vendorID;
+}
+
+/*
+ * The PowerVR workarounds (BGRA8 storage, upload locking and the wait before
+ * present) only run on Imagination GPUs, such as the Pixel 11's C-Series.
+ * WEHAVEPHONES_VULKAN_COMPAT_POWERVR=1 forces them on another driver for
+ * testing, and 0 turns them off.
+ */
+static int isPowerVR(const InstanceEntry *entry, VkPhysicalDevice physicalDevice) {
+    const char *value = getenv("WEHAVEPHONES_VULKAN_COMPAT_POWERVR");
+    if (value && *value) return value[0] == '1';
+    return vendorOf(entry, physicalDevice) == VENDOR_ID_IMAGINATION;
+}
+
 static int isBcFormat(VkFormat format) {
     return format >= VK_FORMAT_BC1_RGB_UNORM_BLOCK && format <= VK_FORMAT_BC7_SRGB_BLOCK;
 }
@@ -207,7 +234,8 @@ static void addEmulatedFeatures(const InstanceEntry *entry, VkPhysicalDevice phy
                                 VkFormat format, VkFormatProperties2 *properties) {
     if (!entry->formatProperties || !properties) return;
     if (format == VK_FORMAT_B8G8R8A8_UNORM) {
-        if (!(properties->formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT)) {
+        if (!(properties->formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT)
+                && isPowerVR(entry, physicalDevice)) {
             VkFormatProperties rgba;
             memset(&rgba, 0, sizeof(rgba));
             entry->formatProperties(physicalDevice, VK_FORMAT_R8G8B8A8_UNORM, &rgba);
@@ -293,7 +321,8 @@ static VKAPI_ATTR VkResult VKAPI_CALL layerGetPhysicalDeviceImageFormatPropertie
     if (!entry.imageFormatProperties) return VK_ERROR_INITIALIZATION_FAILED;
     VkResult result = entry.imageFormatProperties(physicalDevice, format, type, tiling, usage, flags, properties);
     if (result == VK_ERROR_FORMAT_NOT_SUPPORTED && format == VK_FORMAT_B8G8R8A8_UNORM
-            && (usage & VK_IMAGE_USAGE_STORAGE_BIT) && !(flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT)) {
+            && (usage & VK_IMAGE_USAGE_STORAGE_BIT) && !(flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT)
+            && isPowerVR(&entry, physicalDevice)) {
         result = entry.imageFormatProperties(physicalDevice, format, type, tiling, usage,
                 flags | VK_IMAGE_CREATE_EXTENDED_USAGE_BIT, properties);
         if (!loggedBgra8StorageQuery) {
@@ -315,7 +344,8 @@ static VkResult getImageFormatProperties2(
     VkResult result = next(physicalDevice, info, properties);
     if (result == VK_ERROR_FORMAT_NOT_SUPPORTED && info && info->format == VK_FORMAT_B8G8R8A8_UNORM
             && (info->usage & VK_IMAGE_USAGE_STORAGE_BIT)
-            && !(info->flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT)) {
+            && !(info->flags & VK_IMAGE_CREATE_EXTENDED_USAGE_BIT)
+            && isPowerVR(&entry, physicalDevice)) {
         VkPhysicalDeviceImageFormatInfo2 retry = *info;
         retry.flags |= VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
         result = next(physicalDevice, &retry, properties);
@@ -518,18 +548,10 @@ static VKAPI_ATTR void VKAPI_CALL layerCmdDrawIndexedIndirect(VkCommandBuffer co
  * WEHAVEPHONES_VULKAN_COMPAT_RELEASE_POOLS=1 to force this on another driver,
  * or 0 to turn it off.
  */
-#define VENDOR_ID_ARM 0x13B5
-
 static int releasesPoolMemory(const InstanceEntry *entry, VkPhysicalDevice physicalDevice) {
     const char *value = getenv("WEHAVEPHONES_VULKAN_COMPAT_RELEASE_POOLS");
     if (value && *value) return value[0] == '1';
-    PFN_vkGetPhysicalDeviceProperties properties = entry->nextGipa
-            ? (PFN_vkGetPhysicalDeviceProperties)entry->nextGipa(entry->instance, "vkGetPhysicalDeviceProperties") : NULL;
-    if (!properties) return 0;
-    VkPhysicalDeviceProperties native;
-    memset(&native, 0, sizeof(native));
-    properties(physicalDevice, &native);
-    return native.vendorID == VENDOR_ID_ARM;
+    return vendorOf(entry, physicalDevice) == VENDOR_ID_ARM;
 }
 
 static VKAPI_ATTR VkResult VKAPI_CALL layerResetCommandPool(VkDevice device, VkCommandPool commandPool,
@@ -591,11 +613,16 @@ static VKAPI_ATTR VkResult VKAPI_CALL layerCreateDevice(
     entry.createShaderModule = (PFN_vkCreateShaderModule)nextGdpa(*device, "vkCreateShaderModule");
     entry.createGraphicsPipelines = (PFN_vkCreateGraphicsPipelines)nextGdpa(*device, "vkCreateGraphicsPipelines");
     entry.createComputePipelines = (PFN_vkCreateComputePipelines)nextGdpa(*device, "vkCreateComputePipelines");
-    entry.allocateDescriptorSets = (PFN_vkAllocateDescriptorSets)nextGdpa(*device, "vkAllocateDescriptorSets");
-    entry.queueWaitIdle = (PFN_vkQueueWaitIdle)nextGdpa(*device, "vkQueueWaitIdle");
-    entry.queuePresentKHR = (PFN_vkQueuePresentKHR)nextGdpa(*device, "vkQueuePresentKHR");
-    entry.bgra8StorageCompat = needsBgra8StorageCompat(&instance, physicalDevice);
-    entry.createImage = (PFN_vkCreateImage)nextGdpa(*device, "vkCreateImage");
+    entry.powervr = isPowerVR(&instance, physicalDevice);
+    if (entry.powervr) {
+        entry.allocateDescriptorSets = (PFN_vkAllocateDescriptorSets)nextGdpa(*device, "vkAllocateDescriptorSets");
+        entry.queueWaitIdle = (PFN_vkQueueWaitIdle)nextGdpa(*device, "vkQueueWaitIdle");
+        entry.queuePresentKHR = (PFN_vkQueuePresentKHR)nextGdpa(*device, "vkQueuePresentKHR");
+        entry.bgra8StorageCompat = needsBgra8StorageCompat(&instance, physicalDevice);
+        entry.createImage = (PFN_vkCreateImage)nextGdpa(*device, "vkCreateImage");
+        fprintf(stderr, LOG_PREFIX "PowerVR workarounds on (BGRA8 storage %s)\n",
+                entry.bgra8StorageCompat ? "emulated" : "native");
+    }
     entry.splitMultiDraw = splitMultiDraw;
     entry.drawIndirect = (PFN_vkCmdDrawIndirect)nextGdpa(*device, "vkCmdDrawIndirect");
     entry.drawIndexedIndirect = (PFN_vkCmdDrawIndexedIndirect)nextGdpa(*device, "vkCmdDrawIndexedIndirect");
@@ -653,7 +680,7 @@ static PFN_vkCmdCopyBufferToImage topCopyBufferToImage(void) {
  * replacement images undecoded. Regions with extension structs pass through.
  */
 static void copyBufferToImage2(VkCommandBuffer commandBuffer, const CopyBufferToImageInfo2 *info,
-                               PFN_CmdCopyBufferToImage2 next) {
+                               PFN_CmdCopyBufferToImage2 next, int serialize) {
     PFN_vkCmdCopyBufferToImage copy = topCopyBufferToImage();
     int plain = copy && !info->pNext && info->regionCount <= 64;
     for (uint32_t i = 0; plain && i < info->regionCount; i++) {
@@ -675,30 +702,29 @@ static void copyBufferToImage2(VkCommandBuffer commandBuffer, const CopyBufferTo
         regions[i].imageExtent = region->imageExtent;
     }
     /*
-     * libbcn_layer.so accesses its per-device descriptor_pools vector and
-     * calls vkAllocateDescriptorSets on descriptor_pools.back() inside
-     * BCnLayer_CmdCopyBufferToImage without a mutex. Concurrent uploads
-     * (e.g. dxvk-cs + upload threads) race inside PowerVR's
-     * IMG_vkAllocateDescriptorSets chunk array resize and trigger a
-     * double-free (Scudo invalid chunk state). Serialize the call here.
+     * On PowerVR, concurrent DXVK uploads crashed with a Scudo double free in
+     * IMG_vkAllocateDescriptorSets: the BCn decoder allocates descriptor sets
+     * inside this copy while DXVK allocates its own on another thread. The copy
+     * and every descriptor set allocation share one lock, so they never overlap
+     * in the driver, wherever the BCn layer sits.
      */
-    pthread_mutex_lock(&copyBufferToImageLock);
+    if (serialize) pthread_mutex_lock(&powervrUploadLock);
     copy(commandBuffer, info->srcBuffer, info->dstImage, info->dstImageLayout, info->regionCount, regions);
-    pthread_mutex_unlock(&copyBufferToImageLock);
+    if (serialize) pthread_mutex_unlock(&powervrUploadLock);
 }
 
 static VKAPI_ATTR VkResult VKAPI_CALL layerAllocateDescriptorSets(
         VkDevice device, const VkDescriptorSetAllocateInfo *allocateInfo, VkDescriptorSet *descriptorSets) {
     DeviceEntry entry = findDevice(device);
     if (!entry.allocateDescriptorSets) return VK_ERROR_INITIALIZATION_FAILED;
-    pthread_mutex_lock(&descriptorAllocLock);
+    pthread_mutex_lock(&powervrUploadLock);
     VkResult result = entry.allocateDescriptorSets(device, allocateInfo, descriptorSets);
-    pthread_mutex_unlock(&descriptorAllocLock);
+    pthread_mutex_unlock(&powervrUploadLock);
     return result;
 }
 
 /*
- * Winlator's PresentExtension ignores DRI3 wait_fence and immediately locks
+ * PowerVR only. Winlator's PresentExtension ignores DRI3 wait_fence and immediately locks
  * and reads the swapchain AHardwareBuffer on the CPU. Without waiting for
  * PowerVR to finish rendering and resolving the swapchain image before
  * vkQueuePresentKHR hands it to X11, PresentExtension periodically reads
@@ -720,12 +746,14 @@ static VKAPI_ATTR VkResult VKAPI_CALL layerQueuePresentKHR(
 
 static VKAPI_ATTR void VKAPI_CALL layerCmdCopyBufferToImage2(VkCommandBuffer commandBuffer, const CopyBufferToImageInfo2 *info) {
     DeviceEntry entry = findDevice(commandBuffer);
-    copyBufferToImage2(commandBuffer, info, entry.copyBufferToImage2 ? entry.copyBufferToImage2 : entry.copyBufferToImage2Khr);
+    copyBufferToImage2(commandBuffer, info, entry.copyBufferToImage2 ? entry.copyBufferToImage2 : entry.copyBufferToImage2Khr,
+                       entry.powervr);
 }
 
 static VKAPI_ATTR void VKAPI_CALL layerCmdCopyBufferToImage2Khr(VkCommandBuffer commandBuffer, const CopyBufferToImageInfo2 *info) {
     DeviceEntry entry = findDevice(commandBuffer);
-    copyBufferToImage2(commandBuffer, info, entry.copyBufferToImage2Khr ? entry.copyBufferToImage2Khr : entry.copyBufferToImage2);
+    copyBufferToImage2(commandBuffer, info, entry.copyBufferToImage2Khr ? entry.copyBufferToImage2Khr : entry.copyBufferToImage2,
+                       entry.powervr);
 }
 
 
@@ -953,8 +981,8 @@ LAYER_EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL WeHavePhonesVulkanCompat_G
     if (!strcmp(name, "vkCreateGraphicsPipelines") && entry.createGraphicsPipelines) return (PFN_vkVoidFunction)layerCreateGraphicsPipelines;
     if (!strcmp(name, "vkCreateComputePipelines") && entry.createComputePipelines) return (PFN_vkVoidFunction)layerCreateComputePipelines;
     if (!strcmp(name, "vkResetCommandPool") && entry.resetCommandPool) return (PFN_vkVoidFunction)layerResetCommandPool;
-    if (!strcmp(name, "vkAllocateDescriptorSets") && entry.allocateDescriptorSets) return (PFN_vkVoidFunction)layerAllocateDescriptorSets;
-    if (entry.bgra8StorageCompat && !strcmp(name, "vkQueuePresentKHR") && entry.queuePresentKHR) return (PFN_vkVoidFunction)layerQueuePresentKHR;
+    if (entry.powervr && !strcmp(name, "vkAllocateDescriptorSets") && entry.allocateDescriptorSets) return (PFN_vkVoidFunction)layerAllocateDescriptorSets;
+    if (entry.powervr && !strcmp(name, "vkQueuePresentKHR") && entry.queuePresentKHR) return (PFN_vkVoidFunction)layerQueuePresentKHR;
     if (entry.bgra8StorageCompat && !strcmp(name, "vkCreateImage") && entry.createImage) return (PFN_vkVoidFunction)layerCreateImage;
     if (entry.splitMultiDraw && !strcmp(name, "vkCmdDrawIndirect") && entry.drawIndirect) return (PFN_vkVoidFunction)layerCmdDrawIndirect;
     if (entry.splitMultiDraw && !strcmp(name, "vkCmdDrawIndexedIndirect") && entry.drawIndexedIndirect) return (PFN_vkVoidFunction)layerCmdDrawIndexedIndirect;

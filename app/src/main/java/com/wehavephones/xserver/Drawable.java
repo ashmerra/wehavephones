@@ -147,7 +147,7 @@ public class Drawable extends XResource {
         if ((dstY + height) > this.height) height = (short)(this.height - dstY);
 
         if (gcFunction == GraphicsContext.Function.COPY) {
-            if (drawable.getTexture() instanceof GPUImage && ((GPUImage)drawable.getTexture()).hasHardwareBuffer()) {
+            if (drawable.getTexture() instanceof GPUImage && ((GPUImage)drawable.getTexture()).readsPerCopy()) {
                 ((GPUImage)drawable.getTexture()).copyAreaToBuffer(srcX, srcY, dstX, dstY, width, height, this.getStride(), this.data);
             }
             else {

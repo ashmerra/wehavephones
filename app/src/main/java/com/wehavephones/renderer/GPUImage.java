@@ -10,6 +10,7 @@ public class GPUImage extends Texture {
     private ByteBuffer virtualData;
     private short stride;
     private static boolean supported = false;
+    private static volatile boolean lockPerCopy = false;
 
     static {
         System.loadLibrary("wehavephones");
@@ -29,17 +30,34 @@ public class GPUImage extends Texture {
         }
     }
     
+    /**
+     * PowerVR only. Its buffers are not CPU coherent, so a buffer locked once and read for
+     * good showed stale lines. DRI3 buffers then stay unlocked and every copy out of them
+     * takes a fresh read lock (copyAreaToBuffer). Other GPUs keep the single lock.
+     */
+    public static void setLockPerCopy(boolean enabled) {
+        lockPerCopy = enabled;
+    }
+
     public GPUImage(int socketFd) {
         hardwareBufferPtr = hardwareBufferFromSocket(socketFd);
-        if (hardwareBufferPtr != 0) {
+        if (hardwareBufferPtr != 0 && lockPerCopy) {
             stride = getHardwareBufferStride(hardwareBufferPtr);
+        } else if (hardwareBufferPtr != 0) {
+            virtualData = lockHardwareBuffer(hardwareBufferPtr);
+            if (virtualData == null) {
+                System.err.println("Error: Failed to lock hardware buffer");
+                destroyHardwareBuffer(hardwareBufferPtr, false);
+                hardwareBufferPtr = 0;
+            }
         } else {
             System.err.println("Error: Failed to create hardware buffer");
         }
     }
 
-    public boolean hasHardwareBuffer() {
-        return hardwareBufferPtr != 0;
+    /** True for a DRI3 buffer read with a fresh lock per copy (see setLockPerCopy). */
+    public boolean readsPerCopy() {
+        return hardwareBufferPtr != 0 && virtualData == null;
     }
 
     public void copyAreaToBuffer(short srcX, short srcY, short dstX, short dstY, short width, short height, short dstStride, ByteBuffer dstData) {

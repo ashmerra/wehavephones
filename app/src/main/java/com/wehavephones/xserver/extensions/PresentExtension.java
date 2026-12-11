@@ -5,6 +5,8 @@ import static com.wehavephones.xserver.XClientRequestHandler.RESPONSE_CODE_SUCCE
 import android.os.SystemClock;
 import android.util.SparseArray;
 
+import com.wehavephones.renderer.GPUImage;
+import com.wehavephones.renderer.Texture;
 import com.wehavephones.xconnector.XInputStream;
 import com.wehavephones.xconnector.XOutputStream;
 import com.wehavephones.xconnector.XStreamLock;
@@ -44,6 +46,7 @@ public class PresentExtension implements Extension {
     private boolean hidden;
     private boolean bootFrameCap;
     private boolean smallWindowFrameCap;
+    private volatile boolean uploadWindowTexture;
 
     private static abstract class ClientOpcodes {
         private static final byte QUERY_VERSION = 0;
@@ -56,6 +59,15 @@ public class PresentExtension implements Extension {
         private XClient client;
         private int id;
         private Bitmask mask;
+    }
+
+    /**
+     * PowerVR only. Presented windows keep their plain texture, uploaded with
+     * glTexSubImage2D, instead of a shared hardware buffer that stays locked for good.
+     * The PowerVR buffer is not CPU coherent, so the shared one showed stripes.
+     */
+    public void setUploadWindowTexture(boolean enabled) {
+        uploadWindowTexture = enabled;
     }
 
     /** While the session is hidden, holds presenting clients to 5 FPS; nothing is on screen. */
@@ -193,14 +205,12 @@ public class PresentExtension implements Extension {
         Window window = client.xServer.windowManager.getWindow(windowId);
         if (window == null) throw new BadWindow(windowId);
 
-        /*
-         * Keep the window's regular Texture (DirectByteBuffer + glTexSubImage2D)
-         * instead of replacing it with a permanently-locked single-buffered
-         * GPUImage (AHardwareBuffer). On non-coherent ARM64 GPUs (e.g. Pixel 11
-         * Pro PowerVR), writing to a permanently-locked AHardwareBuffer leaves
-         * dirty CPU cache lines unflushed and races with async glDrawArrays,
-         * producing periodic horizontal rainbow scanlines across the screen.
-         */
+        if (!uploadWindowTexture && GPUImage.isSupported() && !mask.isEmpty()) {
+            Drawable content = window.getContent();
+            final Texture oldTexture = content.getTexture();
+            client.xServer.getRenderer().xServerView.queueEvent(oldTexture::destroy);
+            content.setTexture(new GPUImage(content.width, content.height));
+        }
 
         synchronized (events) {
             Event event = events.get(eventId);

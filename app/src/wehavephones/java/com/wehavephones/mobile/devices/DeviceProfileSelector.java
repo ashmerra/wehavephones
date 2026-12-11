@@ -131,8 +131,9 @@ public final class DeviceProfileSelector {
         plan.env.putAll(profile.env);
         plan.vulkanCompatLayer = profile.vulkanCompatLayer;
         plan.wowApiArg = profile.wowApiArg;
+        plan.powervr = DeviceIdentity.VENDOR_POWERVR.equals(identity.gpuVendor);
         note(plan, "driver " + plan.driverId + (plan.useAdrenotools ? " (adrenotools)" : " (system)")
-            + " compatLayer=" + plan.vulkanCompatLayer + " env=" + plan.env);
+            + " compatLayer=" + plan.vulkanCompatLayer + (plan.powervr ? " powervr" : "") + " env=" + plan.env);
         return plan;
     }
 

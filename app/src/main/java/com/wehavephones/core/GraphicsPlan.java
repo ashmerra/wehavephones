@@ -19,6 +19,12 @@ public final class GraphicsPlan {
     public final LinkedHashMap<String, String> env = new LinkedHashMap<>();
     public boolean vulkanCompatLayer;
     public String wowApiArg;
+    /**
+     * The GPU is a PowerVR (Pixel 11). Turns on its session workarounds: the system Vulkan
+     * device count proxy, D3D12 off, and per-copy locking of DRI3 buffers with a plain
+     * window texture. No other GPU takes these paths.
+     */
+    public boolean powervr;
     /** The driver picked on the Play screen, or "" for Automatic; driverId says what actually ran. */
     public String driverChoice = "";
     public String ruleId = "", profileName = "", profileStatus = "", rulesSource = "";
@@ -35,6 +41,7 @@ public final class GraphicsPlan {
             json.put("env", envJson);
             json.put("vulkanCompatLayer", vulkanCompatLayer);
             json.put("wowApiArg", wowApiArg != null ? wowApiArg : JSONObject.NULL);
+            json.put("powervr", powervr);
             json.put("driverChoice", driverChoice);
             json.put("ruleId", ruleId);
             json.put("profileName", profileName);
@@ -67,6 +74,7 @@ public final class GraphicsPlan {
             }
             plan.vulkanCompatLayer = json.optBoolean("vulkanCompatLayer", false);
             plan.wowApiArg = json.isNull("wowApiArg") ? null : json.optString("wowApiArg", null);
+            plan.powervr = json.optBoolean("powervr", false);
             plan.driverChoice = json.optString("driverChoice", "");
             plan.ruleId = json.optString("ruleId", "");
             plan.profileName = json.optString("profileName", "");

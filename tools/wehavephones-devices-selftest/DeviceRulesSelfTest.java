@@ -1111,6 +1111,7 @@ public final class DeviceRulesSelfTest {
         check(pixel.vulkanCompatLayer, "Pixel compat layer");
         eq(0, maliProber.calls.size(), "system driver is not probed");
         check(pixel.env.isEmpty(), "Pixel env empty");
+        check(!pixel.powervr, "Mali gets no PowerVR workarounds");
 
         // Persisted last plan.
         Context persist = newContext();
@@ -1263,6 +1264,7 @@ public final class DeviceRulesSelfTest {
             GraphicsPlan plan = select(ctx, identity(renderer, -1), new FakeProber(), available());
             eq(legacyAdreno, plan.useAdrenotools, "adrenotools decision matches mayBeAdreno for \"" + renderer + "\"");
             eq(!legacyAdreno, plan.vulkanCompatLayer, "compat layer matches !mayBeAdreno for \"" + renderer + "\"");
+            eq(renderer.startsWith("PowerVR"), plan.powervr, "PowerVR workarounds only for PowerVR, \"" + renderer + "\"");
             if (legacyAdreno) {
                 // Rules v14 put the pvtmem build of the legacy Turnip first. The legacy build follows it.
                 eq("turnip" + DefaultVersion.ADRENOTOOLS_TURNIP + "-pvtmem", plan.driverId, "legacy driver id for \"" + renderer + "\"");
@@ -1299,6 +1301,7 @@ public final class DeviceRulesSelfTest {
         plan.env.put("A", "b");
         plan.vulkanCompatLayer = true;
         plan.wowApiArg = "-d3d11";
+        plan.powervr = true;
         plan.ruleId = "r";
         plan.profileName = "p";
         plan.profileStatus = "tested";
@@ -1312,6 +1315,7 @@ public final class DeviceRulesSelfTest {
         check(back.useAdrenotools && back.vulkanCompatLayer, "json booleans");
         eq(plan.env, back.env, "json env");
         eq("-d3d11", back.wowApiArg, "json wowApiArg");
+        check(back.powervr, "json powervr");
         eq(7, back.rulesVersion, "json rulesVersion");
         eq(plan.log, back.log, "json log");
         eq("remote", back.rulesSource, "json rulesSource");
@@ -1322,6 +1326,7 @@ public final class DeviceRulesSelfTest {
         GraphicsPlan empty = GraphicsPlan.fromJson(new GraphicsPlan().toJson());
         check(empty != null && empty.wowApiArg == null, "null wowApiArg round trip");
         eq("system", empty.driverId, "default driver id");
+        check(!empty.powervr, "powervr off by default");
         check(GraphicsPlan.fromJson("not json") == null, "garbage is not a plan");
         check(GraphicsPlan.fromJson(null) == null, "null is not a plan");
     }
