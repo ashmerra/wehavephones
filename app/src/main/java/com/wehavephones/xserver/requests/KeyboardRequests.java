@@ -8,29 +8,30 @@ import com.wehavephones.xconnector.XOutputStream;
 import com.wehavephones.xconnector.XStreamLock;
 import com.wehavephones.xserver.Keyboard;
 import com.wehavephones.xserver.XClient;
+import com.wehavephones.xserver.errors.BadValue;
 import com.wehavephones.xserver.errors.XRequestError;
 
 import java.io.IOException;
 
 public abstract class KeyboardRequests {
     public static void getKeyboardMapping(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
-        byte firstKeycode = inputStream.readByte();
+        int firstKeycode = inputStream.readUnsignedByte();
         int count = inputStream.readUnsignedByte();
         inputStream.skip(2);
+        if (firstKeycode < Keyboard.MIN_KEYCODE || firstKeycode + count > Keyboard.MAX_KEYCODE + 1)
+            throw new BadValue(firstKeycode);
+        int symbolCount = count * KEYSYMS_PER_KEYCODE;
 
         try (XStreamLock lock = outputStream.lock()) {
             outputStream.writeByte(RESPONSE_CODE_SUCCESS);
             outputStream.writeByte(KEYSYMS_PER_KEYCODE);
             outputStream.writeShort(client.getSequenceNumber());
-            outputStream.writeInt(count);
+            outputStream.writeInt(symbolCount);
             outputStream.writePad(24);
 
-            int i = firstKeycode - Keyboard.MIN_KEYCODE;
-            while (count != 0) {
-                outputStream.writeInt(client.xServer.keyboard.keysyms[i]);
-                count--;
-                i++;
-            }
+            int offset = (firstKeycode - Keyboard.MIN_KEYCODE) * KEYSYMS_PER_KEYCODE;
+            for (int i = 0; i < symbolCount; i++)
+                outputStream.writeInt(client.xServer.keyboard.keysyms[offset + i]);
         }
     }
 
