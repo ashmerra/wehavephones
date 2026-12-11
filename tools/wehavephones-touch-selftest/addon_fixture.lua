@@ -1614,6 +1614,14 @@ end
 actionPage=1
 C_ActionBar.SetActionBarPage(1)
 UIParent:SetSize(1600,900)
+-- Retail's loot window: ShowUIPanel, then its Edit Mode anchor, on every open.
+function LootFrame:Open()
+    self:Show()
+    self:ClearAllPoints()
+    self:SetPoint(unpack(self.moved or {"TOPLEFT",UIParent,"TOPLEFT",10,-10}))
+end
+function LootFrame:IsInitialized() return true end
+function LootFrame:IsInDefaultPosition() return not self.moved end
 boot(true)
 assert(not MicroMenu.visible and not MainActionBar.EndCaps.visible and not MainActionBar.BorderArt.visible,
     "Retail desktop shortcuts and art leave the touch workspace free")
@@ -1645,13 +1653,22 @@ for _,scale in ipairs(TOUCH_SCALES) do
 end
 if geometry then geometry:close() end
 closeWorkspace()
-LootFrame:ClearAllPoints()
-LootFrame:SetPoint("TOPLEFT",UIParent,"TOPLEFT",10,-10)
-LootFrame:Show()
+LootFrame:Open()
 UpdateContainerFrameAnchors()
-assert(LootFrame.point[3]=="TOPLEFT" and LootFrame:GetScale()==1,"Retail's Edit Mode loot window keeps its own place")
+assert(LootFrame.point[1]=="CENTER" and LootFrame.point[3]=="CENTER" and LootFrame:GetScale()==1,
+    "Retail's loot window opens in the middle of the screen")
 checkWorkspace({"CharacterFrame"},0)
 closeWorkspace()
+combat=true
+LootFrame:Open()
+assert(LootFrame.point[1]=="CENTER","the loot window opens in the same place in combat")
+combat=false
+LootFrame:Hide()
+LootFrame.moved={"TOPLEFT",UIParent,"TOPLEFT",300,-40}
+LootFrame:Open()
+assert(LootFrame.point[1]=="TOPLEFT" and LootFrame.point[4]==300,"a loot window moved in Edit Mode keeps its place")
+LootFrame.moved=nil
+LootFrame:Hide()
 ContainerFrame1.bags=nil
 UIParent:SetSize(1600,900)
 WeHavePhonesTouchDB.touchScale=1.5

@@ -1037,8 +1037,7 @@ local function WorkspaceFrames()
     local panels, bags, seen = {}, {}, {}
     for _, name in ipairs(workspaceNames) do
         local object = _G[name]
-        -- Retail's and Forever's loot window is an Edit Mode frame. Edit Mode alone places it,
-        -- so it opens in one place, in combat too, and the player can move it there.
+        -- Retail's and Forever's loot window is an Edit Mode frame, placed by PlaceLoot instead.
         if object and object:IsShown() and not (retail and object == LootFrame) then
             panels[#panels+1] = object seen[object] = true
         end
@@ -1133,6 +1132,20 @@ QueueWorkspace = function()
     C_Timer.After(0, function() workspaceQueued = false LayoutWorkspace() end)
 end
 
+-- Retail's and Forever's loot window opens in the middle of the screen, in combat too.
+-- WoW anchors it again on every open, so this follows each open and panel update.
+-- Its Base geometry methods leave Edit Mode's layout code alone. A loot window the
+-- player moved in Edit Mode keeps that place. Touch.lua is at Lua's 200-local limit.
+addon.PlaceLoot = function()
+    if not enabled or not retail or not LootFrame or not LootFrame:IsShown() or LootFrame.isInEditMode then return end
+    local ok, default = pcall(function()
+        return not LootFrame.IsInDefaultPosition or not LootFrame:IsInitialized() or LootFrame:IsInDefaultPosition()
+    end)
+    if not ok or not default then return end
+    Unanchor(LootFrame)
+    Anchor(LootFrame, "CENTER", UIParent, "CENTER", 0, 0)
+end
+
 local function WatchWorkspace()
     if not SupportedLayout() then return end
     for _, name in ipairs({"ShowUIPanel", "HideUIPanel", "UpdateUIPanelPositions", "UpdateContainerFrameAnchors"}) do
@@ -1140,6 +1153,11 @@ local function WatchWorkspace()
             hooksecurefunc(name, QueueWorkspace)
             workspaceHooks[name] = true
         end
+    end
+    if retail and LootFrame and LootFrame.Open and not workspaceHooks.loot then
+        hooksecurefunc(LootFrame, "Open", addon.PlaceLoot)
+        if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", addon.PlaceLoot) end
+        workspaceHooks.loot = true
     end
 end
 
