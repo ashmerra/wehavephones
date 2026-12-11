@@ -160,7 +160,7 @@ pet and possession controls have a separate footer. The XP bar stays below
 them. Forever's swing timers keep their place above the action bar at about
 half their size or less.
 
-The player's casting bar sits above the space reserved for the extra action
+The player's casting bar sits just above the space reserved for the extra action
 bar, even when that bar is hidden.
 
 The layout reserves space for native thumb controls and caps its width on

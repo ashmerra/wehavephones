@@ -1875,9 +1875,11 @@ local function PlaceHud()
             castBar:BreakFromFrameManager()
             WeHavePhonesTouchDB.hud[castName].detached = true
         end
-        -- The extra slots end at 27% of the screen height. Reserve that room even when hidden.
+        -- Leave space for the cast name below the bar.
+        local scale = RelativeScale(castBar)
+        local bottom = frame.extraBarTop and frame.extraBarTop/scale+14 or UIParent:GetHeight()*.30/scale
         Unanchor(castBar)
-        Anchor(castBar, "BOTTOM", UIParent, "BOTTOM", 0, UIParent:GetHeight()*.30/RelativeScale(castBar))
+        Anchor(castBar, "BOTTOM", UIParent, "BOTTOM", 0, bottom)
     end
     if ChatFrame1ButtonFrame then
         FitChatButtons()
@@ -2132,6 +2134,32 @@ local function CreateWheel()
 end
 
 local function PlaceWheel()
+    local hubX, hubY, wheelUnit = WheelHub()
+    -- Fit the extra bar even when hidden, so the cast bar has the same clearance either way.
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    local _, bottom, unit = DefaultWheelHub()
+    local left, right = width*.28, hubX-(WHEEL_OUTER+WHEEL_SLOT*.6)*wheelUnit
+    -- Keep the compact chat clearance while the player has chat open for typing.
+    if not chatLarge then
+        local chat = ChatFrame1
+        local chatBottom = chat and chat:IsShown() and chat:GetBottom()
+        local chatRight = chatBottom and chat:GetRight()
+        local scale = chatRight and RelativeScale(chat)
+        frame.extraBarChatRight = scale and chatBottom*scale < height*.35 and chatRight*scale/width or nil
+    end
+    if frame.extraBarChatRight then
+        left = math.max(left, frame.extraBarChatRight*width+WHEEL_SLOT*unit*.15)
+    end
+    local size, columns = 0, 12
+    for _, fit in ipairs({12, 6, 4}) do
+        -- Use the largest slots that fit below the camera, in one, two or three rows.
+        local fitted = math.min(WHEEL_SLOT*unit, (right-left)/fit/1.1, (height*.27-bottom)/((12/fit-1)*1.1+.5))
+        if fitted > size*1.05 then size, columns = fitted, fit end
+    end
+    local pitch, rows = size*1.1, 12/columns
+    frame.extraBarTop = size >= WHEEL_SLOT*unit*.5 and bottom+(rows-1)*pitch+size/2 or nil
+    if not WheelWanted() then return end
+
     -- Retail's main bar takes the mouse over its whole area, above a new UIParent child. Stack
     -- the wheel with the stock action buttons, so windows cover it as they cover those.
     local level = 1
@@ -2140,11 +2168,10 @@ local function PlaceWheel()
         if object and object.GetFrameLevel then level = math.max(level, object:GetFrameLevel()+1) end
     end
     if wheel:GetFrameLevel() < level then wheel:SetFrameLevel(level) end
-    local hubX, hubY, wheelUnit = WheelHub()
-    local size = WHEEL_SLOT*wheelUnit
+    local wheelSize = WHEEL_SLOT*wheelUnit
     for i, slot in ipairs(wheel.slots) do
         local radius, angle = (i <= 4 and WHEEL_INNER or WHEEL_OUTER)*wheelUnit, math.rad(WHEEL_ANGLES[i])
-        local scale = size/math.max(1, slot:GetWidth())
+        local scale = wheelSize/math.max(1, slot:GetWidth())
         SetRelativeScale(slot, scale)
         slot:ClearAllPoints()
         slot:SetPoint("CENTER", UIParent, "BOTTOMLEFT",
@@ -2156,30 +2183,10 @@ local function PlaceWheel()
     SetRelativeScale(wheel.hub, hubScale)
     wheel.hub:ClearAllPoints()
     wheel.hub:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (hubX+WHEEL_KEY_X*wheelUnit)/hubScale, (hubY+WHEEL_KEY_Y*wheelUnit)/hubScale)
-    -- The extra bar fills the gap between compact chat and the wheel, level with the wheel's
-    -- lowest slots and below the camera area. It takes one, two or three rows, whichever gives
-    -- the largest buttons. A narrow game, or a wheel moved toward the middle, can leave no room
-    -- for buttons half the wheel's size. The bar then stays hidden.
     local bar = wheel.bar
     bar:Hide()
-    if not addon.extraBar then return end
-    local width = UIParent:GetWidth()
-    local _, bottom, unit = DefaultWheelHub()
-    local left, right = width*.28, hubX-(WHEEL_OUTER+WHEEL_SLOT*.6)*wheelUnit
-    local chat, uiScale = ChatFrame1, UIParent:GetEffectiveScale()
-    if chat and chat:IsShown() and not chatLarge and chat:GetRight() and chat:GetBottom()*chat:GetEffectiveScale() < UIParent:GetHeight()*.35*uiScale then
-        left = math.max(left, chat:GetRight()*chat:GetEffectiveScale()/uiScale+WHEEL_SLOT*unit*.15)
-    end
-    local size, columns = 0, 12
-    for _, fit in ipairs({12, 6, 4}) do
-        -- The top row stays below the camera area, which starts 28% up the game.
-        local fitted = math.min(WHEEL_SLOT*unit, (right-left)/fit/1.1,
-            (UIParent:GetHeight()*.27-bottom)/((12/fit-1)*1.1+.5))
-        if fitted > size*1.05 then size, columns = fitted, fit end
-    end
-    if size < WHEEL_SLOT*unit*.5 then return end
+    if not addon.extraBar or not frame.extraBarTop then return end
     bar:Show()
-    local pitch, rows = size*1.1, 12/columns
     local first = (left+right)/2-(columns-1)*pitch/2
     for i, slot in ipairs(bar.slots) do
         local scale = size/math.max(1, slot:GetWidth())
@@ -2201,7 +2208,8 @@ local function SetWheelPosition(reset)
         wheelLayout.y = math.max(0, math.min(1, 1-y/(UIParent:GetHeight()*scale)))
     end
     if InCombatLockdown() then Notice("The action wheel moves after combat.") return end
-    if wheel and WheelWanted() then PlaceWheel() end
+    PlaceWheel()
+    PositionHud()
 end
 
 -- Retail's main bar draws dividers between its visible buttons and keeps them when a state
@@ -2233,6 +2241,7 @@ local function ApplyWheel()
         end
     end
     if wanted then CreateWheel() end
+    PlaceWheel()
     if not wheel then return end
     local stock = {pager}
     for i = 1, 12 do stock[#stock+1] = _G["ActionButton" .. i] end
@@ -2247,7 +2256,6 @@ local function ApplyWheel()
     FadeDividers()
     if wanted then
         RegisterStateDriver(wheel, "visibility", WHEEL_SPECIAL .. " hide; show")
-        PlaceWheel()
     else
         UnregisterStateDriver(wheel, "visibility")
         wheel:Hide()
@@ -2311,13 +2319,13 @@ Layout = function()
         pager:SetPoint("BOTTOMLEFT", UIParent, "CENTER", (-halfWidth+16)/pagerScale, (12-halfHeight)/pagerScale)
     else pager:SetPoint("BOTTOMLEFT", UIParent, "CENTER", -240, (64*fit-halfHeight)/fit) end
     UpdatePager()
-    ApplyWheel()
     for _, name in ipairs({"MainMenuBarTexture0", "MainMenuBarTexture1", "MainMenuBarTexture2",
         "MainMenuBarTexture3", "MainMenuBarLeftEndCap", "MainMenuBarRightEndCap"}) do
         if _G[name] then _G[name]:SetAlpha(0) end
     end
     CreateChatSize()
     PositionChat()
+    ApplyWheel()
     if not tooltipHooked and GameTooltip_SetDefaultAnchor then
         hooksecurefunc("GameTooltip_SetDefaultAnchor", PositionDefaultTooltip)
         if SetItemRef then hooksecurefunc("SetItemRef", HideChatLinkHover) end

@@ -1005,13 +1005,13 @@ do
         local _,castBottom=topRect(CastingBarFrame)
         local others={wheelRect(objects.WeHavePhonesTouchWheelHub)}
         for i=1,9 do others[#others+1]=wheelRect(objects["WeHavePhonesTouchWheelSlot"..i]) end
-        local placed,rows={},{}
+        local placed,rows,barTop={},{},0
         for i=1,12 do
             local slot=objects["WeHavePhonesTouchExtraSlot"..i]
             assert(slot.action==60+i and slot.template=="ActionBarButtonTemplate" and slot.type2=="","the extra bar holds Action Bar 2")
             local r=wheelRect(slot)
             assert(r[1]>=0 and r[3]<=width and r[2]>=0 and r[4]<=height*.28,"the extra bar stays below the camera area at "..aspect)
-            assert(castBottom>r[4],"the cast bar clears the extra action bar at "..aspect)
+            barTop=math.max(barTop,r[4])
             for _,o in ipairs(others) do
                 assert(r[3]<=o[1] or o[3]<=r[1] or r[4]<=o[2] or o[4]<=r[2],"the extra bar never covers the wheel at "..aspect)
             end
@@ -1021,12 +1021,15 @@ do
             placed[#placed+1]=r
             rows[math.floor(r[2]+.5)]=true
         end
+        close(castBottom-barTop,14,"the casting bar sits just above the highest extra slot at "..aspect)
         local count=0
         for _ in pairs(rows) do count=count+1 end
         assert(count>=1 and count<=3,"the extra bar takes one to three rows")
         local slotWidth=others[2][3]-others[2][1]
         assert(placed[1][3]-placed[1][1]>=slotWidth*.5-.01,"extra bar buttons are at least half a wheel slot at "..aspect)
     end
+    UIParent:SetSize(768/1.5*16/9,768/1.5)
+    active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
     actions[61]={"spell",103}
     edit(objects.WeHavePhonesTouchWheelSlot3)
     assert(objects.WeHavePhonesTouchChoice2.check.visible and objects.WeHavePhonesTouchChoice2.place.text=="Extra bar",
@@ -1034,9 +1037,11 @@ do
     objects.WeHavePhonesTouchEditor:Hide()
     actions[61]=nil
     local _,castBottom=topRect(CastingBarFrame)
+    objects.WeHavePhonesTouchChatSize.scripts.OnClick()
     menuChord("CTRL-SHIFT-PAGEDOWN")
     assert(not bar.visible,"the menu hides the extra bar")
-    close(select(2,topRect(CastingBarFrame)),castBottom,"the cast bar stays up with the extra bar off")
+    close(select(2,topRect(CastingBarFrame)),castBottom,"the cast bar stays in place while toggling the extra bar with chat expanded")
+    objects.WeHavePhonesTouchChatSize.scripts.OnClick()
     combat=true
     menuChord("CTRL-SHIFT-PAGEUP")
     assert(not bar.visible,"the extra bar waits for the end of combat")
@@ -1857,7 +1862,8 @@ boot(true)
 active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
 assert(editModeCalls==0,"Forever's Edit Mode frames move through their Base methods")
 assert(PlayerCastingBarFrame.ignoreFramePositionManager,"Forever's casting bar keeps its anchor when a cast starts")
-close(select(2,topRect(PlayerCastingBarFrame)),UIParent:GetHeight()*.30,"Forever raises the player's casting bar")
+local _,castBottom=topRect(PlayerCastingBarFrame)
+assert(castBottom>60 and castBottom<=UIParent:GetHeight()*.30,"Forever raises the player's casting bar")
 assert(not MicroMenu.visible and not MainActionBar.EndCaps.visible,"Forever gets the Retail touch layout")
 assert(ObjectiveTrackerFrame.point[3]=="CENTER" and PlayerFrame.point[3]=="TOPLEFT",
     "Forever's tracker and Edit Mode unit frames fit the touch layout")
