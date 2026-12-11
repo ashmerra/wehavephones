@@ -329,6 +329,7 @@ final class MobileTouchMenu {
 
         Button reset = new Button(activity, null, 0, R.style.WeHavePhonesButtonSmall);
         reset.setText(R.string.wehavephones_touch_camera_reset);
+        reset.setGravity(Gravity.CENTER);
         reset.setOnClickListener(view -> slider.setProgress(WeHavePhonesConfig.DEFAULT_CAMERA_SENSITIVITY));
         row.addView(reset, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         return panel;
