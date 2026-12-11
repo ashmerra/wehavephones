@@ -1713,11 +1713,14 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
      */
     private static final XKeycode MOUSELOOK_KEY = XKeycode.KEY_F12;
     private boolean mouselook;
+    private float cameraScale, cameraRemainderX, cameraRemainderY;
 
     @Override public void camera(boolean down) {
         removeCallbacks(restPointer);
         mouselook = down;
         if (down) {
+            cameraScale = .65f * (WeHavePhonesConfig.getMobileTouchCameraSensitivity(getContext()) / 100f);
+            cameraRemainderX = cameraRemainderY = 0;
             xServer.injectPointerMove(xServer.screenInfo.width / 2, xServer.screenInfo.height / 2);
             xServer.injectKeyPress(MOUSELOOK_KEY);
         } else {
@@ -1743,8 +1746,13 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     @Override public void moveCamera(float dx, float dy) {
         MobileTouchLayout.Bounds viewport = viewport();
-        xServer.injectPointerMoveDelta(Math.round(dx * xServer.screenInfo.width / viewport.width() * .65f),
-                Math.round(dy * xServer.screenInfo.height / viewport.height() * .65f));
+        // Keep movement lost to integer rounding so small swipes still register at low sensitivity.
+        float x = dx * xServer.screenInfo.width / viewport.width() * cameraScale + cameraRemainderX;
+        float y = dy * xServer.screenInfo.height / viewport.height() * cameraScale + cameraRemainderY;
+        int moveX = Math.round(x), moveY = Math.round(y);
+        cameraRemainderX = x - moveX;
+        cameraRemainderY = y - moveY;
+        if (moveX != 0 || moveY != 0) xServer.injectPointerMoveDelta(moveX, moveY);
     }
 
     public void cancelTouches() {

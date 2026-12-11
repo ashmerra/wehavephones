@@ -14,13 +14,17 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.wehavephones.R;
+
+import java.text.NumberFormat;
 
 /** Full-screen touch menu in the app's rail and LCD style. Large menus replace the game view while open. */
 final class MobileTouchMenu {
@@ -260,6 +264,7 @@ final class MobileTouchMenu {
         title.setText(selected.title);
         hint.setText(selected.hint);
         grid.removeAllViews();
+        if (selected == Category.TOUCH) grid.addView(cameraSensitivityControl());
         float widthDp = activity.getResources().getDisplayMetrics().widthPixels / density - 184 - 60;
         int columns = Math.max(3, Math.min(6, (int)(widthDp / 128)));
         LinearLayout row = null;
@@ -278,6 +283,55 @@ final class MobileTouchMenu {
             row.addView(new View(activity), tileParams());
             index++;
         }
+    }
+
+    private View cameraSensitivityControl() {
+        LinearLayout panel = new LinearLayout(activity);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(8), dp(4), dp(4), dp(4));
+        TextView label = new TextView(activity, null, 0, R.style.WeHavePhonesSectionLabel);
+        label.setText(R.string.wehavephones_touch_camera_sensitivity);
+        panel.addView(label);
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        panel.addView(row);
+        SeekBar slider = new SeekBar(activity);
+        slider.setId(View.generateViewId());
+        label.setLabelFor(slider.getId());
+        slider.setMin(WeHavePhonesConfig.MIN_CAMERA_SENSITIVITY);
+        slider.setMax(WeHavePhonesConfig.MAX_CAMERA_SENSITIVITY);
+        slider.setKeyProgressIncrement(5);
+        ColorStateList blue = ColorStateList.valueOf(activity.getColor(R.color.wehavephones_blue_dark));
+        slider.setThumbTintList(blue);
+        slider.setProgressTintList(blue);
+        slider.setProgressBackgroundTintList(ColorStateList.valueOf(activity.getColor(R.color.wehavephones_lcd_edge)));
+        slider.setProgress(WeHavePhonesConfig.getMobileTouchCameraSensitivity(activity));
+        row.addView(slider, new LinearLayout.LayoutParams(0, dp(48), 1));
+
+        TextView value = new TextView(activity, null, 0, R.style.WeHavePhonesSectionLabel);
+        value.setGravity(Gravity.CENTER);
+        value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(value, new LinearLayout.LayoutParams(dp(55), dp(48)));
+        NumberFormat percent = NumberFormat.getPercentInstance();
+        value.setText(percent.format(slider.getProgress() / 100.0));
+        if (Build.VERSION.SDK_INT >= 30) slider.setStateDescription(value.getText());
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                value.setText(percent.format(progress / 100.0));
+                if (Build.VERSION.SDK_INT >= 30) bar.setStateDescription(value.getText());
+                WeHavePhonesConfig.setMobileTouchCameraSensitivity(activity, progress);
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+
+        Button reset = new Button(activity, null, 0, R.style.WeHavePhonesButtonSmall);
+        reset.setText(R.string.wehavephones_touch_camera_reset);
+        reset.setOnClickListener(view -> slider.setProgress(WeHavePhonesConfig.DEFAULT_CAMERA_SENSITIVITY));
+        row.addView(reset, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
+        return panel;
     }
 
     private TextView tile(Action action) {

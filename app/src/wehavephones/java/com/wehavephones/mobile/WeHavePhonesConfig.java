@@ -33,6 +33,8 @@ public final class WeHavePhonesConfig {
     public static final String KEY_DISABLE_VIRTUAL_GAMEPAD = "wehavephones_disable_virtual_gamepad";
     public static final String KEY_MOBILE_TOUCH = "wehavephones_mobile_touch";
     private static final String KEY_MOBILE_TOUCH_SCALE = "wehavephones_mobile_touch_scale";
+    private static final String KEY_MOBILE_TOUCH_CAMERA_SENSITIVITY = "wehavephones_mobile_touch_camera_sensitivity";
+    static final int MIN_CAMERA_SENSITIVITY = 50, DEFAULT_CAMERA_SENSITIVITY = 100, MAX_CAMERA_SENSITIVITY = 200;
     private static final String KEY_MOBILE_TOUCH_WHEEL = "wehavephones_mobile_touch_wheel";
     private static final String KEY_MOBILE_TOUCH_FLOATING_STICK = "wehavephones_mobile_touch_floating_stick";
     private static final String KEY_MOBILE_TOUCH_EXTRA_BAR = "wehavephones_mobile_touch_extra_bar";
@@ -239,6 +241,15 @@ public final class WeHavePhonesConfig {
 
     public static void setMobileTouchScale(Context context, float scale) {
         prefs(context).edit().putFloat(KEY_MOBILE_TOUCH_SCALE, scale).apply();
+    }
+
+    static int getMobileTouchCameraSensitivity(Context context) {
+        int percent = prefs(context).getInt(KEY_MOBILE_TOUCH_CAMERA_SENSITIVITY, DEFAULT_CAMERA_SENSITIVITY);
+        return Math.max(MIN_CAMERA_SENSITIVITY, Math.min(MAX_CAMERA_SENSITIVITY, percent));
+    }
+
+    static void setMobileTouchCameraSensitivity(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_MOBILE_TOUCH_CAMERA_SENSITIVITY, percent).apply();
     }
 
     /** Whether the game shows the action wheel instead of the stock action grid. Its rings use Action Bars 6 to 8, and its stance pages Action Bars 3 to 5. */

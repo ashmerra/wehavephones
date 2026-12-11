@@ -489,6 +489,8 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_cat_movement_hint">Slide the stick up to the runner. Hold until it turns blue, then release to auto run.</string>
     <string name="wehavephones_touch_cat_typing_hint">Shift, Ctrl and Alt apply to the next tap, hold or drag, for example to split a stack.</string>
     <string name="wehavephones_touch_cat_touch_hint">Interface size applies to every character. Hold a hotbar slot to change its action.</string>
+    <string name="wehavephones_touch_camera_sensitivity">Touch camera sensitivity</string>
+    <string name="wehavephones_touch_camera_reset">Reset to 100%</string>
     <string name="wehavephones_touch_act_character">Character</string>
     <string name="wehavephones_touch_act_spellbook">Spellbook</string>
     <string name="wehavephones_touch_act_talents">Talents</string>
