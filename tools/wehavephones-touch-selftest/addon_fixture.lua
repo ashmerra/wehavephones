@@ -1560,6 +1560,16 @@ function ObjectiveTrackerFrame:ClearAllPointsBase()
     return methods.ClearAllPoints(self)
 end
 function ObjectiveTrackerFrame:UpdateHeight() self:SetHeight(20) end
+-- Edit Mode's managed frame methods: leaving the right-hand container, and returning to it.
+function ObjectiveTrackerFrame:BreakFromFrameManager()
+    assert(not combat,"the tracker leaves Blizzard's container only out of combat")
+    self.ignoreFramePositionManager=true
+end
+function ObjectiveTrackerFrame:ApplySystemAnchor()
+    self.ignoreFramePositionManager=nil
+    self:ClearAllPointsBase()
+    self:SetPointBase("TOPRIGHT",UIParent,"TOPRIGHT",-20,-200)
+end
 for _,method in ipairs({"SetScale","SetPoint","ClearAllPoints"}) do
     local base=ObjectiveTrackerFrame[method.."Base"]
     ObjectiveTrackerFrame[method]=function(self,...)
@@ -1748,6 +1758,9 @@ MinimapCluster.IsInDefaultPosition,MinimapCluster.GetSettingValue=nil,nil
 restrictedAuras=true
 combat=true
 local beforeRetail=layout
+assert(ObjectiveTrackerFrame.ignoreFramePositionManager,
+    "Retail's tracker leaves Blizzard's right-hand container, which moved it back right in combat")
+-- Should anything else move it in combat, it still waits for combat to end.
 stockTrackerAnchor("TOPRIGHT",UIParent,"TOPRIGHT",0,-300)
 assert(ObjectiveTrackerFrame.point[3]=="TOPRIGHT","Retail tracker hooks let Blizzard finish its layout first")
 flushLayout()
@@ -1775,8 +1788,9 @@ active.scripts.OnEvent(active,"PLAYER_REGEN_ENABLED")
 boot(false)
 assert(MicroMenu.visible and MainActionBar.EndCaps.visible and MainActionBar.BorderArt.visible,
     "Retail stock shortcuts and art restore on opt-out")
-assert(ObjectiveTrackerFrame.point[3]=="TOPRIGHT" and ObjectiveTrackerFrame:GetScale()==1,
-    "Retail tracker geometry restores on opt-out")
+assert(ObjectiveTrackerFrame.point[3]=="TOPRIGHT" and ObjectiveTrackerFrame:GetScale()==1
+    and not ObjectiveTrackerFrame.ignoreFramePositionManager,
+    "Retail tracker returns to Blizzard's container on opt-out")
 -- Forever reports its own project with the Retail UI and none of the Classic globals.
 WOW_PROJECT_CAMELOT=18
 WOW_PROJECT_ID=WOW_PROJECT_CAMELOT

@@ -1576,6 +1576,13 @@ PositionTracker = function()
             -- nothing and hides itself. Anchor its top and bottom to the reserved space
             -- instead. Anchored height outlasts Blizzard's SetHeight, and on a shown
             -- tracker the size change reaches Blizzard's own update through the layout pass.
+            -- Take it out of Blizzard's right-hand container for good. The container moved it
+            -- back to the right whenever combat started or a target frame appeared, and it may
+            -- only be moved back after combat. Edit Mode does the same for a dragged tracker.
+            if object.BreakFromFrameManager and not object.ignoreFramePositionManager then
+                object:BreakFromFrameManager()
+                WeHavePhonesTouchDB.hud[name].detached = true
+            end
             local scale = math.min(1, columnWidth/math.max(1, object:GetWidth()))
             SetRelativeScale(object, scale, object.SetScaleBase)
             local clearPoints = object.ClearAllPointsBase or object.ClearAllPoints
@@ -2369,6 +2376,13 @@ local function Apply()
             Anchor(ChatFrame1, place.point, (place.relative and _G[place.relative]) or UIParent, place.relativePoint, place.x, place.y)
             ChatFrame1:SetSize(place.width, place.height)
             db.chat = nil
+        end
+        local tracker = db.hud and db.hud.ObjectiveTrackerFrame
+        if tracker and tracker.detached and ObjectiveTrackerFrame.ApplySystemAnchor then
+            -- Back into Blizzard's right-hand container, which places it again.
+            if tracker.scale then Rescale(ObjectiveTrackerFrame, tracker.scale) end
+            db.hud.ObjectiveTrackerFrame = nil
+            ObjectiveTrackerFrame:ApplySystemAnchor()
         end
         RestoreHud()
         RestoreStanceGrid()

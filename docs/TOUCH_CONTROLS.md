@@ -186,9 +186,11 @@ The stock quest tracker sits in the upper left, under the player frame and
 anything below it such as the pet frame, class bars or party frames, and above
 the movement stick. It keeps to the player frame's width, so the target frame's
 auras stay clear. On Retail and Forever it gets that whole space, so the quests
-it lists stay visible when a target frame appears. The touch layout never moves
+it lists stay visible when a target frame appears. There it also leaves WoW's
+right-hand frame column, as a tracker dragged in Edit Mode does, so combat and
+new target frames no longer pull it to the right. The touch layout never moves
 it in combat, because that can break Blizzard's own windows. If WoW moves or
-hides it in combat, it returns when combat ends.
+hides it in combat anyway, it returns when combat ends.
 Addon trackers keep their own position, size and visibility.
 A new row of buffs moves the debuffs down, in combat as well.
 
