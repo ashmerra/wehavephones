@@ -551,7 +551,9 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
      */
     private float stickReach(boolean right) {
         if (!editing && WeHavePhonesConfig.isMobileTouchFloatingStick(getContext())) {
-            return radius * (right ? FLOAT_RIGHT_REACH : FLOAT_REACH);
+            // Extend the right edge to the left third of the screen while keeping the
+            // local reach around sticks that have been moved farther to the right.
+            return right ? Math.max(radius * FLOAT_RIGHT_REACH, getWidth() / 3f - homeX) : radius * FLOAT_REACH;
         }
         return radius * 1.2f;
     }
