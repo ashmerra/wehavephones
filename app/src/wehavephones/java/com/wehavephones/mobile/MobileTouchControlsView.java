@@ -52,8 +52,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             SILVER_LIGHT = 0xFFEFF4F8, SILVER = 0xFFBAC7D6, BLUE_LIGHT = 0xFF2C91E5, WHITE = 0xFFFFFFFF,
             SHADE = 0x9906162D, PANEL = 0xF20B2344;
     private static final long BANNER_MS = 3400, RIPPLE_MS = 260, PULSE_MS = 380, HOLD_DELAY_MS = 120;
-    /** Catch radius of a floating stick, in stick radii. */
-    private static final float FLOAT_REACH = 1.6f;
+    /** Floating stick reach in stick radii, with extra room to the right. */
+    private static final float FLOAT_REACH = 1.6f, FLOAT_RIGHT_REACH = 1.9f;
     private static final int STICK = MobileTouchLayout.COUNT, WHEEL_CONTROL = STICK + 1,
             EDIT_DONE = WHEEL_CONTROL + 1, EDIT_RESET = WHEEL_CONTROL + 2;
     private static final String POSITION_PREFIX = "wehavephones_mobile_touch_position_",
@@ -538,15 +538,22 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     }
 
     private boolean hitsStick(float x, float y) {
-        return (editing || !hidden[STICK]) && Math.hypot(x - homeX, y - homeY) <= stickReach();
+        if (!editing && hidden[STICK]) return false;
+        float reach = stickReach(false);
+        float dx = x - homeX;
+        if (dx > 0) dx *= reach / stickReach(true);
+        return Math.hypot(dx, y - homeY) <= reach;
     }
 
     /**
-     * A floating stick catches a thumb in a wider circle and centers itself where the thumb
+     * A floating stick catches a thumb in a wider area and centers itself where the thumb
      * lands, so an off-center touch starts still instead of already walking that way.
      */
-    private float stickReach() {
-        return radius * (!editing && WeHavePhonesConfig.isMobileTouchFloatingStick(getContext()) ? FLOAT_REACH : 1.2f);
+    private float stickReach(boolean right) {
+        if (!editing && WeHavePhonesConfig.isMobileTouchFloatingStick(getContext())) {
+            return radius * (right ? FLOAT_RIGHT_REACH : FLOAT_REACH);
+        }
+        return radius * 1.2f;
     }
 
     private MobileTouchInput.Zone zone(float x, float y) {
@@ -1131,8 +1138,13 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(2 * density);
             paint.setColor(BLUE_LIGHT);
-            canvas.drawCircle(homeX, homeY, stickReach(), paint);
-            pill(canvas, getContext().getString(R.string.wehavephones_touch_guide_stick), homeX, homeY - stickReach() - 8 * density, 0, 1);
+            float reach = stickReach(false), rightReach = stickReach(true);
+            path.rewind();
+            path.arcTo(homeX - reach, homeY - reach, homeX + reach, homeY + reach, 90, 180, true);
+            path.arcTo(homeX - rightReach, homeY - reach, homeX + rightReach, homeY + reach, 270, 180, false);
+            path.close();
+            canvas.drawPath(path, paint);
+            pill(canvas, getContext().getString(R.string.wehavephones_touch_guide_stick), homeX, homeY - reach - 8 * density, 0, 1);
             String[] thumbs = {getContext().getString(R.string.wehavephones_touch_guide_target),
                     getContext().getString(R.string.wehavephones_touch_guide_use), getContext().getString(R.string.wehavephones_touch_guide_jump)};
             for (int i = 0; i < 3; i++) {

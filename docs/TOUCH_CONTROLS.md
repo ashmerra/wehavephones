@@ -76,11 +76,10 @@ drag the world to steer. Pushing forward or backward ends auto run, as it
 does in WoW. **Menu → Movement → Auto run** toggles it as well.
 
 The stick stays where you placed it. **Menu → Touch controls → Floating stick**
-makes it catch a thumb in a wider circle around it and center itself where
-the thumb lands, so a touch near its edge starts still instead of already
-moving that way. It returns to its place when you let go. The wider circle
-takes touches from the camera and chat right beside the stick. The setting is
-off by default.
+expands the area where you can start a touch, with extra room to the right.
+The stick centers itself where your thumb lands and returns to its resting
+position when you let go. The wider area catches touches that would otherwise
+go to the camera or chat beside the stick. The setting is off by default.
 
 Hold Jump to swim up. **Menu → Movement → Dive key** turns Jump into Dive for
 swimming down.
