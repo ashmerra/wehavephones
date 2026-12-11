@@ -32,7 +32,7 @@ The profile is
 | --- | --- |
 | `wineVersion` | `proton-10.0-34-arm64ec` |
 | Battle.net flags (`bnet.bat`) | `--disable-gpu --enable-features=NetworkServiceInProcess2 --js-flags=--no-opt` |
-| Environment | `FEX_MULTIBLOCK=1`, `MESA_SHADER_CACHE_DISABLE=false`, `WINE_FDSAN_LEVEL=off`, `WINE_ESYNC_RECYCLE=` the WoW executables (see [Event reuse](#event-reuse-in-ntdll)) |
+| Environment | `FEX_MULTIBLOCK=1`, `MESA_SHADER_CACHE_DISABLE=false`, `WINE_FDSAN_LEVEL=off`, `WINE_ESYNC_RECYCLE=` the WoW executables (see [Event reuse](#event-reuse-in-ntdll)), `WINE_IMAGE_FILE_MAP=CurseForge.exe` (see [Shared image mapping](#shared-image-mapping-in-ntdll)) |
 | Graphics driver | `turnip26.3.0-devel-1b51639c20` |
 
 Artifacts it installs:
@@ -41,7 +41,7 @@ Artifacts it installs:
 | --- | --- | --- |
 | layer `GE-proton-10.0-34-arm64ec.wcp` | `files/imagefs/opt/proton-10.0-34-arm64ec` | `50344ec9…` |
 | `ntdll-grace-copysafe-10.0-34.dll` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-windows/ntdll.dll` and prefix `drive_c/windows/system32/ntdll.dll` | `09adc21f…` |
-| `ntdll-grace-copysafe-reuse-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/ntdll.so` | `8641dcc2…` |
+| `ntdll-grace-copysafe-reuse-imagemap-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/ntdll.so` | `9cdbc673…` |
 | `arm64-vkd3d.dll`, `arm64-libc++.dll`, `arm64-libunwind.dll` | `C:\arm64-*.dll` in the prefix | `f1c11399…`, `ed9edb58…`, `535c6c86…` |
 | `wineserver-android-owner-10.0-34` | `opt/proton-10.0-34-arm64ec/bin/wineserver` | `d7454aa4…` |
 | `win32u-copydata-textfield-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/win32u.so` | `32f652d2…` |
@@ -289,6 +289,35 @@ comparison it raised `wineserver` to about 61% of a core.
   `ntdll.so` by 232 bytes and has the same exported symbols and library
   dependencies. `ntdll.dll` is unchanged, because the patch touches only the
   unix side.
+
+## Shared image mapping in ntdll
+
+`patches/wine/image-file-map-wine10.patch` also changes only the unix side of
+`ntdll`. The Android build of this Wine reads every PE image into anonymous
+memory (`force_anon`), because Android refuses to make a private file mapping
+executable once it has been written, for example by relocations. That copy is
+private to each process. An Electron app runs about seven processes from one
+large executable, so CurseForge's 248 MB `CurseForge.exe` cost about 235 MB in
+every one of them.
+
+For images whose file name is listed in `WINE_IMAGE_FILE_MAP` (comma
+separated, case-insensitive), the patched `ntdll.so` maps the sections from the
+file instead, when the image loads at its preferred base and needs no
+relocation. The pages stay clean, so the page cache shares them between
+processes and Android can drop and reload them under memory pressure instead of
+swapping them. The sections must start on page boundaries in the file, or
+`mmap` fails and Wine falls back to reading them as before. Electron builds use
+a 512-byte file alignment, so the app launcher rewrites the executable with
+page-aligned sections first (`PeImageAligner`, see
+[WEHAVEPHONES_ADDONS.md](WEHAVEPHONES_ADDONS.md)). Without the variable the
+patched `ntdll.so` behaves like the one before it. The profile lists only
+`CurseForge.exe`. WoW and Battle.net keep their private copies.
+
+### How the shared image mapping ntdll.so was built
+
+- Source: the event reuse tree above, plus `image-file-map-wine10.patch`.
+- Build `dlls/ntdll/ntdll.so` in the same build directory. The result ships as
+  `ntdll-grace-copysafe-reuse-imagemap-10.0-34.so`. `ntdll.dll` is unchanged.
 
 ## The patched wineserver
 

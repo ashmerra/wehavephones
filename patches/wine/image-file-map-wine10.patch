@@ -1,0 +1,68 @@
+diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
+index 24988ab..d540146 100644
+--- a/dlls/ntdll/unix/virtual.c
++++ b/dlls/ntdll/unix/virtual.c
+@@ -3605,6 +3605,51 @@ static NTSTATUS map_image_view( struct file_view **view_ret, struct pe_image_inf
+ }
+ 
+ 
++/***********************************************************************
++ *             image_file_map_allowed
++ *
++ * Images whose file name is listed in WINE_IMAGE_FILE_MAP (comma separated,
++ * case-insensitive) are mapped from their file instead of being read into
++ * anonymous memory, when they load at their preferred base and need no
++ * relocation. The pages then stay clean and every process that maps the same
++ * file shares them through the page cache. A large Electron executable is
++ * otherwise copied into each of its processes.
++ */
++static BOOL image_file_map_allowed( const WCHAR *filename )
++{
++    const char *list = getenv( "WINE_IMAGE_FILE_MAP" );
++    const WCHAR *name;
++    size_t len;
++
++    if (!list || !*list || !filename) return FALSE;
++    name = filename;
++    for (const WCHAR *p = filename; *p; p++) if (*p == '\\' || *p == '/') name = p + 1;
++    for (len = 0; name[len]; len++) if (name[len] >= 0x80) return FALSE;
++    if (!len) return FALSE;
++
++    while (*list)
++    {
++        const char *end = strchr( list, ',' );
++        size_t item = end ? (size_t)(end - list) : strlen( list );
++        if (item == len)
++        {
++            size_t i;
++            for (i = 0; i < len; i++)
++            {
++                char a = list[i], b = (char)name[i];
++                if (a >= 'A' && a <= 'Z') a += 'a' - 'A';
++                if (b >= 'A' && b <= 'Z') b += 'a' - 'A';
++                if (a != b) break;
++            }
++            if (i == len) return TRUE;
++        }
++        if (!end) break;
++        list = end + 1;
++    }
++    return FALSE;
++}
++
++
+ /***********************************************************************
+  *             virtual_map_image
+  *
+@@ -3656,7 +3701,10 @@ static NTSTATUS virtual_map_image( HANDLE mapping, void **addr_ptr, SIZE_T *size
+      * that flip text sections to PROT_EXEC succeed on strict-W^X kernels
+      * (e.g. Android arm64) and noexec filesystems (e.g. an SD card). */
+     status = map_image_into_view( view, filename, unix_fd, image_info, machine, shared_fd,
+-                                  needs_close, TRUE );
++                                  needs_close,
++                                  !(view->base == wine_server_get_ptr( image_info->base ) &&
++                                    !(image_info->image_flags & IMAGE_FLAGS_ImageMappedFlat) &&
++                                    image_file_map_allowed( filename )) );
+     if (status == STATUS_SUCCESS)
+     {
+         if (offset)
