@@ -1566,10 +1566,12 @@ function ObjectiveTrackerFrame:BreakFromFrameManager()
     self.ignoreFramePositionManager=true
 end
 function ObjectiveTrackerFrame:ApplySystemAnchor()
-    self.ignoreFramePositionManager=nil
+    self.ignoreFramePositionManager=self.moved and true or nil
     self:ClearAllPointsBase()
-    self:SetPointBase("TOPRIGHT",UIParent,"TOPRIGHT",-20,-200)
+    self:SetPointBase(unpack(self.moved or {"TOPRIGHT",UIParent,"TOPRIGHT",-20,-200}))
 end
+function ObjectiveTrackerFrame:IsInitialized() return true end
+function ObjectiveTrackerFrame:IsInDefaultPosition() return not self.moved end
 for _,method in ipairs({"SetScale","SetPoint","ClearAllPoints"}) do
     local base=ObjectiveTrackerFrame[method.."Base"]
     ObjectiveTrackerFrame[method]=function(self,...)
@@ -1860,6 +1862,44 @@ do
     assert(updates==2,"the deferred tracker update runs after combat")
     ObjectiveTrackerFrame.MarkDirty=nil
     ObjectiveTrackerFrame:Show()
+    -- Edit Mode: the player can put the tracker anywhere, and it stays there.
+    local tracker=ObjectiveTrackerFrame
+    tracker.isDragging=true
+    tracker:ClearAllPointsBase()
+    tracker:SetPointBase("TOPLEFT",UIParent,"TOPLEFT",900,-400)
+    flushLayout()
+    assert(tracker.point[3]=="TOPLEFT" and tracker.point[4]==900,"an Edit Mode drag is not pulled back to the touch place")
+    tracker.isDragging=nil
+    tracker.moved={"TOP",UIParent,"TOP",300,-120}
+    tracker:ApplySystemAnchor()
+    flushLayout()
+    assert(tracker.point[1]=="TOP" and tracker.point[4]==300 and tracker:GetScale()==1,
+        "a tracker moved in Edit Mode keeps its place at its own scale")
+    combat=true
+    active.scripts.OnEvent(active,"PLAYER_REGEN_DISABLED")
+    flushLayout()
+    combat=false
+    active.scripts.OnEvent(active,"PLAYER_REGEN_ENABLED")
+    active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
+    flushLayout()
+    assert(tracker.point[1]=="TOP" and tracker.point[4]==300,"a moved tracker keeps its place through combat and relayouts")
+    -- Resetting it in Edit Mode returns it to the touch layout.
+    tracker.moved=nil
+    tracker:ApplySystemAnchor()
+    flushLayout()
+    assert(tracker.point[3]=="CENTER" and tracker.ignoreFramePositionManager,"a reset tracker returns to the touch place")
+    -- With touch turned off, Edit Mode places a moved tracker again.
+    tracker.moved={"TOP",UIParent,"TOP",300,-120}
+    tracker:ApplySystemAnchor()
+    flushLayout()
+    boot(false)
+    assert(tracker.point[1]=="TOP" and tracker.point[4]==300 and tracker:GetScale()==1,
+        "a moved tracker keeps its Edit Mode place after touch is turned off")
+    tracker.moved=nil
+    tracker:ApplySystemAnchor()
+    boot(true)
+    flushLayout()
+    assert(tracker.point[3]=="CENTER","the default tracker returns to the touch place")
 end
 assert(held["CTRL-SHIFT-F6"]=="TOGGLEPROFESSIONBOOK","Forever opens its profession book")
 -- Forever keeps Classic's keyring, as bag -1, beside Retail's reagent bag.

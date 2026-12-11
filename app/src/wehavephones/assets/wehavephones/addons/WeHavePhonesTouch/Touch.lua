@@ -1551,7 +1551,20 @@ PositionTracker = function()
         local top = screenHeight-(below+8)
         local height = math.max(32, top-(screenHeight-stickTop)-12)
         local x, y = 8-screenWidth/2, top-screenHeight/2
-        if name == "WatchFrame" then
+        -- A tracker the player moves in Edit Mode stays there, in combat too, because Edit Mode
+        -- takes it out of the right-hand container itself. Resetting it in Edit Mode returns it
+        -- to the touch layout. During a drag it is not in its moved place yet.
+        local ok, editMode = pcall(function()
+            return object.IsInDefaultPosition and (object.isDragging
+                or object:IsInitialized() and not object:IsInDefaultPosition())
+        end)
+        if ok and editMode then
+            -- Edit Mode anchors it again when touch is turned off. Its own scale keeps the
+            -- moved place the same size in every session.
+            local state = WeHavePhonesTouchDB.hud[name]
+            state.detached = true
+            if not object.isDragging and state.scale then Rescale(object, state.scale) end
+        elseif name == "WatchFrame" then
             -- MoP fills the space down to its parent's bottom in WatchFrame_Update.
             -- Give it a bounded parent with the same effective scale. Scaling the
             -- tracker alone mixes those coordinates and feeds its growing height
@@ -1579,8 +1592,8 @@ PositionTracker = function()
             -- Take it out of Blizzard's right-hand container for good. The container moved it
             -- back to the right whenever combat started or a target frame appeared, and it may
             -- only be moved back after combat. Edit Mode does the same for a dragged tracker.
-            if object.BreakFromFrameManager and not object.ignoreFramePositionManager then
-                object:BreakFromFrameManager()
+            if object.BreakFromFrameManager then
+                if not object.ignoreFramePositionManager then object:BreakFromFrameManager() end
                 WeHavePhonesTouchDB.hud[name].detached = true
             end
             local scale = math.min(1, columnWidth/math.max(1, object:GetWidth()))
@@ -2379,7 +2392,7 @@ local function Apply()
         end
         local tracker = db.hud and db.hud.ObjectiveTrackerFrame
         if tracker and tracker.detached and ObjectiveTrackerFrame.ApplySystemAnchor then
-            -- Back into Blizzard's right-hand container, which places it again.
+            -- Edit Mode places it again: in its moved place, or in Blizzard's right-hand container.
             if tracker.scale then Rescale(ObjectiveTrackerFrame, tracker.scale) end
             db.hud.ObjectiveTrackerFrame = nil
             ObjectiveTrackerFrame:ApplySystemAnchor()
