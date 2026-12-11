@@ -243,6 +243,9 @@ for _, top in ipairs({{"MinimapCluster",192,192,"TOPRIGHT",0,0},{"PlayerFrame",2
 end
 MultiBarBottomLeft=CreateFrame("Frame","MultiBarBottomLeft")
 MultiBarBottomRight=CreateFrame("Frame","MultiBarBottomRight")
+CastingBarFrame=CreateFrame("StatusBar","CastingBarFrame",UIParent)
+CastingBarFrame:SetSize(200,20)
+CastingBarFrame:SetPoint("BOTTOM",UIParent,"BOTTOM",0,60)
 function ChatFrame1:ApplySystemAnchor() self:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0) end
 function hooksecurefunc(object,name,callback)
     if type(object)=="string" then callback,name,object=name,object,_G end
@@ -999,6 +1002,7 @@ do
         active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
         local width,height=UIParent:GetWidth(),UIParent:GetHeight()
         assert(bar.visible,"the extra bar fits at "..aspect)
+        local _,castBottom=topRect(CastingBarFrame)
         local others={wheelRect(objects.WeHavePhonesTouchWheelHub)}
         for i=1,9 do others[#others+1]=wheelRect(objects["WeHavePhonesTouchWheelSlot"..i]) end
         local placed,rows={},{}
@@ -1007,6 +1011,7 @@ do
             assert(slot.action==60+i and slot.template=="ActionBarButtonTemplate" and slot.type2=="","the extra bar holds Action Bar 2")
             local r=wheelRect(slot)
             assert(r[1]>=0 and r[3]<=width and r[2]>=0 and r[4]<=height*.28,"the extra bar stays below the camera area at "..aspect)
+            assert(castBottom>r[4],"the cast bar clears the extra action bar at "..aspect)
             for _,o in ipairs(others) do
                 assert(r[3]<=o[1] or o[3]<=r[1] or r[4]<=o[2] or o[4]<=r[2],"the extra bar never covers the wheel at "..aspect)
             end
@@ -1028,8 +1033,10 @@ do
         "the picker names the extra bar")
     objects.WeHavePhonesTouchEditor:Hide()
     actions[61]=nil
+    local _,castBottom=topRect(CastingBarFrame)
     menuChord("CTRL-SHIFT-PAGEDOWN")
     assert(not bar.visible,"the menu hides the extra bar")
+    close(select(2,topRect(CastingBarFrame)),castBottom,"the cast bar stays up with the extra bar off")
     combat=true
     menuChord("CTRL-SHIFT-PAGEUP")
     assert(not bar.visible,"the extra bar waits for the end of combat")
@@ -1039,6 +1046,7 @@ do
     menuChord("CTRL-F12")
     assert(not objects.WeHavePhonesTouchWheel.visible and bar:GetParent()==objects.WeHavePhonesTouchWheel and ActionButton1.visible,
         "the extra bar hides with the wheel")
+    close(select(2,topRect(CastingBarFrame)),castBottom,"the cast bar stays up with the wheel off")
     UIParent:SetSize(savedWidth,savedHeight)
     boot(true,1.5,true,19,.52,.66)
 end
@@ -1476,6 +1484,7 @@ combat=false
 active.scripts.OnEvent(active,"PLAYER_REGEN_ENABLED")
 for k,v in pairs(original) do assert(values[k]==v,"restore CVar "..k) end
 assert(UIParent:GetScale()==1 and not extraBars[1] and not extraBars[2] and extraBars[3],"root scale and extra bars restored without changing another bar")
+assert(CastingBarFrame.point[5]==60,"opting out restores the stock cast bar position")
 assert(ChatFrame1.width==300 and ChatFrame1.height==150,"chat geometry restored")
 assert(StanceBar:GetScale()==1 and PetActionBar:GetScale()==1 and StatusTrackingBarManager:GetScale()==1
     and SwingTimerMainHandFrame:GetScale()==1,"class, experience and swing timer scaling restore on opt-out")
@@ -1503,6 +1512,18 @@ boot(false)
 -- containers. Exercise the real branch with those old entry points absent.
 WOW_PROJECT_ID=WOW_PROJECT_MAINLINE
 WeHavePhonesTouchDB,WeHavePhonesTouchAccount=nil,nil
+PlayerCastingBarFrame=CreateFrame("StatusBar","PlayerCastingBarFrame",UIParent)
+PlayerCastingBarFrame:SetSize(220,20)
+function PlayerCastingBarFrame:IsInitialized() return true end
+function PlayerCastingBarFrame:IsInDefaultPosition() return not self.moved end
+function PlayerCastingBarFrame:OnSystemPositionChange() self.moved=true end
+function PlayerCastingBarFrame:BreakFromFrameManager() self.ignoreFramePositionManager=true end
+function PlayerCastingBarFrame:ApplySystemAnchor()
+    self.ignoreFramePositionManager=nil
+    methods.ClearAllPoints(self)
+    methods.SetPoint(self,"BOTTOM",UIParent,"BOTTOM",0,60)
+end
+PlayerCastingBarFrame:ApplySystemAnchor()
 GetNumSpellTabs,GetSpellTabInfo,GetSpellBookItemInfo,IsPassiveSpell=nil,nil,nil,nil
 GetSpellBookItemName,GetSpellBookItemTexture,PickupSpellBookItem=nil,nil,nil
 GetItemInfo,PickupItem,PickupSpell,UnitBuff=nil,nil,nil,nil
@@ -1814,6 +1835,8 @@ active.scripts.OnEvent(active,"PLAYER_REGEN_ENABLED")
 boot(false)
 assert(MicroMenu.visible and MainActionBar.EndCaps.visible and MainActionBar.BorderArt.visible,
     "Retail stock shortcuts and art restore on opt-out")
+assert(PlayerCastingBarFrame.point[5]==60 and not PlayerCastingBarFrame.ignoreFramePositionManager,
+    "opting out returns the cast bar to Blizzard's bottom frame manager")
 assert(ObjectiveTrackerFrame.point[3]=="TOPRIGHT" and ObjectiveTrackerFrame:GetScale()==1
     and not ObjectiveTrackerFrame.ignoreFramePositionManager,
     "Retail tracker returns to Blizzard's container on opt-out")
@@ -1823,7 +1846,7 @@ WOW_PROJECT_ID=WOW_PROJECT_CAMELOT
 -- Edit Mode systems wrap their geometry methods in Lua that tracks snapped bars.
 -- Running those wrappers from the addon taints MainActionBar's combat layout.
 local editModeCalls=0
-for _,object in ipairs({PlayerFrame,TargetFrame,MinimapCluster,BuffFrame,DebuffFrame,StanceBar,PetActionBar,ChatFrame1,
+for _,object in ipairs({PlayerFrame,TargetFrame,MinimapCluster,BuffFrame,DebuffFrame,StanceBar,PetActionBar,ChatFrame1,PlayerCastingBarFrame,
     MicroMenu,MultiBarBottomLeft,MultiBarBottomRight}) do
     for _,method in ipairs({"SetPoint","ClearAllPoints","SetScale","Hide","SetShown"}) do
         object[method.."Base"]=methods[method]
@@ -1833,6 +1856,8 @@ end
 boot(true)
 active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
 assert(editModeCalls==0,"Forever's Edit Mode frames move through their Base methods")
+assert(PlayerCastingBarFrame.ignoreFramePositionManager,"Forever's casting bar keeps its anchor when a cast starts")
+close(select(2,topRect(PlayerCastingBarFrame)),UIParent:GetHeight()*.30,"Forever raises the player's casting bar")
 assert(not MicroMenu.visible and not MainActionBar.EndCaps.visible,"Forever gets the Retail touch layout")
 assert(ObjectiveTrackerFrame.point[3]=="CENTER" and PlayerFrame.point[3]=="TOPLEFT",
     "Forever's tracker and Edit Mode unit frames fit the touch layout")
@@ -1940,7 +1965,7 @@ do
         flushLayout()
     end
     for _,name in ipairs({"PlayerFrame","TargetFrame","StanceBar","PetActionBar","PossessActionBar",
-        "SwingTimerMainHandFrame"}) do
+        "SwingTimerMainHandFrame","PlayerCastingBarFrame"}) do
         local object=_G[name]
         editModeFrame(object)
         relayout()

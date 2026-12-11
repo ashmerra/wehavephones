@@ -160,6 +160,9 @@ pet and possession controls have a separate footer. The XP bar stays below
 them. Forever's swing timers keep their place above the action bar at about
 half their size or less.
 
+The player's casting bar sits above the space reserved for the extra action
+bar, even when that bar is hidden.
+
 The layout reserves space for native thumb controls and caps its width on
 ultrawide screens. Camera gestures follow the actual guest viewport,
 including letterboxing and stretching. The stock party frames form a row
@@ -261,7 +264,7 @@ The touch layout is the default, and Edit Mode overrides it. A frame moved in
 Edit Mode keeps that place at its own size, also after touch is turned off.
 Where the game exposes them in Edit Mode, this covers the player and target
 frames, party frames, the stance, pet, possession and totem bars, the
-experience and reputation bars, swing timers, the minimap, buffs and
+experience and reputation bars, the casting bar, swing timers, the minimap, buffs and
 debuffs, chat, the quest tracker, tooltips and the loot window.
 Resetting a frame in Edit Mode returns it to the touch layout. Frames the
 touch layout hides, such as the micro menu, the bags bar and the stock action

@@ -1866,6 +1866,19 @@ local function PlaceHud()
     PositionTopHud()
     PositionAuras()
     PositionParty()
+    local castName = PlayerCastingBarFrame and "PlayerCastingBarFrame" or "CastingBarFrame"
+    local castBar = _G[castName]
+    if castBar and not addon.EditModeOwns(castName) then
+        RememberHud(castName)
+        -- The bottom frame manager can move the bar again when casting starts.
+        if castBar.BreakFromFrameManager and castBar:IsInitialized() and not castBar.ignoreFramePositionManager then
+            castBar:BreakFromFrameManager()
+            WeHavePhonesTouchDB.hud[castName].detached = true
+        end
+        -- The extra slots end at 27% of the screen height. Reserve that room even when hidden.
+        Unanchor(castBar)
+        Anchor(castBar, "BOTTOM", UIParent, "BOTTOM", 0, UIParent:GetHeight()*.30/RelativeScale(castBar))
+    end
     if ChatFrame1ButtonFrame then
         FitChatButtons()
         if not chatButtonsHooked and ChatFrame1ButtonFrame.Layout then
@@ -2495,12 +2508,14 @@ local function Apply()
             ChatFrame1:SetSize(place.width, place.height)
             db.chat = nil
         end
-        local tracker = db.hud and db.hud.ObjectiveTrackerFrame
-        if tracker and tracker.detached and ObjectiveTrackerFrame.ApplySystemAnchor then
-            -- Edit Mode places it again: in its moved place, or in Blizzard's right-hand container.
-            if tracker.scale then Rescale(ObjectiveTrackerFrame, tracker.scale) end
-            db.hud.ObjectiveTrackerFrame = nil
-            ObjectiveTrackerFrame:ApplySystemAnchor()
+        for _, name in ipairs({"ObjectiveTrackerFrame", "PlayerCastingBarFrame", "CastingBarFrame"}) do
+            local state, object = db.hud and db.hud[name], _G[name]
+            if state and state.detached and object and object.ApplySystemAnchor then
+                -- Let Edit Mode return the frame to its configured anchor or managed container.
+                if state.scale then Rescale(object, state.scale) end
+                db.hud[name] = nil
+                object:ApplySystemAnchor()
+            end
         end
         RestoreHud()
         RestoreStanceGrid()
