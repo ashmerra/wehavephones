@@ -1342,6 +1342,7 @@ assert(objects.WeHavePhonesTouchPointerRest.visible and objects.WeHavePhonesTouc
 edit(ActionButton1)
 assert(objects.WeHavePhonesTouchEditor.visible and actions[1][2]==101)
 assert(objects.WeHavePhonesTouchChoice1.entry.name:find("Spell 1"))
+assert(objects.WeHavePhonesTouchChoice1.label.text=="Spell 1\n|cffffffffRank 1|r","the rank has its own white line")
 assert(objects.WeHavePhonesTouchChoice2.entry.name:find("Spell 3"),"passives excluded")
 assert(objects.WeHavePhonesTouchChoice1.check.visible and objects.WeHavePhonesTouchChoice1.place.text=="Bar 1"
     and not objects.WeHavePhonesTouchChoice2.check.visible and objects.WeHavePhonesTouchChoice2.place.text=="",
@@ -1515,7 +1516,8 @@ C_SpellBook={
     end,
     GetSpellBookItemInfo=function(slot,bank)
         assert(bank==0 and slot<=5,"hidden and inactive skill lines are not enumerated")
-        return {itemType=slot==3 and 2 or slot==5 and 4 or 1,name="Retail spell "..slot,iconID=slot,spellID=200+slot,
+        return {itemType=slot==3 and 2 or slot==5 and 4 or 1,name="Retail spell "..slot,subName=slot==1 and "Rank 2" or "",
+            iconID=slot,spellID=200+slot,
             isPassive=slot==2,isOffSpec=slot==4}
     end,
     PickupSpellBookItem=function(slot,bank) assert(bank==0) retailPickup=slot cursor={"spell",200+slot} end,
@@ -1638,6 +1640,8 @@ active.scripts.OnEvent(active,"DISPLAY_SIZE_CHANGED")
 edit(ActionButton1)
 assert(objects.WeHavePhonesTouchChoice1.entry.name=="Retail spell 1" and objects.WeHavePhonesTouchChoice2.entry==nil,
     "Retail spell picker excludes passive, future, flyout and off-spec entries")
+assert(objects.WeHavePhonesTouchChoice1.label.text=="Retail spell 1\n|cffffffffRank 2|r",
+    "Forever's Classic spell ranks show on the Retail spellbook path")
 objects.WeHavePhonesTouchChoice1.scripts.OnClick(objects.WeHavePhonesTouchChoice1)
 assert(retailPickup==1 and actions[1][2]==201 and not cursor,"Retail spells retain their book slot and bank")
 edit(ActionButton1)

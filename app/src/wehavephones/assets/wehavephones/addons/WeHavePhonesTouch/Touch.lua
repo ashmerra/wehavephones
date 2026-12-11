@@ -346,7 +346,13 @@ local function Collect()
                         local info = C_SpellBook.GetSpellBookItemInfo(slot, bank)
                         if info and info.itemType == Enum.SpellBookItemType.Spell and not info.isPassive and not info.isOffSpec then
                             local bookSlot = slot
-                            tinsert(entries, {name=info.name, icon=info.iconID, key="spell:" .. tostring(info.spellID),
+                            -- Forever keeps Classic spell ranks, so every rank shares one name.
+                            local rank = info.subName
+                            if (not rank or rank == "") and C_Spell and C_Spell.GetSpellSubtext then
+                                rank = C_Spell.GetSpellSubtext(info.spellID)
+                            end
+                            tinsert(entries, {name=info.name, rank=rank ~= "" and rank or nil, icon=info.iconID,
+                                key="spell:" .. tostring(info.spellID),
                                 pickup=function() C_SpellBook.PickupSpellBookItem(bookSlot, bank) end})
                         end
                     end
@@ -361,7 +367,7 @@ local function Collect()
                         if kind == "SPELL" and not IsPassiveSpell(slot, BOOKTYPE_SPELL) then
                             local name, rank = GetSpellBookItemName(slot, BOOKTYPE_SPELL)
                             local bookSlot = slot
-                            if name then tinsert(entries, {name=name .. (rank and rank ~= "" and "\n" .. rank or ""),
+                            if name then tinsert(entries, {name=name, rank=rank ~= "" and rank or nil,
                                 icon=GetSpellBookItemTexture(slot, BOOKTYPE_SPELL), key="spell:" .. tostring(spellID),
                                 pickup=function() PickupSpellBookItem(bookSlot, BOOKTYPE_SPELL) end}) end
                         end
@@ -497,7 +503,11 @@ RefreshEditor = function()
         button.entry = entry
         button:SetShown(entry ~= nil)
         local place = entry and entry.key and places[entry.key]
-        if entry then button.icon:SetTexture(entry.icon) button.label:SetText(entry.name) end
+        if entry then
+            button.icon:SetTexture(entry.icon)
+            -- The rank goes on its own white line under the gold name.
+            button.label:SetText(entry.rank and entry.name .. "\n|cffffffff" .. entry.rank .. "|r" or entry.name)
+        end
         button.check:SetShown(place ~= nil)
         button.place:SetText(place or "")
     end
