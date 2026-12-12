@@ -3,15 +3,16 @@ package com.wehavephones.core;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.opengl.EGL14;
+import android.os.SystemClock;
 import android.util.Log;
 
-import androidx.collection.ArrayMap;
 import androidx.preference.PreferenceManager;
 
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.microedition.khronos.egl.EGL10;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -25,48 +26,71 @@ public abstract class GPUInformation {
     /** How long a caller waits for the OpenGL probe before it goes on with an unknown GPU. */
     private static final long PROBE_TIMEOUT_MS = 5000;
 
-    private static ArrayMap<String, String> loadGPUInformation(Context context) {
-        final ArrayMap<String, String> gpuInfo = new ArrayMap<>();
-        gpuInfo.put("renderer", "");
-        gpuInfo.put("vendor", "");
-        gpuInfo.put("version", "");
+    private static final long PROBE_RETRY_DELAY_MS = 30_000;
+    private static final Object PROBE_LOCK = new Object();
+    private static Probe activeProbe;
+    private static long nextProbeAt;
+
+    private static final class Probe {
         final CountDownLatch done = new CountDownLatch(1);
+        final long deadline = SystemClock.elapsedRealtime() + PROBE_TIMEOUT_MS;
+        final AtomicBoolean loggedTimeout = new AtomicBoolean();
+    }
 
-        Thread probe = new Thread(() -> {
-            try {
-                String[] strings = probeStrings();
-                if (strings == null) return;
-                synchronized (gpuInfo) {
-                    gpuInfo.put("renderer", strings[0]);
-                    gpuInfo.put("vendor", strings[1]);
-                    gpuInfo.put("version", strings[2]);
-                }
-                PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putString("gpu_renderer", strings[0])
-                    .putString("gpu_vendor", strings[1])
-                    .putString("gpu_version", strings[2])
-                    .apply();
-            }
-            catch (Throwable e) {
-                Log.w(TAG, "GPU probe failed: " + e);
-            }
-            finally {
-                done.countDown();
-            }
-        }, "WeHavePhonesGpuProbe");
-        probe.setDaemon(true);
-        probe.start();
+    private static String getProbeValue(Context context, String key) {
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
+        String cached = preferences.getString(key, "");
+        if (!cached.isEmpty()) return cached;
 
-        // A latch cannot miss a probe that finishes first, and the timeout keeps a stuck driver
-        // from hanging the caller; the GPU then reads as unknown until the next probe.
+        Probe probe;
+        synchronized (PROBE_LOCK) {
+            // A probe may have saved the answer since the first read.
+            cached = preferences.getString(key, "");
+            if (!cached.isEmpty()) return cached;
+            if (activeProbe == null) {
+                if (SystemClock.elapsedRealtime() < nextProbeAt) return "";
+                Probe started = new Probe();
+                activeProbe = started;
+                Thread worker = new Thread(() -> runProbe(started, preferences), "WeHavePhonesGpuProbe");
+                worker.setDaemon(true);
+                worker.start();
+            }
+            probe = activeProbe;
+        }
+
+        // Callers share the original deadline. A stuck driver keeps its one worker,
+        // and lookups after its deadline return immediately until it finishes.
         try {
-            if (!done.await(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) Log.w(TAG, "GPU probe timed out");
+            long remaining = Math.max(0, probe.deadline - SystemClock.elapsedRealtime());
+            if (!probe.done.await(remaining, TimeUnit.MILLISECONDS) && probe.loggedTimeout.compareAndSet(false, true)) {
+                Log.w(TAG, "GPU probe timed out");
+            }
         }
         catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        synchronized (gpuInfo) {
-            return new ArrayMap<>(gpuInfo);
+        return preferences.getString(key, "");
+    }
+
+    private static void runProbe(Probe probe, SharedPreferences preferences) {
+        try {
+            String[] strings = probeStrings();
+            if (strings == null) return;
+            preferences.edit()
+                .putString("gpu_renderer", strings[0])
+                .putString("gpu_vendor", strings[1])
+                .putString("gpu_version", strings[2])
+                .apply();
+        }
+        catch (Throwable e) {
+            Log.w(TAG, "GPU probe failed: " + e);
+        }
+        finally {
+            synchronized (PROBE_LOCK) {
+                nextProbeAt = SystemClock.elapsedRealtime() + PROBE_RETRY_DELAY_MS;
+                activeProbe = null;
+                probe.done.countDown();
+            }
         }
     }
 
@@ -111,30 +135,15 @@ public abstract class GPUInformation {
     }
 
     public static String getRenderer(Context context) {
-        final SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String value = preferences.getString("gpu_renderer", "");
-        if (!value.isEmpty()) return value;
-
-        ArrayMap<String, String> gpuInfo = loadGPUInformation(context);
-        return gpuInfo.get("renderer");
+        return getProbeValue(context, "gpu_renderer");
     }
 
     public static String getVendor(Context context) {
-        final SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String value = preferences.getString("gpu_vendor", "");
-        if (!value.isEmpty()) return value;
-
-        ArrayMap<String, String> gpuInfo = loadGPUInformation(context);
-        return gpuInfo.get("vendor");
+        return getProbeValue(context, "gpu_vendor");
     }
 
     public static String getVersion(Context context) {
-        final SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-        String value = preferences.getString("gpu_version", "");
-        if (!value.isEmpty()) return value;
-
-        ArrayMap<String, String> gpuInfo = loadGPUInformation(context);
-        return gpuInfo.get("version");
+        return getProbeValue(context, "gpu_version");
     }
 
     /** False only when the renderer is known and is not an Adreno (e.g. Mali, Xclipse). */
