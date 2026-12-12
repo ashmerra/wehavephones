@@ -1,5 +1,5 @@
 diff --git a/src/bcn.cpp b/src/bcn.cpp
-index 8b5dc95..a67b3f3 100644
+index 8b5dc95..d0d08a4 100644
 --- a/src/bcn.cpp
 +++ b/src/bcn.cpp
 @@ -1,6 +1,7 @@
@@ -24,7 +24,13 @@ index 8b5dc95..a67b3f3 100644
  	    }
  	};
  	
-@@ -394,18 +395,25 @@ decompress_bcn_compute(struct device *dev,
+@@ -389,23 +390,30 @@ decompress_bcn_compute(struct device *dev,
+ 	VkDescriptorSetAllocateInfo desc_alloc_info = {
+ 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+ 		.pNext = nullptr,
+-		.descriptorPool = dev->pools.back(),
++		.descriptorPool = VK_NULL_HANDLE,
+ 		.descriptorSetCount = 1,
  		.pSetLayouts = &dev->setLayout
  	};
  
@@ -98,7 +104,7 @@ index 8b5dc95..a67b3f3 100644
  	}
  
 +	{
-+		struct command_buffer *cb = get_command_buffer(commandbuffer);
++		auto cb = get_command_buffer(commandbuffer);
 +		track_decode(dev, commandbuffer, cb ? cb->pool : VK_NULL_HANDLE,
 +			desc_alloc_info.descriptorPool, descriptorSet, dstImageView);
 +	}
@@ -144,13 +150,18 @@ index 1b74ba9..5242e48 100755
  };
  
 diff --git a/src/command_buffer.cpp b/src/command_buffer.cpp
-index 766f85a..3a3c6b6 100755
+index 766f85a..f46d5b7 100755
 --- a/src/command_buffer.cpp
 +++ b/src/command_buffer.cpp
-@@ -4,6 +4,130 @@
+@@ -2,17 +2,143 @@
+ #include "image.hpp"
+ #include "bcn.hpp"
  
- std::unordered_map<VkCommandBuffer, std::shared_ptr<struct command_buffer>> commandBuffersMap;
+-std::unordered_map<VkCommandBuffer, std::shared_ptr<struct command_buffer>> commandBuffersMap;
++static std::mutex command_buffers_lock;
++static std::unordered_map<VkCommandBuffer, std::shared_ptr<struct command_buffer>> commandBuffersMap;
  
+-struct command_buffer *
 +struct decode_resources {
 +	VkDescriptorPool pool;
 +	VkDescriptorSet set;
@@ -214,11 +225,11 @@ index 766f85a..3a3c6b6 100755
 +}
 +
 +static void
-+release_command_pool(VkCommandPool pool)
++release_command_pool(struct device *dev, VkCommandPool pool)
 +{
 +	std::lock_guard<std::mutex> l(pending_lock);
 +	for (auto it = pendingMap.begin(); it != pendingMap.end();) {
-+		if (it->second.pool == pool) {
++		if (it->second.dev == dev && it->second.pool == pool) {
 +			release_decodes(it->second);
 +			it = pendingMap.erase(it);
 +		} else {
@@ -250,8 +261,8 @@ index 766f85a..3a3c6b6 100755
 +                          VkCommandPool commandPool,
 +                          VkCommandPoolResetFlags flags)
 +{
-+	release_command_pool(commandPool);
 +	struct device *dev = get_device(device);
++	release_command_pool(dev, commandPool);
 +	return dev->table.ResetCommandPool(device, commandPool, flags);
 +}
 +
@@ -260,13 +271,13 @@ index 766f85a..3a3c6b6 100755
 +                            VkCommandPool commandPool,
 +                            const VkAllocationCallbacks *pAllocator)
 +{
-+	release_command_pool(commandPool);
 +	struct device *dev = get_device(device);
++	release_command_pool(dev, commandPool);
 +	{
 +		/* Freeing the pool frees its command buffers. */
-+		scoped_lock l(global_lock);
++		std::lock_guard<std::mutex> l(command_buffers_lock);
 +		for (auto it = commandBuffersMap.begin(); it != commandBuffersMap.end();) {
-+			if (it->second->pool == commandPool)
++			if (it->second->device == dev && it->second->pool == commandPool)
 +				it = commandBuffersMap.erase(it);
 +			else
 +				++it;
@@ -275,32 +286,115 @@ index 766f85a..3a3c6b6 100755
 +	dev->table.DestroyCommandPool(device, commandPool, pAllocator);
 +}
 +
- struct command_buffer *
++std::shared_ptr<struct command_buffer>
  get_command_buffer(VkCommandBuffer commandbuffer)
  {
-@@ -62,6 +186,7 @@ BCnLayer_FreeCommandBuffers(VkDevice device,
++	std::lock_guard<std::mutex> l(command_buffers_lock);
+ 	auto it = commandBuffersMap.find(commandbuffer);
+ 
+ 	if (it == commandBuffersMap.end())
+ 		return nullptr;
+ 
+-	return it->second.get();
++	return it->second;
+ }
+ 
+ VK_LAYER_EXPORT VkResult VKAPI_CALL
+@@ -41,7 +167,7 @@ BCnLayer_AllocateCommandBuffers(VkDevice device,
+ 		cmd->device = dev;
+ 		cmd->pool = pAllocateInfo->commandPool;
+ 		{
+-			scoped_lock l(global_lock);
++			std::lock_guard<std::mutex> l(command_buffers_lock);
+ 			commandBuffersMap[pCommandBuffers[i]] = cmd;
+ 		}
+ 	}
+@@ -55,20 +181,18 @@ BCnLayer_FreeCommandBuffers(VkDevice device,
+ 							uint32_t commandBufferCount,
+ 							const VkCommandBuffer *pCommandBuffers)
+ {
+-	scoped_lock l(global_lock);
+-
+ 	struct device *dev = get_device(device);
+ 	if (!dev)
  		return;
- 	
- 	for (uint32_t i = 0; i < commandBufferCount; i++) {
+-	
+-	for (uint32_t i = 0; i < commandBufferCount; i++) {
+-		struct command_buffer *cb = get_command_buffer(pCommandBuffers[i]);
+-		if (!cb)
+-			continue;
+-			
+-	    dev->table.FreeCommandBuffers(dev->handle, commandPool, 1, &cb->handle);
+-		commandBuffersMap.erase(pCommandBuffers[i]);
++
++	for (uint32_t i = 0; i < commandBufferCount; i++)
 +		release_command_buffer(pCommandBuffers[i]);
- 		struct command_buffer *cb = get_command_buffer(pCommandBuffers[i]);
- 		if (!cb)
- 			continue;
++	{
++		std::lock_guard<std::mutex> l(command_buffers_lock);
++		for (uint32_t i = 0; i < commandBufferCount; i++)
++			commandBuffersMap.erase(pCommandBuffers[i]);
+ 	}
++	dev->table.FreeCommandBuffers(device, commandPool, commandBufferCount, pCommandBuffers);
+ }
+ 
+ VK_LAYER_EXPORT void VKAPI_CALL
+@@ -82,21 +206,21 @@ BCnLayer_CmdCopyBufferToImage(VkCommandBuffer commandBuffer,
+ 	VkLayerDispatchTable table;
+ 	VkResult result;
+ 
+-	struct command_buffer *cb = get_command_buffer(commandBuffer);
++	auto cb = get_command_buffer(commandBuffer);
+ 	struct device *dev = cb->device;
+ 	struct image *img = find_image(dstImage);
+ 	struct buffer *buf = find_buffer(srcBuffer);
+-	VkFormat format = img->format;
+-	int texel_size = is_bc6(format) ? 8 : 4;
+ 
+ 	table = dev->table;
+ 	
+-	if (!img || !buf || !is_supported_bcn_format(dev, format)) {
++	if (!img || !buf || !is_supported_bcn_format(dev, img->format)) {
+ 		table.CmdCopyBufferToImage(commandBuffer,
+ 			srcBuffer, dstImage, dstImageLayout, regionCount, pRegions);
+ 		return;
+ 	}
+ 	
++	VkFormat format = img->format;
++	int texel_size = is_bc6(format) ? 8 : 4;
+ 	for (uint32_t i = 0; i < regionCount; i++) {
+ 		VkBufferImageCopy copy_region = pRegions[i];
+ 
 diff --git a/src/command_buffer.hpp b/src/command_buffer.hpp
-index 022ab80..de8b3a8 100755
+index 022ab80..475e0c6 100755
 --- a/src/command_buffer.hpp
 +++ b/src/command_buffer.hpp
-@@ -14,4 +14,10 @@ struct command_buffer {
+@@ -12,6 +12,12 @@ struct command_buffer {
+ 	struct fence *fence;
+ };
  
- struct command_buffer *get_command_buffer(VkCommandBuffer);
- 
+-struct command_buffer *get_command_buffer(VkCommandBuffer);
++std::shared_ptr<struct command_buffer> get_command_buffer(VkCommandBuffer);
++
 +/* Decode resources stay alive until the command buffer that used them can no
 +   longer be pending: it is begun or reset again, its pool is reset or
 +   destroyed, or it is freed. They were never released before. */
 +void track_decode(struct device *dev, VkCommandBuffer cmd, VkCommandPool pool,
 +                  VkDescriptorPool descPool, VkDescriptorSet set, VkImageView view);
-+
+ 
  #endif
+diff --git a/src/queue.cpp b/src/queue.cpp
+index d5f9164..6c86da0 100755
+--- a/src/queue.cpp
++++ b/src/queue.cpp
+@@ -44,7 +44,7 @@ BCnLayer_QueueSubmit(VkQueue queue,
+ 	for (uint32_t i = 0; i < submitInfoCount; i++) {
+ 		VkSubmitInfo submit_info = pSubmitInfos[i];
+ 		for (uint32_t j = 0; j < submit_info.commandBufferCount; j++) {
+-			struct command_buffer *cb = get_command_buffer(submit_info.pCommandBuffers[j]);
++			auto cb = get_command_buffer(submit_info.pCommandBuffers[j]);
+ 			cb->fence = f;
+ 		}
+ 	}
 diff --git a/src/vk_func.hpp b/src/vk_func.hpp
 index 81296a5..9eabdb0 100755
 --- a/src/vk_func.hpp
