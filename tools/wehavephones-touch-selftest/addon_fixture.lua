@@ -1052,6 +1052,18 @@ do
     assert(not objects.WeHavePhonesTouchWheel.visible and bar:GetParent()==objects.WeHavePhonesTouchWheel and ActionButton1.visible,
         "the extra bar hides with the wheel")
     close(select(2,topRect(CastingBarFrame)),castBottom,"the cast bar stays up with the wheel off")
+    boot(true,1.5,true,21,.52,.66,nil,nil,true)
+    assert(not objects.WeHavePhonesTouchWheel.visible,"a reload preserves the wheel being switched off")
+    menuChord("CTRL-F11")
+    menuChord("CTRL-SHIFT-PAGEDOWN")
+    boot(true,1.5,true,21,.52,.66,nil,nil,true)
+    assert(objects.WeHavePhonesTouchWheel.visible and not objects.WeHavePhonesTouchExtraBar.visible,
+        "a reload preserves the live extra bar setting")
+    menuChord("CTRL-SHIFT-PAGEUP")
+    boot(true,1.5,true,21,.52,.66,nil,nil,false)
+    assert(objects.WeHavePhonesTouchExtraBar.visible,"a reload keeps the extra bar enabled")
+    boot(true,1.5,true,22,.52,.66,nil,nil,false)
+    assert(not objects.WeHavePhonesTouchExtraBar.visible,"a new app launch uses the app's extra bar setting")
     UIParent:SetSize(savedWidth,savedHeight)
     boot(true,1.5,true,19,.52,.66)
 end

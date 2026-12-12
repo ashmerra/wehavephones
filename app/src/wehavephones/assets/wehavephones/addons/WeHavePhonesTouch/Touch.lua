@@ -2263,7 +2263,7 @@ local function ApplyWheel()
 end
 
 local function SetWheel(on)
-    wheelOn = on
+    wheelOn, wheelLayout.shown = on, on
     if InCombatLockdown() then Notice("The action wheel changes after combat.") return end
     Layout()
 end
@@ -2396,7 +2396,10 @@ local function Apply()
             wheelLayout = WeHavePhonesTouchWheelLayout
             if wheelLayout.launch ~= addon.wheelLaunch then
                 wheelLayout.launch, wheelLayout.x, wheelLayout.y = addon.wheelLaunch, addon.wheelX, addon.wheelY
+                wheelLayout.shown, wheelLayout.extraBar = nil, nil
             end
+            if wheelLayout.shown ~= nil then wheelOn = wheelLayout.shown end
+            if wheelLayout.extraBar ~= nil then addon.extraBar = wheelLayout.extraBar end
             if account.rootScale == nil then account.rootScale = UIParent:GetScale() end
             -- The app's size reaches every character once. Later in-game choices survive a reload.
             if addon.scale and db.modeScale ~= addon.scale then db.touchScale, db.modeScale = addon.scale, addon.scale end
@@ -2435,7 +2438,7 @@ local function Apply()
                 ["SHIFT-F9"] = function() SetActionTooltips(false) end,
                 -- The extra action bar: Ctrl-Shift-Page Up shows it with the wheel, Page Down hides it.
                 ["CTRL-SHIFT-PAGEUP"] = function()
-                    addon.extraBar = true
+                    addon.extraBar, wheelLayout.extraBar = true, true
                     if InCombatLockdown() then Notice("The extra action bar changes after combat.") end
                     Layout()
                     if wheel and WheelWanted() and not InCombatLockdown() and not wheel.bar:IsShown() then
@@ -2443,7 +2446,7 @@ local function Apply()
                     end
                 end,
                 ["CTRL-SHIFT-PAGEDOWN"] = function()
-                    addon.extraBar = false
+                    addon.extraBar, wheelLayout.extraBar = false, false
                     if InCombatLockdown() then Notice("The extra action bar changes after combat.") end
                     Layout()
                 end}) do
