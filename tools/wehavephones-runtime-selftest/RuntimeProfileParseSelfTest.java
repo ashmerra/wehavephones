@@ -82,7 +82,7 @@ public final class RuntimeProfileParseSelfTest {
                 .equals(p10.ntdll.get(0).sha256), "p10-ge34 PE sha256");
         check("ntdll/ntdll-grace-copysafe-reuse-10.0-34.so".equals(p10.ntdll.get(2).asset),
                 "p10-ge34 unix asset name");
-        check("8641dcc2e79aad22e565ba8a303d5596e28aad482d63384a87383b7f9680e0a9"
+        check("fd31602334a62563509f868f451b84ac21aab62486f064ee1ff9ea16d7dd2a38"
                 .equals(p10.ntdll.get(2).sha256), "p10-ge34 unix sha256");
         check(p10.files.size() == 7, "p10-ge34 has 7 generic files");
         check("container:.wine/drive_c/arm64-vkd3d.dll".equals(p10.files.get(0).target),

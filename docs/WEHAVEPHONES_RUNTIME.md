@@ -41,9 +41,9 @@ Artifacts it installs:
 | --- | --- | --- |
 | layer `GE-proton-10.0-34-arm64ec.wcp` | `files/imagefs/opt/proton-10.0-34-arm64ec` | `50344ec9…` |
 | `ntdll-grace-copysafe-10.0-34.dll` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-windows/ntdll.dll` and prefix `drive_c/windows/system32/ntdll.dll` | `09adc21f…` |
-| `ntdll-grace-copysafe-reuse-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/ntdll.so` | `8641dcc2…` |
+| `ntdll-grace-copysafe-reuse-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/ntdll.so` | `fd316023…` |
 | `arm64-vkd3d.dll`, `arm64-libc++.dll`, `arm64-libunwind.dll` | `C:\arm64-*.dll` in the prefix | `f1c11399…`, `ed9edb58…`, `535c6c86…` |
-| `wineserver-android-owner-10.0-34` | `opt/proton-10.0-34-arm64ec/bin/wineserver` | `d7454aa4…` |
+| `wineserver-android-owner-10.0-34` | `opt/proton-10.0-34-arm64ec/bin/wineserver` | `a2b4a4f0…` |
 | `win32u-copydata-textfield-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/win32u.so` | `32f652d2…` |
 | `user32-copydata-10.0-34.dll` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-windows/user32.dll` and prefix `drive_c/windows/system32/user32.dll` | `b1508e49…` |
 
@@ -289,6 +289,25 @@ comparison it raised `wineserver` to about 61% of a core.
   `ntdll.so` by 232 bytes and has the same exported symbols and library
   dependencies. `ntdll.dll` is unchanged, because the patch touches only the
   unix side.
+
+## Shared CurseForge image pages
+
+Apply `patches/wine/shared-image-wine10.patch` after the event reuse and
+Android file owner patches when building both the Unix `ntdll.so` and
+`wineserver`. The pair uses the existing Wine mapping protocol.
+
+On 4 KiB hosts, Wine can share the two large read-only sections at the
+start of the x64 CurseForge executable across its Electron processes.
+The server copies the sections into a temporary memory file at their
+virtual offsets and seals it against changes. Each process maps those
+pages privately so that writes during loading stay local. Wine releases
+the backing when the last mapping and view close. No transformed executable
+is stored or launched. The original installer, signature and Chromium
+process isolation are unchanged.
+
+Wine retains the ordinary loading path for other programs, images with
+shared writable sections, unsupported layouts, larger host pages and
+systems where the server cannot prepare a sealed executable mapping.
 
 ## The patched wineserver
 

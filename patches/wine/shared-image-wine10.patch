@@ -1,0 +1,126 @@
+--- orig/dlls/ntdll/unix/virtual.c
++++ src/dlls/ntdll/unix/virtual.c
+@@ -3284,4 +3284,6 @@
+     SIZE_T header_size, total_size = view->size;
+     INT_PTR delta;
++    int seals = shared_fd == -1 ? -1 : fcntl( shared_fd, F_GET_SEALS );
++    BOOL cached = seals >= 0 && (seals & F_SEAL_WRITE);
+
+     TRACE_(module)( "mapping PE file %s at %p-%p\n", debugstr_w(filename), ptr, ptr + total_size );
+@@ -3400,4 +3402,14 @@
+         if (!sec->PointerToRawData || !file_size) continue;
+
++        /* A sealed server image stores the first two sections at their
++         * virtual offsets. MAP_PRIVATE keeps relocations and imports local.
++         * Never use an ordinary writable shared section as a cache. */
++        if (cached && i < 2)
++        {
++            if (!map_file_into_view( view, shared_fd, sec->VirtualAddress, file_size, sec->VirtualAddress,
++                                     VPROT_COMMITTED | VPROT_READ | VPROT_WRITECOPY, FALSE, FALSE ))
++                continue;
++        }
++
+         /* Note: if the section is not aligned properly map_file_into_view will magically
+          *       fall back to read(), so we don't need to check anything here.
+--- orig/server/mapping.c
++++ src/server/mapping.c
+@@ -44,4 +44,7 @@
+ #include "request.h"
+ #include "security.h"
++#include "unicode.h"
++#include <sys/syscall.h>
++#include <linux/memfd.h>
+
+ /* list of memory ranges, used to store committed info */
+@@ -640,4 +643,78 @@
+ }
+
++/* A private, sealed image backing for Electron children. Only use the
++ * otherwise unused shared-file slot for images without shared writable
++ * sections. The server holds it for the lifetime of the mapped views. */
++static void try_image_cache( struct mapping *mapping, int fd, IMAGE_SECTION_HEADER *sec, unsigned int count )
++{
++    static const WCHAR suffix[] = {'\\','C','u','r','s','e','F','o','r','g','e','.','e','x','e'};
++    struct unicode_str name = { NULL, 0 };
++    struct shared_map *shared;
++    struct file *file;
++    size_t length[2], size, end = 0, chunk;
++    off_t start[2];
++    unsigned int i;
++    int cache;
++    char buffer[65536];
++    void *probe;
++
++    if (count < 2 || mapping->image.machine != IMAGE_FILE_MACHINE_AMD64 ||
++        (mapping->image.image_flags & IMAGE_FLAGS_ImageMappedFlat) ||
++        (mapping->image.image_charact & IMAGE_FILE_DLL) ||
++        mapping->image.map_size > 512 * 1024 * 1024 || getpagesize() != 4096) return;
++    get_nt_name( mapping->fd, &name );
++    if (name.len < sizeof(suffix) ||
++        memicmp_strW( name.str + (name.len - sizeof(suffix)) / sizeof(WCHAR), suffix, sizeof(suffix) )) return;
++    if ((mapping->shared = get_shared_file( mapping->fd ))) return;
++
++    for (i = 0; i < 2; i++)
++    {
++        get_section_sizes( &sec[i], &size, &start[i], &length[i] );
++        if (!start[i] || length[i] < 1024 * 1024 || (sec[i].VirtualAddress & 4095) ||
++            sec[i].VirtualAddress < end || !(sec[i].Characteristics & IMAGE_SCN_MEM_READ) ||
++            (sec[i].Characteristics & (IMAGE_SCN_MEM_SHARED | IMAGE_SCN_MEM_WRITE))) return;
++        end = sec[i].VirtualAddress + size;
++        if (end > mapping->image.map_size) return;
++    }
++
++    cache = syscall( SYS_memfd_create, "wine-image", MFD_CLOEXEC | MFD_ALLOW_SEALING );
++    if (cache == -1) return;
++    if (ftruncate( cache, end )) goto failed;
++    probe = mmap( NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE, cache, 0 );
++    if (probe == MAP_FAILED) goto failed;
++    if (mprotect( probe, 4096, PROT_READ | PROT_EXEC ))
++    {
++        munmap( probe, 4096 );
++        goto failed;
++    }
++    munmap( probe, 4096 );
++    for (i = 0; i < 2; i++)
++    {
++        size_t pos = 0;
++        while (pos < length[i])
++        {
++            chunk = min( sizeof(buffer), length[i] - pos );
++            if (pread( fd, buffer, chunk, start[i] + pos ) != chunk ||
++                pwrite( cache, buffer, chunk, sec[i].VirtualAddress + pos ) != chunk) goto failed;
++            pos += chunk;
++        }
++    }
++    if (fcntl( cache, F_ADD_SEALS, F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL )) goto failed;
++    if (!(file = create_file_for_fd( cache, FILE_GENERIC_READ | FILE_GENERIC_WRITE, 0 ))) return;
++    if (!(shared = alloc_object( &shared_map_ops )))
++    {
++        release_object( file );
++        return;
++    }
++    shared->fd = (struct fd *)grab_object( mapping->fd );
++    shared->file = file;
++    list_add_head( &shared_map_list, &shared->entry );
++    mapping->shared = shared;
++    return;
++
++failed:
++    close( cache );
++}
++
+ /* allocate and fill the temp file for a shared PE image mapping */
+ static int build_shared_mapping( struct mapping *mapping, int fd,
+@@ -667,5 +744,11 @@
+         }
+     }
+-    if (!total_size) return 1;  /* nothing to do */
++    if (!total_size)
++    {
++        unsigned int saved = get_error();
++        try_image_cache( mapping, fd, sec, nb_sec );
++        set_error( saved );
++        return 1;
++    }
+
+     if ((mapping->shared = get_shared_file( mapping->fd ))) return 1;

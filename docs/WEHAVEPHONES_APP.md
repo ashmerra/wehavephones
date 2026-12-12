@@ -661,7 +661,7 @@ below is kept (only `WeHavePhonesRuntimeProfiles` needs touching otherwise).
         {
           "asset": "ntdll/ntdll-grace-copysafe-reuse-10.0-34.so",
           "target": "opt/{wineVersion}/lib/wine/aarch64-unix/ntdll.so",
-          "sha256": "8641dcc2…"
+          "sha256": "fd316023…"
         }
       ],
       "files": [
@@ -714,11 +714,11 @@ Semantics:
 | Asset | Size | sha256 (prefix) |
 | --- | --- | --- |
 | `ntdll/ntdll-grace-copysafe-10.0-34.dll` | 1 658 880 | `09adc21f…` |
-| `ntdll/ntdll-grace-copysafe-reuse-10.0-34.so` | 632 472 | `8641dcc2…` |
+| `ntdll/ntdll-grace-copysafe-reuse-10.0-34.so` | 632 584 | `fd316023…` |
 | `dll/arm64-vkd3d.dll` | 2 105 344 | `f1c11399…` |
 | `dll/arm64-libc++.dll` | 1 853 440 | `ed9edb58…` |
 | `dll/arm64-libunwind.dll` | 90 624 | `535c6c86…` |
-| `server/wineserver-android-owner-10.0-34` | 810 928 | `d7454aa4…` |
+| `server/wineserver-android-owner-10.0-34` | 812 408 | `a2b4a4f0…` |
 | `win32u/win32u-copydata-textfield-10.0-34.so` | 1 450 120 | `32f652d2…` |
 | `win32u/user32-copydata-10.0-34.dll` | 3 026 944 | `b1508e49…` |
 

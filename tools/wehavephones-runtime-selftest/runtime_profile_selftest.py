@@ -69,7 +69,7 @@ EXPECTED_P10_GE34_NTDLL = [
      "09adc21f8400fe3d2c46e227d1c423e0e06a91b338b5343beddc0da014df9cd8"),
     ("ntdll/ntdll-grace-copysafe-reuse-10.0-34.so",
      "opt/{wineVersion}/lib/wine/aarch64-unix/ntdll.so",
-     "8641dcc2e79aad22e565ba8a303d5596e28aad482d63384a87383b7f9680e0a9"),
+     "fd31602334a62563509f868f451b84ac21aab62486f064ee1ff9ea16d7dd2a38"),
 ]
 
 EXPECTED_P10_GE34_FILES = [
@@ -84,7 +84,7 @@ EXPECTED_P10_GE34_FILES = [
      "535c6c8626c75f2b57cba17e0b550131d5fd699119d274290116fbe31e5b6046"),
     ("server/wineserver-android-owner-10.0-34",
      "opt/{wineVersion}/bin/wineserver",
-     "d7454aa4eefbf888efb1587ac9a8dfd83e2a4970f0a862f6836fdfba3ba67848"),
+     "a2b4a4f04d8e8b4aa6552f2929bbaf27a15ed9fa194f614718b027bd9251dd95"),
     ("win32u/win32u-copydata-textfield-10.0-34.so",
      "opt/{wineVersion}/lib/wine/aarch64-unix/win32u.so",
      "32f652d2af9ce793706f80facb0794dcaf90c2976ec0e44aec5d0a0c6ca10773"),

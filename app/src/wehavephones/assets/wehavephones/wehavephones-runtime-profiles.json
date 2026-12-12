@@ -46,7 +46,7 @@
         {
           "asset": "ntdll/ntdll-grace-copysafe-reuse-10.0-34.so",
           "target": "opt/{wineVersion}/lib/wine/aarch64-unix/ntdll.so",
-          "sha256": "8641dcc2e79aad22e565ba8a303d5596e28aad482d63384a87383b7f9680e0a9"
+          "sha256": "fd31602334a62563509f868f451b84ac21aab62486f064ee1ff9ea16d7dd2a38"
         }
       ],
       "files": [
@@ -68,7 +68,7 @@
         {
           "asset": "server/wineserver-android-owner-10.0-34",
           "target": "opt/{wineVersion}/bin/wineserver",
-          "sha256": "d7454aa4eefbf888efb1587ac9a8dfd83e2a4970f0a862f6836fdfba3ba67848",
+          "sha256": "a2b4a4f04d8e8b4aa6552f2929bbaf27a15ed9fa194f614718b027bd9251dd95",
           "executable": true
         },
         {
