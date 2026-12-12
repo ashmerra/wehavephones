@@ -210,7 +210,7 @@ public final class MobileTouchInput {
 
     /** Supply both paired positions before interpreting one Android move event. */
     public void updateMultiPosition(int id, float x, float y) {
-        if (multiMode == MULTI_MIXED || (id != multiA && id != multiB)) return;
+        if (id != multiA && id != multiB) return;
         Finger finger = fingers.get(id);
         if (finger != null) { finger.x = x; finger.y = y; }
     }
@@ -232,6 +232,22 @@ public final class MobileTouchInput {
                     multiMode = MULTI_PINCH;
                     a.consumed = b.consumed = true;
                     setCamera(false);
+                } else {
+                    double travelA = Math.hypot(a.x - a.startX, a.y - a.startY);
+                    double travelB = Math.hypot(b.x - b.startX, b.y - b.startY);
+                    if (Math.max(travelA, travelB) >= slop * 4) {
+                        // The pair resolved to a drag. Apply the camera finger's buffered
+                        // movement and keep a stationary second finger available for a tap.
+                        Finger turn = fingers.get(camera);
+                        a.dragged |= travelA > slop;
+                        b.dragged |= travelB > slop;
+                        multiA = multiB = -1;
+                        if (turn != null && turn.dragged) {
+                            setCamera(true);
+                            sink.moveCamera(turn.x - turn.startX, turn.y - turn.startY);
+                        }
+                    }
+                    return;
                 }
             } else if (multiMode == MULTI_PENDING) {
                 // Over the UI, a staggered scroll can also change the distance between
@@ -241,16 +257,14 @@ public final class MobileTouchInput {
                         && (cameraPair || movesInOppositeDirections(a, b))) multiMode = MULTI_PINCH;
                 else if (Math.abs(centerY - multiY) > slop * (cameraPair ? 3 : 1)) multiMode = MULTI_SCROLL;
             }
-            if (multiMode != MULTI_MIXED) {
-                float delta = multiMode == MULTI_PINCH ? distance - multiDistance : centerY - multiY;
-                int clicks = multiMode == MULTI_PENDING ? 0 : (int)(delta / (slop * 4));
-                if (clicks != 0) {
-                    sink.scroll((a.x + b.x) / 2, centerY, Math.max(-4, Math.min(4, clicks)));
-                    if (multiMode == MULTI_PINCH) multiDistance = distance;
-                    else multiY = centerY;
-                }
-                return;
+            float delta = multiMode == MULTI_PINCH ? distance - multiDistance : centerY - multiY;
+            int clicks = multiMode == MULTI_PENDING ? 0 : (int)(delta / (slop * 4));
+            if (clicks != 0) {
+                sink.scroll((a.x + b.x) / 2, centerY, Math.max(-4, Math.min(4, clicks)));
+                if (multiMode == MULTI_PINCH) multiDistance = distance;
+                else multiY = centerY;
             }
+            return;
         }
         if (id == stick) {
             setKey(Key.LEFT, x - stickX < -radius * .24f);

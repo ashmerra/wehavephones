@@ -175,19 +175,35 @@ public final class TouchSelfTest {
                 pair.setUiMode(false);
                 beforeScroll = sink.scrolls;
                 int beforeClicks = sink.clicks;
+                sink.events.clear();
                 pair.down(48, leftZone, 450, 250, 3600);
                 pair.down(49, rightZone, 750, 250, 3600);
+                pair.updateMultiPosition(48, 462, 250);
+                pair.updateMultiPosition(49, 738, 250);
+                pair.move(48, 462, 250, 100, 100, 60, 3608);
+                pair.move(49, 738, 250, 100, 100, 60, 3608);
                 pair.updateMultiPosition(48, 490, 250);
                 pair.updateMultiPosition(49, 710, 250);
                 pair.move(48, 490, 250, 100, 100, 60, 3616);
                 pair.move(49, 710, 250, 100, 100, 60, 3616);
-                check(sink.scrolls < beforeScroll && !sink.camera, "fresh Play pinch zooms out from "
+                check(sink.scrolls < beforeScroll && !sink.events.contains("camera:true"), "fresh Play pinch zooms out without turning from "
                         + leftZone + " and " + rightZone);
                 pair.up(48);
                 pair.up(49);
                 check(sink.clicks == beforeClicks, "lifting a Play pinch never clicks");
             }
         }
+        int beforeTap = sink.clicks;
+        pair.down(48, Zone.CAMERA, 450, 250, 3700);
+        pair.down(49, Zone.UI, 750, 250, 3700);
+        pair.updateMultiPosition(48, 490, 250);
+        pair.updateMultiPosition(49, 750, 250);
+        pair.move(48, 490, 250, 100, 100, 60, 3716);
+        pair.move(49, 750, 250, 100, 100, 60, 3716);
+        check(sink.camera, "a drag resolves a mixed pair when the other finger stays still");
+        pair.up(49);
+        check(sink.clicks == beforeTap + 1, "the stationary finger can still tap a spell");
+        pair.up(48);
         input.setUiMode(false);
         sink.events.clear();
         input.down(30, Zone.TARGET, 900, 600, 4000);
