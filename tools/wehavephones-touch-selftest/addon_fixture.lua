@@ -1252,6 +1252,17 @@ GameTooltip.owner=CharacterFrame
 GameTooltip:Show()
 menuChord("SHIFT-F9")
 assert(GameTooltip.visible,"hotbar tooltip suppression leaves inventory and world tooltips available")
+do
+    local button = ActionButton1
+    button:SetHighlightTexture("test")
+    local highlight = button:GetHighlightTexture()
+    highlight:SetAlpha(.7)
+    button.scripts.OnMouseUp(button, "LeftButton")
+    button.scripts.OnMouseUp(button, "LeftButton")
+    assert(highlight:GetAlpha()==0 and GameTooltip.visible, "repeated taps clear only the action highlight")
+    button.scripts.OnLeave(button)
+    assert(highlight:GetAlpha()==.7, "leaving the button restores the original hover alpha")
+end
 SetItemRef("item:1")
 assert(GameTooltip.visible,"tapping a chat link leaves other tooltips open")
 GameTooltip.owner=ChatFrame1

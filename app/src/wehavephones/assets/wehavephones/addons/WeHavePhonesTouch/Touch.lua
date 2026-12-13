@@ -740,6 +740,30 @@ local function PositionActionTooltip(button)
     GameTooltip:SetPoint("BOTTOMLEFT", ChatFrame1, "BOTTOMLEFT", 0, 0)
 end
 
+-- Keep the pointer on tapped items and minimap markers. Only action buttons
+-- need to lose their hover border while the pointer is still over them.
+local function HookActionButton(button)
+    if buttons[button] then return end
+    buttons[button] = true
+    local alpha
+    button:HookScript("OnMouseUp", function(self, mouse)
+        if mouse == "RightButton" then OpenEditor(self) return end
+        if mouse ~= "LeftButton" or alpha then return end
+        local highlight = self:GetHighlightTexture()
+        if highlight then
+            alpha = highlight:GetAlpha()
+            highlight:SetAlpha(0)
+        end
+    end)
+    button:HookScript("OnLeave", function(self)
+        if not alpha then return end
+        local highlight = self:GetHighlightTexture()
+        if highlight then highlight:SetAlpha(alpha) end
+        alpha = nil
+    end)
+    if button.SetTooltip then hooksecurefunc(button, "SetTooltip", PositionActionTooltip) end
+end
+
 local tooltipHooked
 -- World tooltips open below the target frame, its auras and target of target, in the upper
 -- left and clear of the thumb keys on the right. Chat is the fallback for unsupported layouts.
@@ -2085,11 +2109,7 @@ local function CreateWheel()
         slot:SetAttribute("showgrid", 1)
         slot:SetAttribute("type2", "")
         slot:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
-        slot:HookScript("OnMouseUp", function(self, mouse)
-            if mouse == "RightButton" then OpenEditor(self) end
-        end)
-        if slot.SetTooltip then hooksecurefunc(slot, "SetTooltip", PositionActionTooltip) end
-        buttons[slot] = true
+        HookActionButton(slot)
         return slot
     end
     for i = 1, WHEEL_SLOTS do
@@ -2302,13 +2322,7 @@ Layout = function()
             button:SetAttribute("type2", "")
             button:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
             button:Show()
-            if not buttons[button] then
-                button:HookScript("OnMouseUp", function(self, mouse)
-                    if mouse == "RightButton" then OpenEditor(self) end
-                end)
-                if button.SetTooltip then hooksecurefunc(button, "SetTooltip", PositionActionTooltip) end
-                buttons[button] = true
-            end
+            HookActionButton(button)
         end
     end
     CreatePager()
