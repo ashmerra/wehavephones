@@ -1,0 +1,41 @@
+
+name: Pars-WoW Mobile APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup development tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl tar python3 git unzip
+          bash scripts/setup-dev.sh
+
+      - name: Build APK
+        run: |
+          source .tools/env.sh
+          bash scripts/build-wehavephones.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pars-WoW-Mobile-Debug
+          path: app/build/outputs/apk/wehavephones/debug/app-wehavephones-debug.apk
+          if-no-files-found: error
+          retention-days: 7
