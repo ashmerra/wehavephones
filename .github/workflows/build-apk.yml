@@ -27,10 +27,26 @@ jobs:
           sudo apt-get install -y curl tar python3 git unzip
           bash scripts/setup-dev.sh
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle', 'app/build.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Build APK
         run: |
           source .tools/env.sh
-          bash scripts/build-wehavephones.sh
+          # Maven Central sometimes rate-limits CI (HTTP 429); Gradle keeps what it already
+          # downloaded, so retrying converges.
+          for attempt in 1 2 3 4; do
+            if bash scripts/build-wehavephones.sh; then exit 0; fi
+            echo "Build attempt $attempt failed; retrying in 60 s"
+            sleep 60
+          done
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
