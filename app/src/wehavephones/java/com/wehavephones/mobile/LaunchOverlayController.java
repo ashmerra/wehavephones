@@ -30,6 +30,8 @@ public final class LaunchOverlayController {
     private static final long FIRST_FRAME_GRACE_MS = 8_000L;
     /** Never keep covering a running game longer than this. */
     private static final long FIRST_FRAME_CAP_MS = 150_000L;
+    /** How long the overlay covers the 4.3.4 client after its process appeared. */
+    private static final long PRIVATE_FIRST_FRAME_MS = 12_000L;
 
     /** Selected game as shown on Play: title, build, crest accent and letter. */
     public static final class Game {
@@ -80,7 +82,7 @@ public final class LaunchOverlayController {
     }
 
     private static boolean launcherRunning() {
-        return OneButtonLauncher.isRunning();
+        return OneButtonLauncher.isRunning() || PrivateGameLauncher.isRunning();
     }
 
     public static void onOneButtonStage(Context context, OneButtonLauncher.Stage stage, String message, boolean error) {
@@ -147,6 +149,7 @@ public final class LaunchOverlayController {
     /** Cancel / Back to menu: stop the launch and end the session like the side menu's Exit. */
     static void cancel(XServerDisplayActivity activity) {
         OneButtonLauncher.cancelActive();
+        PrivateGameLauncher.cancelActive();
         progress = null;
         generation++;
         LaunchOverlayView overlay = view.get();
@@ -166,8 +169,11 @@ public final class LaunchOverlayController {
         final long wall = launchWallMs;
         Thread watcher = new Thread(() -> {
             long deadline = SystemClock.elapsedRealtime() + FIRST_FRAME_CAP_MS;
-            File gxLog = gxLog(context);
-            while (SystemClock.elapsedRealtime() < deadline && stillWaiting(run)) {
+            // The 4.3.4 client writes no gx.log marker: give its login screen a fixed head start.
+            final boolean privateClient = PrivateClient.isInstalled(context);
+            if (privateClient) sleep(PRIVATE_FIRST_FRAME_MS);
+            File gxLog = privateClient ? null : gxLog(context);
+            while (!privateClient && SystemClock.elapsedRealtime() < deadline && stillWaiting(run)) {
                 if (gxLog == null) gxLog = gxLog(context);
                 if (gxLog != null && gxLog.lastModified() >= wall - 2000L
                         && WowClientFiles.fileContains(gxLog, WowClientFiles.DEVICE_READY_MARKER, 64 * 1024)) {

@@ -233,4 +233,30 @@ public final class WeHavePhonesPlayController {
             }
         });
     }
+    /**
+     * Play for the private server: starts the 4.3.4 client directly (no Battle.net) under the
+     * launch overlay, signed in with the website account. See {@link PrivateGameLauncher}.
+     */
+    public static void playPrivate(final WeHavePhonesActivity activity) {
+        if (blockDuringImport(activity)) return;
+        if (PrivateGameLauncher.isRunning() || OneButtonLauncher.isRunning() || RuntimeStageController.isRunning()) {
+            activity.updateStageStatus(activity.getString(R.string.wehavephones_launch_in_progress), false);
+            return;
+        }
+        activity.updateStageStatus(activity.getString(R.string.wehavephones_stage_preparing), false);
+        final android.content.Context appContext = activity.getApplicationContext();
+        final OneButtonLauncher.Stage[] shown = {null};
+        LaunchOverlayController.begin(activity);
+        PrivateGameLauncher.start(activity, new OneButtonLauncher.Listener() {
+            @Override
+            public void onStage(OneButtonLauncher.Stage stage, String message, boolean error) {
+                activity.updateStageStatus(message, error);
+                boolean covered = LaunchOverlayController.isCovering();
+                LaunchOverlayController.onOneButtonStage(appContext, stage, message, error);
+                if (stage == shown[0] && !error) return;
+                shown[0] = stage;
+                if (!covered) Toast.makeText(appContext, message, error ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
 }

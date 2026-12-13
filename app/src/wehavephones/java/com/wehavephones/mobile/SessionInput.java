@@ -136,4 +136,12 @@ final class SessionInput {
             Thread.currentThread().interrupt();
         }
     }
+    /** Press and release a key while Shift is held (capitals and symbols), in the focused Wine window. */
+    static void shiftedKey(final XServer xServer, final XKeycode key) {
+        runOnMainAndWait(() -> xServer.injectKeyPress(XKeycode.KEY_SHIFT_L));
+        sleep(30);
+        key(xServer, key);
+        sleep(30);
+        runOnMainAndWait(() -> xServer.injectKeyRelease(XKeycode.KEY_SHIFT_L));
+    }
 }

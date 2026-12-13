@@ -66,7 +66,6 @@ public class WeHavePhonesActivity extends AppCompatActivity {
         lastStageMessage = WeHavePhonesConfig.getLastStageStatus(this);
         WeHavePhonesMemoryTrim.install();
         GameCategoryHint.apply(this);
-        // Battle.net keeps the login; drop any account older builds saved.
         SecretStore.purgeAccountCredentials(this);
 
         firstRunShowing = !WeHavePhonesInitialSetup.isComplete(this);
@@ -75,14 +74,13 @@ public class WeHavePhonesActivity extends AppCompatActivity {
         if (savedInstanceState == null || (restored instanceof FirstRunSetupFragment) != firstRunShowing) {
             getSupportFragmentManager().popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
             getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.FLWeHavePhonesScreen, firstRunShowing ? new FirstRunSetupFragment() : new HomeFragment())
+                    .replace(R.id.FLWeHavePhonesScreen, firstRunShowing ? new FirstRunSetupFragment() : new PrivateHomeFragment())
                     .commitNow();
         }
         setUpRail();
         if (!firstRunShowing && (WowImportService.isRunning() || getIntent().getBooleanExtra("show_wow_import", false))) {
             showSection(new SetupFragment());
         }
-        ConsolePortUpdater.syncInBackground(this);
         DeviceRulesStore.refreshAsync(getApplicationContext());
     }
 
@@ -141,7 +139,8 @@ public class WeHavePhonesActivity extends AppCompatActivity {
     /** Landscape navigation rail; each entry replaces the screen on top of Play, so Back returns to Play. */
     private void setUpRail() {
         findViewById(R.id.RailPlay).setOnClickListener((v) -> showHome());
-        findViewById(R.id.RailAddons).setOnClickListener((v) -> startActivity(new Intent(this, AddonsActivity.class)));
+        // The add-on manager is built around Battle.net game folders; it stays hidden until it is adapted to the 4.3.4 client.
+        findViewById(R.id.RailAddons).setVisibility(View.GONE);
         findViewById(R.id.RailSetup).setOnClickListener((v) -> showSection(new SetupFragment()));
         findViewById(R.id.RailSettings).setOnClickListener((v) -> showSection(new WeHavePhonesSettingsFragment()));
         findViewById(R.id.RailDiagnostics).setOnClickListener((v) -> showSection(new DiagnosticsFragment()));
@@ -158,7 +157,7 @@ public class WeHavePhonesActivity extends AppCompatActivity {
 
     private void highlightRail(Fragment current) {
         int[][] entries = {
-                {R.id.RailPlay, current instanceof HomeFragment ? 1 : 0},
+                {R.id.RailPlay, current instanceof PrivateHomeFragment ? 1 : 0},
                 {R.id.RailSetup, current instanceof SetupFragment ? 1 : 0},
                 {R.id.RailSettings, current instanceof WeHavePhonesSettingsFragment ? 1 : 0},
                 {R.id.RailDiagnostics, current instanceof DiagnosticsFragment ? 1 : 0},
@@ -223,7 +222,7 @@ public class WeHavePhonesActivity extends AppCompatActivity {
         firstRunShowing = false;
         findViewById(R.id.WeHavePhonesRail).setVisibility(View.VISIBLE);
         getSupportFragmentManager().beginTransaction()
-                .replace(R.id.FLWeHavePhonesScreen, new HomeFragment()).commit();
+                .replace(R.id.FLWeHavePhonesScreen, new PrivateHomeFragment()).commit();
     }
 
     public void setStageUpdater(StageUpdater updater) {

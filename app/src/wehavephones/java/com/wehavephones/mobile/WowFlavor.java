@@ -144,14 +144,14 @@ public enum WowFlavor {
 
     /** Known game executables at a product root, native ARM64 builds first. */
     public static final List<String> EXECUTABLES = Collections.unmodifiableList(Arrays.asList(
-            "Wow-ARM64.exe", "WowT-ARM64.exe", "WowB-ARM64.exe",
+            "Wow-ARM64.exe", "WowT-ARM64.exe", "WowB-ARM64.exe", "Wow-64.exe",
             "WowClassic-arm64.exe", "WowClassicT-arm64.exe", "WowClassicB-arm64.exe",
             "Wow.exe", "WowT.exe", "WowB.exe", "WowClassic.exe", "WowClassicT.exe", "WowClassicB.exe"));
 
     private static final Pattern GAME_PRODUCT_CODE = Pattern.compile("wow(t|f|xptr|_[a-z0-9_]+)?");
 
     /** Any Wow*.exe game client, including builds not listed above; excludes the voice helper and WowUp. */
-    private static final Pattern GAME_EXECUTABLE = Pattern.compile("(?i)wow[a-z]*(-arm64)?\\.exe");
+    private static final Pattern GAME_EXECUTABLE = Pattern.compile("(?i)wow[a-z]*(-arm64|-64)?\\.exe");
 
     public final String directoryName;
     /** Battle.net (TACT) product code, as in product.db, .build.info and .flavor.info. */

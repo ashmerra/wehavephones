@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:scrollbars="vertical"
+    android:scrollbarStyle="insideInset">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="26dp"
+        android:paddingRight="26dp"
+        android:paddingTop="22dp"
+        android:paddingBottom="24dp">
+        <TextView
+            android:id="@+id/TVServerName"
+            style="@style/WeHavePhonesScreenTitle"
+            android:text="@string/wehavephones_play"
+            android:textColor="@color/wehavephones_text_title"
+            android:textSize="26sp" />
+        <TextView
+            android:id="@+id/TVServerSub"
+            style="@style/WeHavePhonesHint"
+            android:layout_marginTop="2dp"
+            android:text="@string/wehavephones_pg_game_line"
+            android:textSize="13sp" />
+
+        <!-- Website sign-in (shown until the player is signed in) -->
+        <LinearLayout
+            android:id="@+id/LLLoginPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/wehavephones_card_background"
+            android:orientation="vertical"
+            android:padding="12dp">
+            <TextView
+                style="@style/WeHavePhonesSectionLabel"
+                android:text="@string/wehavephones_site_login_title" />
+            <EditText
+                android:id="@+id/ETSiteUser"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="6dp"
+                android:hint="@string/wehavephones_site_username"
+                android:importantForAutofill="no"
+                android:imeOptions="actionNext"
+                android:inputType="textNoSuggestions|textVisiblePassword"
+                android:singleLine="true" />
+            <EditText
+                android:id="@+id/ETSitePass"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="8dp"
+                android:hint="@string/wehavephones_site_password"
+                android:importantForAutofill="no"
+                android:imeOptions="actionDone"
+                android:inputType="textPassword"
+                android:singleLine="true" />
+            <CheckBox
+                android:id="@+id/CBRememberPassword"
+                style="@style/WeHavePhonesCheckBox"
+                android:layout_marginTop="4dp"
+                android:text="@string/wehavephones_site_remember" />
+            <TextView
+                android:id="@+id/TVLoginError"
+                style="@style/WeHavePhonesHint"
+                android:textColor="@color/wehavephones_error"
+                android:textSize="13sp"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/BTSiteLogin"
+                style="@style/WeHavePhonesButtonPrimary"
+                android:layout_marginTop="8dp"
+                android:text="@string/wehavephones_site_login" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/TVSiteRegister"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="36dp"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/wehavephones_accent"
+                    android:textSize="13sp"
+                    android:text="@string/wehavephones_site_register" />
+                <TextView
+                    android:id="@+id/TVSiteForgot"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="36dp"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/wehavephones_accent"
+                    android:textSize="13sp"
+                    android:text="@string/wehavephones_site_forgot" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Play panel (shown once signed in) -->
+        <LinearLayout
+            android:id="@+id/LLPlayPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:minHeight="56dp"
+                android:background="@drawable/wehavephones_card_background"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="8dp">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginLeft="6dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/TVSignedIn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/wehavephones_text_title"
+                        android:textSize="18sp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false" />
+                    <TextView
+                        android:id="@+id/TVClientStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/wehavephones_text_dim"
+                        android:textSize="13sp"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <Button
+                    android:id="@+id/BTSiteLogout"
+                    style="@style/WeHavePhonesButtonCompact"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textSize="13sp"
+                    android:text="@string/wehavephones_site_logout" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/BTPlay"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/wehavephones_button_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+                <ImageView
+                    android:id="@+id/IVPlayIcon"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:src="@drawable/wehavephones_ic_play_fill"
+                    android:tint="@color/wehavephones_key_text"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:id="@+id/TVPlayLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="12dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/wehavephones_key_text"
+                    android:textSize="26sp"
+                    android:text="@string/wehavephones_play" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/WeHavePhonesPlayPickerLabel"
+                        android:text="@string/wehavephones_pg_client_arch" />
+                    <LinearLayout
+                        android:id="@+id/LLArchSwitch"
+                        style="@style/WeHavePhonesPlayPicker"
+                        android:contentDescription="@string/wehavephones_pg_client_arch">
+                        <TextView
+                            android:id="@+id/TVArchName"
+                            style="@style/WeHavePhonesPlayPickerValue"
+                            android:text="@string/wehavephones_pg_arch_auto" />
+                        <ImageView style="@style/WeHavePhonesPlayPickerCaret" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/LLDriverSection"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        style="@style/WeHavePhonesPlayPickerLabel"
+                        android:text="@string/wehavephones_driver_title" />
+                    <LinearLayout
+                        android:id="@+id/LLDriverSwitch"
+                        style="@style/WeHavePhonesPlayPicker"
+                        android:contentDescription="@string/wehavephones_driver_title">
+                        <TextView
+                            android:id="@+id/TVDriverName"
+                            style="@style/WeHavePhonesPlayPickerValue"
+                            android:text="@string/wehavephones_driver_automatic" />
+                        <ImageView style="@style/WeHavePhonesPlayPickerCaret" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+            <Button
+                android:id="@+id/BTImportClient"
+                style="@style/WeHavePhonesButtonOutline"
+                android:layout_marginTop="10dp"
+                android:text="@string/wehavephones_pg_import_client"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/TVStageStatus"
+            style="@style/WeHavePhonesHint"
+            android:layout_marginTop="8dp"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>

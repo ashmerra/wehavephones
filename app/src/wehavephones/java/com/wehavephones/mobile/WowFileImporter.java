@@ -56,16 +56,33 @@ public final class WowFileImporter {
                 () -> destination.getParentFile().getUsableSpace());
     }
 
+    /**
+     * Copies a private-server client (Cataclysm 4.3.4): a folder with Data and Wow.exe or
+     * Wow-64.exe, no Battle.net files. Same staging, space and cancel rules as {@link #copy}.
+     */
+    public static void copyClient(File source, File destination, Progress progress,
+            BooleanSupplier cancelled) throws ImportException {
+        copy(source, destination, null, progress, cancelled,
+                () -> destination.getParentFile().getUsableSpace(), true);
+    }
+
     // Injectable available space keeps low-storage failures testable without filling a disk.
     static void copy(File source, File destination, File alternateDestination,
             Progress progress, BooleanSupplier cancelled, LongSupplier availableSpace) throws ImportException {
+        copy(source, destination, alternateDestination, progress, cancelled, availableSpace, false);
+    }
+
+    private static void copy(File source, File destination, File alternateDestination,
+            Progress progress, BooleanSupplier cancelled, LongSupplier availableSpace,
+            boolean clientMode) throws ImportException {
         File staging = new File(destination.getParentFile(), STAGING_NAME);
         boolean ownsStaging = false;
         try {
             checkCancelled(cancelled);
             checkDestination(destination, alternateDestination);
             if (!source.isDirectory()) throw new ImportException(Problem.MISSING_SOURCE);
-            validateInstallation(source);
+            if (clientMode) validateClient(source);
+            else validateInstallation(source);
             ArrayList<Entry> entries = new ArrayList<>();
             long total = scan(source, "", entries, cancelled);
             if (total == 0) throw new ImportException(Problem.INVALID_SOURCE);
@@ -143,6 +160,19 @@ public final class WowFileImporter {
                 || (alternate != null && Files.exists(alternate.toPath(), LinkOption.NOFOLLOW_LINKS))) {
             throw new ImportException(Problem.ALREADY_INSTALLED);
         }
+    }
+
+    private static void validateClient(File source) throws ImportException {
+        if (Files.isSymbolicLink(source.toPath()) || !new File(source, "Data").isDirectory()) {
+            throw new ImportException(Problem.INVALID_SOURCE);
+        }
+        String[] names = source.list();
+        if (names != null) {
+            for (String name : names) {
+                if (name.equalsIgnoreCase(PrivateClient.EXE_32) || name.equalsIgnoreCase(PrivateClient.EXE_64)) return;
+            }
+        }
+        throw new ImportException(Problem.INVALID_SOURCE);
     }
 
     private static void validateInstallation(File source) throws ImportException {

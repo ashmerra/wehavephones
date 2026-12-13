@@ -1,0 +1,291 @@
+package com.wehavephones.mobile;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.ListPopupWindow;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.wehavephones.R;
+import com.wehavephones.container.Container;
+import com.wehavephones.xenvironment.ImageFs;
+
+import java.io.File;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * The menu's Play screen for the private server: sign in with the server's website
+ * account, then Play. Replaces the Battle.net game list.
+ */
+public class PrivateHomeFragment extends Fragment {
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+
+    private WeHavePhonesActivity activity;
+    private View loginPanel, playPanel, playButton, archSwitch, driverSection;
+    private EditText userField, passwordField;
+    private CheckBox rememberBox;
+    private Button loginButton, importButton;
+    private TextView serverName, signedIn, clientStatus, loginError, stageStatus, archName, playLabel;
+    private DriverPicker driverPicker;
+    private ListPopupWindow archPopup;
+    private boolean loggingIn;
+    private boolean systemReady, clientReady;
+    private File clientRoot;
+    private String stageMessage = "";
+    private boolean stageError;
+
+    private final WeHavePhonesActivity.StageUpdater stageUpdater = (message, error) -> {
+        if (!isAdded()) return;
+        stageMessage = message;
+        stageError = error;
+        render();
+    };
+
+    @Nullable @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_private_home, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        activity = (WeHavePhonesActivity)getActivity();
+        final ServerConfig config = ServerConfig.get(activity);
+        loginPanel = view.findViewById(R.id.LLLoginPanel);
+        playPanel = view.findViewById(R.id.LLPlayPanel);
+        playButton = view.findViewById(R.id.BTPlay);
+        playLabel = view.findViewById(R.id.TVPlayLabel);
+        archSwitch = view.findViewById(R.id.LLArchSwitch);
+        archName = view.findViewById(R.id.TVArchName);
+        driverSection = view.findViewById(R.id.LLDriverSection);
+        userField = view.findViewById(R.id.ETSiteUser);
+        passwordField = view.findViewById(R.id.ETSitePass);
+        rememberBox = view.findViewById(R.id.CBRememberPassword);
+        loginButton = view.findViewById(R.id.BTSiteLogin);
+        importButton = view.findViewById(R.id.BTImportClient);
+        serverName = view.findViewById(R.id.TVServerName);
+        signedIn = view.findViewById(R.id.TVSignedIn);
+        clientStatus = view.findViewById(R.id.TVClientStatus);
+        loginError = view.findViewById(R.id.TVLoginError);
+        stageStatus = view.findViewById(R.id.TVStageStatus);
+        serverName.setText(config.serverName);
+        driverPicker = new DriverPicker(this, driverSection,
+                view.findViewById(R.id.LLDriverSwitch), view.findViewById(R.id.TVDriverName));
+
+        userField.setText(SiteAuth.lastUsername(activity));
+        rememberBox.setChecked(true);
+        loginButton.setOnClickListener(v -> signIn());
+        passwordField.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                signIn();
+                return true;
+            }
+            return false;
+        });
+        view.findViewById(R.id.TVSiteRegister).setOnClickListener(v -> openLink(config.registerUrl));
+        view.findViewById(R.id.TVSiteForgot).setOnClickListener(v -> openLink(config.forgotPasswordUrl));
+        view.findViewById(R.id.BTSiteLogout).setOnClickListener(v -> {
+            SiteAuth.logout(activity);
+            passwordField.setText("");
+            render();
+        });
+        archSwitch.setOnClickListener(v -> showArchChoices());
+        importButton.setOnClickListener(v -> activity.showSection(new SetupFragment()));
+        playButton.setOnClickListener(v -> play());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        activity.setStageUpdater(stageUpdater);
+        activity.setAtmosphereAnimated(true);
+        render();
+        refreshStatus();
+        driverPicker.refresh();
+    }
+
+    @Override
+    public void onPause() {
+        if (archPopup != null) archPopup.dismiss();
+        activity.setStageUpdater(null);
+        activity.setAtmosphereAnimated(false);
+        super.onPause();
+    }
+
+    // ---- sign in -------------------------------------------------------------------------
+
+    private void signIn() {
+        if (loggingIn) return;
+        final String username = userField.getText().toString().trim();
+        final String password = passwordField.getText().toString();
+        final boolean remember = rememberBox.isChecked();
+        loggingIn = true;
+        loginError.setVisibility(View.GONE);
+        loginButton.setEnabled(false);
+        loginButton.setText(R.string.wehavephones_site_logging_in);
+        final Context appContext = activity.getApplicationContext();
+        final WeHavePhonesActivity host = activity;
+        WORKER.execute(() -> {
+            final SiteAuth.Result result = SiteAuth.login(appContext, username, password, remember);
+            host.runOnUiThread(() -> {
+                loggingIn = false;
+                if (!isAdded() || getView() == null) return;
+                loginButton.setEnabled(true);
+                loginButton.setText(R.string.wehavephones_site_login);
+                if (result.ok) {
+                    passwordField.setText("");
+                    render();
+                }
+                else {
+                    loginError.setText(result.message);
+                    loginError.setVisibility(View.VISIBLE);
+                }
+            });
+        });
+    }
+
+    private void openLink(String url) {
+        if (url == null || !url.startsWith("https://")) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        }
+        catch (RuntimeException e) {
+            Toast.makeText(activity, url, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // ---- play ----------------------------------------------------------------------------
+
+    private void play() {
+        if (!SiteAuth.isSignedIn(activity)) return;
+        if (!systemReady) {
+            activity.updateStageStatus(getString(R.string.wehavephones_pg_setup_first), true);
+            activity.showSection(new SetupFragment());
+            return;
+        }
+        if (!clientReady) {
+            activity.updateStageStatus(getString(R.string.wehavephones_pg_no_client, ServerConfig.get(activity).clientFolder), true);
+            activity.showSection(new SetupFragment());
+            return;
+        }
+        ServerConfig config = ServerConfig.get(activity);
+        LaunchOverlayController.setGame(new LaunchOverlayController.Game(
+                config.serverName, getString(R.string.wehavephones_pg_game_line), 0xFFFFB400, "C"));
+        WeHavePhonesPlayController.playPrivate(activity);
+    }
+
+    private void showArchChoices() {
+        if (archPopup != null) return;
+        final Context context = requireContext();
+        final PrivateClient.Arch[] values = PrivateClient.Arch.values();
+        final String[] labels = {getString(R.string.wehavephones_pg_arch_auto),
+                getString(R.string.wehavephones_pg_arch_32), getString(R.string.wehavephones_pg_arch_64)};
+        final ListPopupWindow popup = new ListPopupWindow(context);
+        archPopup = popup;
+        popup.setAnchorView(archSwitch);
+        popup.setWidth(archSwitch.getWidth());
+        popup.setBackgroundDrawable(context.getDrawable(R.drawable.wehavephones_card_background));
+        popup.setModal(true);
+        popup.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_list_item_1, labels));
+        popup.setOnDismissListener(() -> archPopup = null);
+        popup.setOnItemClickListener((parent, item, position, id) -> {
+            popup.dismiss();
+            PrivateClient.Arch arch = values[position];
+            if (clientRoot != null && clientReady) {
+                if (arch == PrivateClient.Arch.X86 && !PrivateClient.has32(clientRoot)) {
+                    Toast.makeText(context, getString(R.string.wehavephones_pg_arch_missing, PrivateClient.EXE_32), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (arch == PrivateClient.Arch.X64 && !PrivateClient.has64(clientRoot)) {
+                    Toast.makeText(context, getString(R.string.wehavephones_pg_arch_missing, PrivateClient.EXE_64), Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            WeHavePhonesConfig.setClientArch(context, arch);
+            renderArch();
+        });
+        popup.show();
+    }
+
+    // ---- rendering -----------------------------------------------------------------------
+
+    private void refreshStatus() {
+        final Context appContext = activity.getApplicationContext();
+        final WeHavePhonesActivity host = activity;
+        final View view = getView();
+        WORKER.execute(() -> {
+            boolean system = false, client = false;
+            File root = null;
+            try {
+                Container container = WeHavePhonesContainers.resolve(appContext);
+                system = ImageFs.find(appContext).isValid() && container != null;
+                if (container != null) {
+                    root = PrivateClient.hostRoot(container, ServerConfig.get(appContext));
+                    client = PrivateClient.isInstalled(root);
+                }
+            }
+            catch (Throwable ignored) { /* shown as not ready */ }
+            final boolean systemOk = system, clientOk = client;
+            final File clientDir = root;
+            host.runOnUiThread(() -> {
+                if (getView() != view || !isAdded()) return;
+                systemReady = systemOk;
+                clientReady = clientOk;
+                clientRoot = clientDir;
+                render();
+            });
+        });
+    }
+
+    private void render() {
+        if (!isAdded() || getView() == null) return;
+        SiteAuth.Session session = SiteAuth.saved(activity);
+        boolean in = session != null;
+        loginPanel.setVisibility(in ? View.GONE : View.VISIBLE);
+        playPanel.setVisibility(in ? View.VISIBLE : View.GONE);
+        if (in) {
+            signedIn.setText(getString(R.string.wehavephones_site_signed_in, session.account));
+            String exe = clientReady ? PrivateClient.pickExecutable(clientRoot, WeHavePhonesConfig.getClientArch(activity)) : "";
+            clientStatus.setText(clientReady ? getString(R.string.wehavephones_pg_client_ready, exe)
+                    : getString(R.string.wehavephones_pg_client_missing));
+            importButton.setVisibility(clientReady ? View.GONE : View.VISIBLE);
+            boolean busy = PrivateGameLauncher.isRunning();
+            playButton.setEnabled(!busy);
+            playLabel.setText(clientReady ? R.string.wehavephones_play : R.string.wehavephones_pg_import_client);
+            playLabel.setTextSize(clientReady ? 26 : 20);
+            renderArch();
+        }
+        renderStage();
+    }
+
+    private void renderArch() {
+        PrivateClient.Arch arch = WeHavePhonesConfig.getClientArch(activity);
+        archName.setText(arch == PrivateClient.Arch.X86 ? R.string.wehavephones_pg_arch_32
+                : arch == PrivateClient.Arch.X64 ? R.string.wehavephones_pg_arch_64 : R.string.wehavephones_pg_arch_auto);
+    }
+
+    private void renderStage() {
+        if (stageStatus == null) return;
+        if (stageMessage.isEmpty() || !activity.hasStageFromThisRun()) {
+            stageStatus.setText("");
+            return;
+        }
+        stageStatus.setText(stageMessage);
+        stageStatus.setTextColor(activity.getColor(stageError ? R.color.wehavephones_error : R.color.wehavephones_text));
+    }
+}

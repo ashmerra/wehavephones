@@ -53,7 +53,7 @@ public final class WowImportService extends Service {
 
     public static boolean hasLiveSession() {
         XServerDisplayActivity live = XServerDisplayActivity.getActiveInstance();
-        return (live != null && live.isSessionActive()) || OneButtonLauncher.isRunning()
+        return (live != null && live.isSessionActive()) || OneButtonLauncher.isRunning() || PrivateGameLauncher.isRunning()
                 || RuntimeStageController.isRunning() || ProcessScanner.isWineSessionRunning();
     }
 
@@ -112,10 +112,11 @@ public final class WowImportService extends Service {
                 result = new State(false, true, 0, 0, getString(R.string.wehavephones_import_close_session));
             }
             else {
+                ServerConfig config = ServerConfig.get(this);
                 File source = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                        WowFileImporter.FOLDER_NAME);
-                WowFileImporter.copy(source, WeHavePhonesPaths.wowRoot(container),
-                        WeHavePhonesPaths.wowRootFallback(container), this::progress, () -> cancelRequested);
+                        config.clientFolder);
+                WowFileImporter.copyClient(source, PrivateClient.hostRoot(container, config),
+                        this::progress, () -> cancelRequested);
                 result = new State(false, false, state.total, state.total,
                         getString(R.string.wehavephones_import_done, container.getName()));
             }

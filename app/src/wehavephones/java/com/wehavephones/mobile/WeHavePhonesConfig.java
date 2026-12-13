@@ -336,4 +336,14 @@ public final class WeHavePhonesConfig {
     public static void setStartInputBridge(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_START_INPUT_BRIDGE, enabled).apply();
     }
+    public static final String KEY_CLIENT_ARCH = "wehavephones_client_arch";
+
+    /** Which 4.3.4 executable Play starts: "auto", "32" or "64" (see PrivateClient.Arch). */
+    public static PrivateClient.Arch getClientArch(Context context) {
+        return PrivateClient.Arch.fromId(prefs(context).getString(KEY_CLIENT_ARCH, "auto"));
+    }
+
+    public static void setClientArch(Context context, PrivateClient.Arch arch) {
+        prefs(context).edit().putString(KEY_CLIENT_ARCH, arch.id).apply();
+    }
 }

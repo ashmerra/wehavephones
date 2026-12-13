@@ -185,7 +185,6 @@ public class FirstRunSetupFragment extends Fragment {
         prepareButton.setEnabled(!busy && !state.containerPrepared && !live);
         bnetButton.setEnabled(!busy && state.containerPrepared && !live);
         regionSpinner.setEnabled(!busy);
-        bnetGuidance.setText(state.containerPrepared ? R.string.wehavephones_first_run_bnet_hint : R.string.wehavephones_first_run_bnet_locked);
         progressBar.setVisibility(busy ? View.VISIBLE : View.GONE);
         if (!lastMessage.isEmpty()) setupLog.setText(lastMessage);
         else if (state.containerPrepared) setupLog.setText(R.string.wehavephones_first_run_container_next);
@@ -348,11 +347,10 @@ public class FirstRunSetupFragment extends Fragment {
             appendLine(activity.getString(R.string.wehavephones_error_prefix) + activity.getString(R.string.wehavephones_stage_setup_required));
             return false;
         }
-        File bnet = WeHavePhonesShortcuts.ensureBnetShortcut(container);
         File wow = WeHavePhonesShortcuts.ensureWowShortcut(container);
-        if (bnet != null && wow != null) appendLine(activity.getString(R.string.wehavephones_setup_shortcuts_ok));
+        if (wow != null) appendLine(activity.getString(R.string.wehavephones_setup_shortcuts_ok));
         else appendLine(activity.getString(R.string.wehavephones_error_prefix) + activity.getString(R.string.wehavephones_setup_shortcuts_failed));
-        return bnet != null && wow != null;
+        return wow != null;
     }
 
     private void installBattleNet() {

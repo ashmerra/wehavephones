@@ -79,7 +79,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:layout_marginRight="16dp"
+                android:layout_marginRight="0dp"
                 android:background="@drawable/wehavephones_card_background"
                 android:padding="10dp">
                 <TextView
@@ -99,9 +99,11 @@
                     android:layout_marginTop="6dp"
                     android:text="@string/wehavephones_setup_region"
                     android:textSize="10sp"
+                    android:visibility="gone"
                     android:layout_marginBottom="4dp" />
                 <Spinner
                     android:id="@+id/SPSetupRegion"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:background="@drawable/wehavephones_dropdown"
@@ -116,6 +118,7 @@
                 android:layout_width="1dp"
                 android:layout_height="match_parent"
                 android:background="@color/wehavephones_lcd_edge"
+                android:visibility="gone"
                 android:alpha="0.3" />
             <LinearLayout
                 android:layout_width="0dp"
@@ -123,6 +126,7 @@
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:layout_marginLeft="16dp"
+                android:visibility="gone"
                 android:background="@drawable/wehavephones_card_background"
                 android:padding="10dp">
                 <TextView
@@ -173,6 +177,7 @@
             android:id="@+id/TVFirstRunRegionLater"
             style="@style/WeHavePhonesHint"
             android:layout_marginTop="4dp"
+            android:visibility="gone"
             android:text="@string/wehavephones_first_run_region_later" />
     </LinearLayout>
 </ScrollView>

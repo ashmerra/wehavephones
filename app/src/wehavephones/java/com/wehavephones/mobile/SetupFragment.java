@@ -194,7 +194,7 @@ public class SetupFragment extends Fragment {
                     return;
                 }
                 XServerDisplayActivity session = XServerDisplayActivity.getActiveInstance();
-                if ((session != null && session.isSessionActive()) || OneButtonLauncher.isRunning()
+                if ((session != null && session.isSessionActive()) || OneButtonLauncher.isRunning() || PrivateGameLauncher.isRunning()
                         || ProcessScanner.isWineSessionRunning()) {
                     // Launchers reuse the live Wine session. Changing its target
                     // would otherwise pair another prefix's files with that session.
