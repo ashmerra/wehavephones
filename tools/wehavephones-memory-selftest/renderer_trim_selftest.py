@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute the production renderer trim methods with a host drawable tree.
+"""Execute the production renderer trim and window coverage methods with a host drawable tree.
 
 Only the GL queue, textures and X server dependencies are replaced. Extracting
 the real methods avoids loading Android or native graphics libraries on a host.
@@ -26,6 +26,7 @@ root = Path(__file__).resolve().parents[2]
 work = Path(sys.argv[3])
 work.mkdir(parents=True, exist_ok=True)
 source = (root / "app/src/main/java/com/wehavephones/renderer/GLRenderer.java").read_text()
+window_source = (root / "app/src/main/java/com/wehavephones/renderer/RenderableWindow.java").read_text()
 counter = re.search(r"private long completedMemoryTrims;", source).group()
 implementation = "\n".join((
     counter,
@@ -66,7 +67,9 @@ class GPUImage extends Texture {
         throw new AssertionError("hardware backing must survive an unmapped-window trim");
     }
 }
+// RENDERABLE_WINDOW
 class Drawable {
+    short width = 1288, height = 732;
     final Texture texture;
     final ByteBuffer data;
     Drawable(Texture texture) {
@@ -123,6 +126,24 @@ public class RendererTrimSelfTest {
         if (!ok) throw new AssertionError(message);
     }
     public static void main(String[] args) {
+        Drawable game = new Drawable(null);
+        RenderableWindow top = new RenderableWindow(game, 0, 0, false);
+        RenderableWindow desktop = new RenderableWindow(new Drawable(null), 0, 0, false);
+        check(top.hides(desktop), "opaque game covers the same rectangle");
+        check(!new RenderableWindow(game, 0, 0, true).hides(desktop), "layered window needs its background");
+        check(!new RenderableWindow(null, 0, 0, false).hides(desktop), "missing content cannot cover");
+        top.rootX++;
+        check(!top.hides(desktop), "horizontal move reveals the desktop");
+        top.rootX--;
+        top.rootY++;
+        check(!top.hides(desktop), "vertical move reveals the desktop");
+        top.rootY--;
+        game.width--;
+        check(!top.hides(desktop), "different width");
+        game.width++;
+        game.height--;
+        check(!top.hides(desktop), "different height");
+
         Renderer renderer = new Renderer();
         Window root = new Window(true, null);
         renderer.xServer.windowManager.rootWindow = root;
@@ -178,6 +199,7 @@ public class RendererTrimSelfTest {
 }
 '''
 java_source = work / "RendererTrimSelfTest.java"
+harness = harness.replace("// RENDERABLE_WINDOW", method(window_source, "class RenderableWindow"))
 java_source.write_text(harness.replace("// PRODUCTION_METHODS", implementation))
 subprocess.run([sys.argv[1], "-encoding", "UTF-8", "-d", str(work), str(java_source)], check=True)
 for debug in ("true", "false"):

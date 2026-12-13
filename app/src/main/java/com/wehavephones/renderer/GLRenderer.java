@@ -314,7 +314,12 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
 
         try (XLock lock = xServer.lock(XServer.Lockable.DRAWABLE_MANAGER)) {
-            for (RenderableWindow window : renderableWindows) {
+            // Wine can stack the game over an equally sized desktop. Keep both
+            // in the scene so moving or unmapping the game reveals the desktop.
+            int count = renderableWindows.size();
+            for (int i = 0; i < count; i++) {
+                RenderableWindow window = renderableWindows.get(i);
+                if (i + 1 < count && renderableWindows.get(i + 1).hides(window)) continue;
                 GLES20.glUniform1i(windowMaterial.getUniformLocation("useAlpha"), window.layered ? 1 : 0);
                 renderDrawable(window.content, window.rootX, window.rootY, windowMaterial);
             }

@@ -14,4 +14,12 @@ class RenderableWindow {
         this.rootX = (short) rootX;
         this.rootY = (short) rootY;
     }
+
+    // WindowMaterial forces alpha to one on ordinary windows. Identical
+    // quads undergo the same transform and clipping, even with letterboxing.
+    boolean hides(RenderableWindow below) {
+        return !layered && content != null && below.content != null
+                && rootX == below.rootX && rootY == below.rootY
+                && content.width == below.content.width && content.height == below.content.height;
+    }
 }
