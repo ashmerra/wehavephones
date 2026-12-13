@@ -341,6 +341,12 @@
     <string name="wehavephones_launch_running_launcher_exited">World of Warcraft is running (%1$s). Battle.net closed itself.</string>
     <string name="wehavephones_launch_running_reaped">World of Warcraft is running (%1$s). Closed %2$d launcher process(es) to free memory.</string>
     <string name="wehavephones_launch_already_running">World of Warcraft is already running.</string>
+    <string name="wehavephones_dxvk_title">Incompatible DXVK version</string>
+    <string name="wehavephones_dxvk_warning">DXVK %1$s cannot run ARM64 WoW. Use the recommended version (%2$s) for this launch only? Your saved settings will stay the same.</string>
+    <string name="wehavephones_dxvk_live">This session uses DXVK %1$s, which cannot run ARM64 WoW. Exit the session and press Play again to use %2$s.</string>
+    <string name="wehavephones_dxvk_once">Use recommended</string>
+    <string name="wehavephones_dxvk_anyway">Launch anyway</string>
+    <string name="wehavephones_play_cancelled">Launch cancelled.</string>
     <string name="wehavephones_launch_in_progress">A launch is already in progress.</string>
     <string name="wehavephones_launch_no_plan">The bundled launch table could not be read.</string>
     <string name="wehavephones_launch_no_bnet">Battle.net is not installed. Run first-run setup.</string>

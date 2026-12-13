@@ -123,6 +123,7 @@
     <string name="installed_wine">Installed Wine</string>
     <string name="install_wine">Install Wine</string>
     <string name="arch">Arch</string>
+    <string name="dxvk_incompatible_wow">%1$s (Incompatible with WoW)</string>
     <string name="version">Version</string>
     <string name="unable_to_install_wine">Unable to install Wine</string>
     <string name="guest_url_opened">Opened in your browser. Come back here when you have signed in.</string>

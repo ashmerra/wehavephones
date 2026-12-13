@@ -44,6 +44,7 @@ import com.wehavephones.contentdialog.ContentDialog;
 import com.wehavephones.contentdialog.DXVKConfigDialog;
 import com.wehavephones.contentdialog.DebugDialog;
 import com.wehavephones.contents.AdrenotoolsManager;
+import com.wehavephones.core.WowDxvk;
 import com.wehavephones.core.AppUtils;
 import com.wehavephones.core.VulkanCompatLayer;
 import com.wehavephones.core.DefaultVersion;
@@ -1944,10 +1945,16 @@ import java.util.concurrent.Executors;
         }));
     }
 
+    public String activeDxvkVersion() {
+        return dxwrapperConfig == null ? "" : resolveDxvkVersion();
+    }
+
     private String resolveDxvkVersion() {
         String configured = dxwrapperConfig != null ? dxwrapperConfig.get("version") : "";
         java.util.List<String> available = DXVKConfigDialog.getBundledVersions(this);
-        if (configured != null && !configured.isEmpty() && available.contains(configured)) return configured;
+        if (configured != null && !configured.isEmpty() && available.contains(configured)) {
+            return WowDxvk.forSession(configured, getIntent().getBooleanExtra(WowDxvk.USE_DEFAULT_ONCE, false));
+        }
         // The default comes first when bundled, otherwise the newest bundled build.
         String fallback = available.isEmpty() ? DefaultVersion.DXVK : available.get(0);
         if (configured != null && !configured.isEmpty()) {
@@ -1962,7 +1969,7 @@ import java.util.concurrent.Executors;
      * scripts/build-arm-graphics-dlls-docker.sh --package-dxvk.
      */
     private static String getDxvkAarch64Overlay(String ver) {
-        return "2.3.1-arm64ec-gplasync".equals(ver) ? "dxwrapper/aarch64/dxvk-2.3.1.tzst" : null;
+        return "2.3.1-arm64ec-gplasync".equals(ver) ? DefaultVersion.DXVK_ARM64_OVERLAY : null;
     }
 
     private String getDXWrapperCacheId() {

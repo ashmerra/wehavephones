@@ -1,6 +1,8 @@
 package com.wehavephones.mobile;
 
 import org.json.JSONObject;
+import com.wehavephones.core.DefaultVersion;
+import com.wehavephones.core.WowDxvk;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -26,6 +28,13 @@ public final class LaunchSelfTest {
         String products = read(new File(args[0]));
         String runtime = read(new File(args[1]));
         File fixtures = new File(args[2]);
+
+        check("warn about x64 DXVK", true, WowDxvk.incompatible("2.4.1"));
+        check("recommended DXVK is compatible", false, WowDxvk.incompatible(DefaultVersion.DXVK));
+        check("explicit launch anyway", "2.4.1", WowDxvk.forSession("2.4.1", false));
+        check("recommended once", DefaultVersion.DXVK, WowDxvk.forSession("2.4.1", true));
+        check("later launch keeps manual choice", "2.4.1", WowDxvk.forSession("2.4.1", false));
+        check("unrelated version unchanged", "custom", WowDxvk.forSession("custom", true));
 
         productMapping(products);
         ladderOrdering(products);

@@ -74,6 +74,8 @@ else
     rm -rf "$WORK_DIR"
     mkdir -p "$WORK_DIR"
     SOURCES=(
+      "$ROOT_DIR/app/src/main/java/com/wehavephones/core/DefaultVersion.java"
+      "$ROOT_DIR/app/src/main/java/com/wehavephones/core/WowDxvk.java"
       "$SRC_DIR/BattleNetLauncherLog.java"
       "$SRC_DIR/BattleNetGameAccounts.java"
       "$SRC_DIR/BattleNetPlayButton.java"

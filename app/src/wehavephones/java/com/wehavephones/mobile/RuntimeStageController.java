@@ -29,7 +29,10 @@ public final class RuntimeStageController {
     private final Listener listener;
     private volatile boolean running;
 
-    private RuntimeStageController(Context context, Listener listener) {
+    private final boolean useDefaultDxvk;
+
+    private RuntimeStageController(Context context, boolean useDefaultDxvk, Listener listener) {
+        this.useDefaultDxvk = useDefaultDxvk;
         this.appContext = context.getApplicationContext();
         this.listener = listener;
     }
@@ -43,10 +46,10 @@ public final class RuntimeStageController {
         return active;
     }
 
-    public static RuntimeStageController start(Context context, Listener listener) {
+    public static RuntimeStageController start(Context context, boolean useDefaultDxvk, Listener listener) {
         RuntimeStageController existing = active;
         if (existing != null && existing.running) return existing;
-        RuntimeStageController controller = new RuntimeStageController(context, listener);
+        RuntimeStageController controller = new RuntimeStageController(context, useDefaultDxvk, listener);
         active = controller;
         controller.start();
         return controller;
@@ -179,7 +182,7 @@ public final class RuntimeStageController {
         final CountDownLatch latch = new CountDownLatch(1);
         mainHandler.post(() -> {
             try {
-                launched[0] = WeHavePhonesSessionLauncher.launch(appContext, container, shortcut);
+                launched[0] = WeHavePhonesSessionLauncher.launch(appContext, container, shortcut, useDefaultDxvk);
             }
             finally {
                 latch.countDown();

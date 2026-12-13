@@ -53,7 +53,7 @@ You need a 64-bit ARM phone with Android 8.0 or newer and enough free space for 
 ## Build from source
 
 ```bash
-# x86_64 Linux or WSL2 with git, curl and python3; about 10 GB free
+# x86_64 Linux or WSL2 with git, curl, zstd and python3. Allow about 10 GB free.
 git clone https://github.com/ashmerra/wehavephones.git
 cd wehavephones
 scripts/setup-dev.sh           # JDK 17 + Android SDK/NDK in .tools/ (~5 GB)

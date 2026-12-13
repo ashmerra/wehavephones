@@ -1,5 +1,6 @@
 package com.wehavephones.mobile;
 
+import android.app.AlertDialog;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -9,8 +10,11 @@ import com.wehavephones.R;
 import com.wehavephones.XServerDisplayActivity;
 import com.wehavephones.container.Container;
 import com.wehavephones.container.Shortcut;
+import com.wehavephones.contentdialog.DXVKConfigDialog;
+import com.wehavephones.core.DefaultVersion;
 import com.wehavephones.core.EnvVars;
 import com.wehavephones.core.FileUtils;
+import com.wehavephones.core.WowDxvk;
 import com.wehavephones.winhandler.WinHandler;
 
 import java.io.File;
@@ -39,7 +43,7 @@ public final class WeHavePhonesPlayController {
         }
         activity.updateStageStatus(activity.getString(R.string.wehavephones_stage_preparing), false);
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        new Thread(() -> {
             final WeHavePhonesStatus status = WeHavePhonesStatus.load(activity.getApplicationContext());
             if (status.container == null) {
                 activity.runOnUiThread(() -> activity.updateStageStatus(activity.getString(R.string.wehavephones_stage_setup_required), true));
@@ -50,23 +54,67 @@ public final class WeHavePhonesPlayController {
                 return;
             }
 
-            // Controller play needs ConsolePort in every non-Forever game; never blocks the launch.
+            boolean handoff = status.profiles.isHandoff();
+            XServerDisplayActivity live = XServerDisplayActivity.getActiveInstance();
+            boolean warm = !handoff && live != null && live.isSessionActive();
+            String version = warm ? live.activeDxvkVersion() : playDxvkVersion(status.container, handoff);
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (!WowDxvk.incompatible(version)) {
+                    preparePlay(activity, status, false);
+                    return;
+                }
+                Runnable cancel = () -> activity.updateStageStatus(activity.getString(R.string.wehavephones_play_cancelled), false);
+                AlertDialog.Builder warning = new AlertDialog.Builder(activity)
+                        .setTitle(R.string.wehavephones_dxvk_title)
+                        .setMessage(activity.getString(warm ? R.string.wehavephones_dxvk_live : R.string.wehavephones_dxvk_warning,
+                                version, DefaultVersion.DXVK))
+                        .setNegativeButton(android.R.string.cancel, (dialog, which) -> cancel.run())
+                        .setOnCancelListener(dialog -> cancel.run())
+                        .setNeutralButton(R.string.wehavephones_dxvk_anyway, (dialog, which) -> preparePlay(activity, status, false));
+                if (!warm) warning.setPositiveButton(R.string.wehavephones_dxvk_once,
+                        (dialog, which) -> preparePlay(activity, status, true));
+                warning.show();
+            });
+        }, "wehavephones-check-play").start();
+    }
+
+    private static String playDxvkVersion(Container container, boolean handoff) {
+        File file = handoff ? WeHavePhonesShortcuts.findWowShortcut(container)
+                : WeHavePhonesShortcuts.findShortcut(container, WeHavePhonesLaunchPlan.START_BAT_GUEST,
+                        WeHavePhonesLaunchPlan.START_SHORTCUT_NAME);
+        Shortcut shortcut = file == null ? null : new Shortcut(container, file);
+        String wrapper = container.getDXWrapper();
+        String config = container.getDXWrapperConfig();
+        if (shortcut != null) {
+            wrapper = shortcut.getExtra("dxwrapper", wrapper);
+            config = shortcut.getExtra("dxwrapperConfig", config);
+        }
+        return wrapper != null && wrapper.startsWith("dxvk") ? DXVKConfigDialog.parseConfig(config).get("version") : "";
+    }
+
+    private static void preparePlay(WeHavePhonesActivity activity, WeHavePhonesStatus status, boolean useDefaultDxvk) {
+        if (blockDuringImport(activity) || RuntimeStageController.isRunning() || OneButtonLauncher.isRunning()) return;
+        new Thread(() -> {
+            // Controller play needs ConsolePort in every non-Forever game. A failed update does not block launch.
             ConsolePortUpdater.Report controllers = ConsolePortUpdater.ensureInstalled(
                     activity.getApplicationContext(), status.container,
                     (product, version) -> activity.runOnUiThread(() -> activity.updateStageStatus(
                             activity.getString(R.string.wehavephones_stage_consoleport, version, product.getDisplayName()), false)));
             Log.i(ConsolePortUpdater.TAG, controllers.summary());
 
-            if (status.profiles.isHandoff()) {
-                activity.runOnUiThread(() -> {
-                    RuntimeStageController.start(activity, activity::updateStageStatus);
-                    activity.updateStageStatus(activity.getString(R.string.wehavephones_stage_handoff_started), false);
-                });
-                return;
-            }
+            activity.runOnUiThread(() -> launchPlay(activity, status.profiles.isHandoff(), useDefaultDxvk));
+        }, "wehavephones-prepare-play").start();
+    }
 
-            activity.runOnUiThread(() -> startOneButton(activity));
-        });
+    private static void launchPlay(WeHavePhonesActivity activity, boolean handoff, boolean useDefaultDxvk) {
+        if (blockDuringImport(activity) || RuntimeStageController.isRunning() || OneButtonLauncher.isRunning()) return;
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        if (handoff) {
+            RuntimeStageController.start(activity, useDefaultDxvk, activity::updateStageStatus);
+            activity.updateStageStatus(activity.getString(R.string.wehavephones_stage_handoff_started), false);
+        }
+        else startOneButton(activity, useDefaultDxvk);
     }
 
     /**
@@ -141,11 +189,11 @@ public final class WeHavePhonesPlayController {
      * Single-runtime one-button flow under the launch overlay; after it steps
      * aside, stage changes are mirrored as toasts over the game.
      */
-    private static void startOneButton(final WeHavePhonesActivity activity) {
+    private static void startOneButton(final WeHavePhonesActivity activity, boolean useDefaultDxvk) {
         final android.content.Context appContext = activity.getApplicationContext();
         final OneButtonLauncher.Stage[] shown = {null};
         LaunchOverlayController.begin(activity);
-        OneButtonLauncher.start(activity, new OneButtonLauncher.Listener() {
+        OneButtonLauncher.start(activity, useDefaultDxvk, new OneButtonLauncher.Listener() {
             @Override
             public void onStage(OneButtonLauncher.Stage stage, String message, boolean error) {
                 activity.updateStageStatus(message, error);

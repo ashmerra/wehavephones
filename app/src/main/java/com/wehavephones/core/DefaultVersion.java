@@ -13,6 +13,7 @@ public abstract class DefaultVersion {
     public static final String VIRGL = "23.1.9";
     // Ludashi ships DXVK 2.3.x arm64ec GPLasync builds; prefer that baseline for Adreno 6xx stability.
     public static final String DXVK = "2.3.1-arm64ec-gplasync";
+    public static final String DXVK_ARM64_OVERLAY = "dxwrapper/aarch64/dxvk-2.3.1.tzst";
     public static final String D8VK = "1.0";
     public static final String VKD3D = "2.14.1";
 }

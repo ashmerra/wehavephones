@@ -6,6 +6,7 @@ import android.content.Intent;
 
 import com.wehavephones.XServerDisplayActivity;
 import com.wehavephones.container.Container;
+import com.wehavephones.core.WowDxvk;
 
 import java.io.File;
 
@@ -21,12 +22,18 @@ public final class WeHavePhonesSessionLauncher {
     }
 
     public static boolean launch(Context context, Container container, File shortcutFile) {
+        return launch(context, container, shortcutFile, false);
+    }
+
+    public static boolean launch(Context context, Container container, File shortcutFile, boolean useDefaultDxvk) {
         if (container == null || WowImportService.isRunning()) return false;
         // Found on the Pixel 8a: leftovers from earlier sessions pile up as
         // phantom processes and crashed Android 17's system_server.
         if (noSession()) ProcessScanner.reapLeftoverProcesses();
         try {
-            context.startActivity(buildIntent(context, container, shortcutFile));
+            Intent intent = buildIntent(context, container, shortcutFile);
+            if (useDefaultDxvk) intent.putExtra(WowDxvk.USE_DEFAULT_ONCE, true);
+            context.startActivity(intent);
             return true;
         }
         catch (Exception e) {

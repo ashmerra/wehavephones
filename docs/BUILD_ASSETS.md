@@ -35,6 +35,12 @@ The fetcher takes each asset from the first place whose bytes match:
 | `wincomponents/direct3d.tzst` (Microsoft) | apk | FrontMage `wincomponents-v1`. Identical to the copy upstream Winlator commits |
 | `preinstall/proton-10-arm64ec.wcp.xz` | runtime | StevenMXZ/Winlator-Contents release `1.0`. `runtime` flavor only |
 
+The build uses `zstd` to check the PE headers of `system32/dxgi.dll` and
+`system32/d3d11.dll` in both the default DXVK archive and its overlay. Both
+DLLs must be ARM64. DXVK 2.4.1 ships x86-64 DLLs for those paths. Play warns
+before using it and can use the default for one launch without changing the
+saved container or shortcut settings.
+
 The default DXVK's aarch64 DLLs (its `system32/`) were built with per-frame
 `SWAPTRACE` debug logging. The app extracts
 `dxwrapper/aarch64/dxvk-2.3.1.tzst` over them: a clean DXVK v2.3.1 build,

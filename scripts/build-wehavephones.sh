@@ -231,6 +231,7 @@ echo "[build-wehavephones] Ensuring large assets are available..."
 
 echo "[build-wehavephones] Verifying the pinned Mesa Turnip bundle..."
 python3 "$ROOT_DIR/scripts/verify-wehavephones-turnip.py"
+python3 "$ROOT_DIR/scripts/verify-wehavephones-dxvk.py"
 
 echo "[build-wehavephones] Ensuring the bundled ConsolePort addon is available..."
 "$ROOT_DIR/scripts/fetch-consoleport.sh"

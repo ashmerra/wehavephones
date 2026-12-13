@@ -15,7 +15,7 @@ NDK_VERSION="22.1.7171670"
 die() { echo "[setup-dev] $*" >&2; exit 1; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || die "Missing required command: $1"; }
 
-for cmd in curl tar python3; do need_cmd "$cmd"; done
+for cmd in curl tar python3 zstd; do need_cmd "$cmd"; done
 mkdir -p "$TOOLS_DIR" "$SDK_DIR"
 
 if [[ ! -x "$JDK_DIR/bin/java" ]]; then

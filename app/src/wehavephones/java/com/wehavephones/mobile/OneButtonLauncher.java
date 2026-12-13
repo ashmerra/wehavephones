@@ -136,7 +136,10 @@ public final class OneButtonLauncher {
     private boolean updateStalled;
     private int stalledUpdateRestarts;
 
-    private OneButtonLauncher(Context context, Listener listener) {
+    private final boolean useDefaultDxvk;
+
+    private OneButtonLauncher(Context context, boolean useDefaultDxvk, Listener listener) {
+        this.useDefaultDxvk = useDefaultDxvk;
         this.appContext = context.getApplicationContext();
         this.listener = listener;
     }
@@ -146,10 +149,10 @@ public final class OneButtonLauncher {
         return launcher != null && launcher.running;
     }
 
-    public static OneButtonLauncher start(Context context, Listener listener) {
+    public static OneButtonLauncher start(Context context, boolean useDefaultDxvk, Listener listener) {
         OneButtonLauncher existing = active;
         if (existing != null && existing.running) return existing;
-        OneButtonLauncher launcher = new OneButtonLauncher(context, listener);
+        OneButtonLauncher launcher = new OneButtonLauncher(context, useDefaultDxvk, listener);
         active = launcher;
         launcher.running = true;
         Thread thread = new Thread(launcher::run, "wehavephones-one-button");
@@ -1142,7 +1145,7 @@ public final class OneButtonLauncher {
 
     private boolean launchOnMain(final File shortcut) {
         final boolean[] launched = {false};
-        runOnMainAndWait(() -> launched[0] = WeHavePhonesSessionLauncher.launch(appContext, container, shortcut));
+        runOnMainAndWait(() -> launched[0] = WeHavePhonesSessionLauncher.launch(appContext, container, shortcut, useDefaultDxvk));
         return launched[0];
     }
 

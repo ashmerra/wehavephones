@@ -7,6 +7,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 
 import com.wehavephones.R;
+import com.wehavephones.core.WowDxvk;
 import com.wehavephones.core.AppUtils;
 import com.wehavephones.core.DefaultVersion;
 import com.wehavephones.core.EnvVars;
@@ -34,19 +35,23 @@ public class DXVKConfigDialog extends ContentDialog {
         final Spinner sMaxDeviceMemory = findViewById(R.id.SMaxDeviceMemory);
 
         List<String> versionItems = new ArrayList<>();
-        for (String version : getBundledVersions(anchor.getContext())) {
-            versionItems.add(version.equals(DefaultVersion.DXVK) ? version + " (Default)" : version);
+        List<String> versions = getBundledVersions(anchor.getContext());
+        for (String version : versions) {
+            if (WowDxvk.incompatible(version)) {
+                versionItems.add(anchor.getContext().getString(R.string.dxvk_incompatible_wow, version));
+            }
+            else versionItems.add(version.equals(DefaultVersion.DXVK) ? version + " (Default)" : version);
         }
         sVersion.setAdapter(new ArrayAdapter<>(anchor.getContext(), android.R.layout.simple_spinner_dropdown_item, versionItems));
 
         KeyValueSet config = parseConfig(anchor.getTag());
-        AppUtils.setSpinnerSelectionFromIdentifier(sVersion, config.get("version"));
+        sVersion.setSelection(Math.max(0, versions.indexOf(config.get("version"))));
         AppUtils.setSpinnerSelectionFromIdentifier(sFramerate, config.get("framerate"));
         AppUtils.setSpinnerSelectionFromNumber(sMaxDeviceMemory, config.get("maxDeviceMemory"));
 
         setOnConfirmCallback(() -> {
             // Keep version as an identifier (supports suffixes like "2.3.1-arm64ec-gplasync").
-            config.put("version", StringUtils.parseIdentifier(sVersion.getSelectedItem()));
+            if (sVersion.getSelectedItemPosition() >= 0) config.put("version", versions.get(sVersion.getSelectedItemPosition()));
             config.put("framerate", StringUtils.parseNumber(sFramerate.getSelectedItem()));
             config.put("maxDeviceMemory", StringUtils.parseNumber(sMaxDeviceMemory.getSelectedItem()));
             anchor.setTag(config.toString());
