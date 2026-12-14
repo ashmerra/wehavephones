@@ -61,8 +61,8 @@
                 android:id="@+id/CBRememberPassword"
                 style="@style/WeHavePhonesCheckBox"
                 android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:text="@string/wehavephones_site_remember" />
             <TextView
                 android:id="@+id/TVLoginError"
@@ -279,10 +279,12 @@
                 android:baselineAligned="false"
                 android:orientation="horizontal">
                 <LinearLayout
+                    android:id="@+id/LLArchSection"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:visibility="gone">
                     <TextView
                         style="@style/WeHavePhonesPlayPickerLabel"
                         android:text="@string/wehavephones_pg_client_arch" />
@@ -321,10 +323,10 @@
                 </LinearLayout>
             </LinearLayout>
             <Button
-                android:id="@+id/BTImportClient"
+                android:id="@+id/BTScanClient"
                 style="@style/WeHavePhonesButtonOutline"
                 android:layout_marginTop="10dp"
-                android:text="@string/wehavephones_pg_import_client"
+                android:text="@string/wehavephones_pg_scan_client"
                 android:visibility="gone" />
         </LinearLayout>
 

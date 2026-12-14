@@ -31,6 +31,8 @@ public final class PrivateGameLauncher {
     public static final String TAG = "WeHavePhonesPrivate";
     private static final long SESSION_TIMEOUT_MS = 90_000L;
     private static final long GAME_TIMEOUT_MS = 180_000L;
+    /** Pars-WoW.exe may not be recognised by ProcessScanner: after this the session is shown anyway. */
+    private static final long PARS_DETECT_MS = 20_000L;
 
     private static final AtomicInteger GENERATION = new AtomicInteger();
     private static volatile PrivateGameLauncher active;
@@ -91,8 +93,9 @@ public final class PrivateGameLauncher {
             fail(appContext.getString(R.string.wehavephones_pg_need_login));
             return;
         }
-        // Fixed in the app (ServerConfig.REALMLIST): neither the API nor a file can change it.
-        final String realmlist = ServerConfig.REALMLIST;
+        // Fixed in the app (PrivateClient.REALMLIST): neither the API nor a file can change it.
+        final String realmlist = PrivateClient.REALMLIST;
+        ClientLocator.restore(appContext);
 
         XServerDisplayActivity session = liveSession();
         boolean warm = session != null;
@@ -113,6 +116,11 @@ public final class PrivateGameLauncher {
         }
 
         File root = PrivateClient.hostRoot(container, config);
+        if (!PrivateClient.isInstalled(root)) {
+            // The game folder moved or was never found: look for Pars-WoW.exe on every drive.
+            ClientLocator.Found found = ClientLocator.search(appContext, container);
+            if (found != null) root = found.hostDir;
+        }
         if (!PrivateClient.isInstalled(root)) {
             fail(appContext.getString(R.string.wehavephones_pg_no_client, config.clientFolder));
             return;
@@ -162,9 +170,11 @@ public final class PrivateGameLauncher {
             winHandler.exec(command);
         }
 
-        long deadline = SystemClock.elapsedRealtime() + GAME_TIMEOUT_MS;
+        final boolean pars = PrivateClient.EXE_PARS.equalsIgnoreCase(executable);
+        long deadline = SystemClock.elapsedRealtime() + (pars ? PARS_DETECT_MS : GAME_TIMEOUT_MS);
         while (running && ProcessScanner.findWowProcess() == null) {
             if (SystemClock.elapsedRealtime() > deadline) {
+                if (pars) break; // the game runs inside the session even when the scanner does not see it
                 bringSessionToFront();
                 fail(appContext.getString(R.string.wehavephones_pg_timeout));
                 return;
@@ -176,7 +186,7 @@ public final class PrivateGameLauncher {
         stage(OneButtonLauncher.Stage.RUNNING, appContext.getString(R.string.wehavephones_pg_running));
 
         String password = SiteAuth.savedPassword(appContext);
-        if (config.autoLoginGame && password != null) {
+        if (password != null) {
             GameAutoLogin.start(password, config.autoLoginDelaySeconds, (typed, detail) -> {
                 if (!typed && detail != null) Log.i(TAG, "auto-login skipped: " + detail);
             });

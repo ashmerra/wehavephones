@@ -16,12 +16,16 @@ import java.util.Locale;
  * The Cataclysm 4.3.4 (build 15595) client of the private server. It lives in
  * {@code C:\<clientFolder>} of the container (default {@code C:\WoW434}) and is
  * started directly: there is no Battle.net, so the game files are prepared here
- * (realmlist, Config.wtf) and {@code Wow.exe} (32-bit) or {@code Wow-64.exe}
- * (64-bit) runs under the container's FEX/Wine runtime.
+ * (realmlist, Config.wtf) and {@code Pars-WoW.exe} runs under the container's FEX/Wine
+ * runtime. The client folder can be on any drive: see {@link ClientLocator}.
  */
 public final class PrivateClient {
     public static final String EXE_32 = "Wow.exe";
     public static final String EXE_64 = "Wow-64.exe";
+    /** The server's own client: the one Play starts. */
+    public static final String EXE_PARS = ClientLocator.EXE;
+    /** Written into realmlist.wtf and Config.wtf on every launch. */
+    public static final String REALMLIST = "81.12.50.225";
 
     /** Which executable Play starts. AUTO takes the 64-bit one when the client has it. */
     public enum Arch {
@@ -39,12 +43,25 @@ public final class PrivateClient {
 
     private PrivateClient() {}
 
+    /** The folder found by {@link ClientLocator}, else the old default C:\\<clientFolder>. */
     public static File hostRoot(Container container, ServerConfig config) {
+        File located = ClientLocator.currentHost();
+        if (located != null) return located;
         return new File(WeHavePhonesPaths.driveC(container), config.clientFolder);
     }
 
     public static String guestRoot(ServerConfig config) {
+        String located = ClientLocator.currentGuest();
+        if (located != null) return located;
         return "C:\\" + config.clientFolder;
+    }
+
+    /** Entry of {@code dir} whose name matches ignoring case (Android file systems are case sensitive). */
+    public static File child(File dir, String name) {
+        String[] names = dir != null ? dir.list() : null;
+        if (names == null) return null;
+        for (String entry : names) if (entry.equalsIgnoreCase(name)) return new File(dir, entry);
+        return null;
     }
 
     public static boolean has32(File root) {
@@ -55,14 +72,19 @@ public final class PrivateClient {
         return findExe(root, EXE_64) != null;
     }
 
-    /** A usable client has its Data folder and at least one game executable. */
+    public static boolean hasPars(File root) {
+        return findExe(root, EXE_PARS) != null;
+    }
+
+    /** A usable client is the Pars-WoW one: its Data folder and Pars-WoW.exe. */
     public static boolean isInstalled(File root) {
-        if (root == null || !new File(root, "Data").isDirectory() || !(has32(root) || has64(root))) return false;
-        // Only the Pars-WoW client: it must carry the server's own marker file when one is configured.
-        return ServerConfig.REQUIRED_CLIENT_FILE.isEmpty() || new File(root, ServerConfig.REQUIRED_CLIENT_FILE).exists();
+        if (root == null) return false;
+        File data = child(root, "Data");
+        return data != null && data.isDirectory() && hasPars(root);
     }
 
     public static boolean isInstalled(Context context) {
+        ClientLocator.restore(context);
         Container container = WeHavePhonesContainers.resolve(context);
         return container != null && isInstalled(hostRoot(container, ServerConfig.get(context)));
     }
@@ -73,6 +95,8 @@ public final class PrivateClient {
      * is used, so Play never fails only because of the preference.
      */
     public static String pickExecutable(File root, Arch preference) {
+        String pars = findExe(root, EXE_PARS);
+        if (pars != null) return pars;
         String x86 = findExe(root, EXE_32);
         String x64 = findExe(root, EXE_64);
         switch (preference) {
@@ -91,8 +115,8 @@ public final class PrivateClient {
 
     /** The client language: the Data/<locale> folder that holds the locale MPQs (enUS, ruRU, ...). */
     public static String detectLocale(File root) {
-        File data = new File(root, "Data");
-        String[] names = data.list();
+        File data = child(root, "Data");
+        String[] names = data != null ? data.list() : null;
         if (names == null) return "enUS";
         String found = null;
         for (String name : names) {
@@ -104,21 +128,42 @@ public final class PrivateClient {
     }
 
     /**
-     * Points the client at the server: {@code Data/<locale>/realmlist.wtf} and
-     * {@code WTF/Config.wtf} (realm, account name prefilled, graphics API, window size,
-     * EULA/TOS prompts already accepted). Other settings in Config.wtf are kept.
+     * Points the client at the server. Every existing {@code realmlist.wtf} (client root,
+     * Data, Data/<locale>) is set to the realmlist, one is created when none exists, and
+     * {@code WTF/Config.wtf} gets the realm, the account name prefilled, the graphics API,
+     * the window size and the EULA/TOS prompts already accepted. File names are matched
+     * ignoring case (config.wtf, Config.wtf, REALMLIST.WTF ...). Other Config.wtf
+     * settings are kept.
      *
      * @param screenSize "1024x576" style size from Settings
      */
     public static void prepare(File root, String locale, String realmlist, String account,
             String gxApi, String screenSize) throws IOException {
         if (!realmlist.matches("[A-Za-z0-9.:_-]{1,253}")) throw new IOException("Invalid realmlist");
-        File localeDir = new File(new File(root, "Data"), locale);
-        if (localeDir.isDirectory()) {
-            writeAtomically(new File(localeDir, "realmlist.wtf"), "set realmlist " + realmlist + "\r\n");
+        final String realmFile = "set realmlist " + realmlist + "\r\n";
+        File data = child(root, "Data");
+        File localeDir = data != null ? child(data, locale) : null;
+        boolean wrote = false;
+        for (File dir : new File[] {root, data, localeDir}) {
+            if (dir == null || !dir.isDirectory()) continue;
+            File existingRealm = child(dir, "realmlist.wtf");
+            if (existingRealm == null || !existingRealm.isFile()) continue;
+            String text = new String(Files.readAllBytes(existingRealm.toPath()), StandardCharsets.UTF_8);
+            if (!text.equals(realmFile)) writeAtomically(existingRealm, realmFile);
+            wrote = true;
         }
-        File config = new File(root, "WTF/Config.wtf");
-        String existing = config.isFile() ? new String(Files.readAllBytes(config.toPath()), StandardCharsets.UTF_8) : "";
+        if (!wrote) {
+            File dir = localeDir != null && localeDir.isDirectory() ? localeDir : data;
+            if (dir != null && dir.isDirectory()) writeAtomically(new File(dir, "realmlist.wtf"), realmFile);
+        }
+
+        File wtf = child(root, "WTF");
+        if (wtf == null) wtf = new File(root, "WTF");
+        File config = child(wtf, "config.wtf");
+        if (config == null) config = new File(wtf, "Config.wtf");
+        String original = config.isFile() ? new String(Files.readAllBytes(config.toPath()), StandardCharsets.UTF_8) : "";
+        // Drop any old realmlist line whatever its letter case, so only one remains.
+        String existing = original.replaceAll("(?im)^[ \\t]*SET[ \\t]+realmlist[ \\t]+[^\\r\\n]*(\\r?\\n)?", "");
         LinkedHashMap<String, String> settings = new LinkedHashMap<>();
         settings.put("realmList", realmlist);
         settings.put("locale", locale);
@@ -135,7 +180,7 @@ public final class PrivateClient {
         settings.put("readTerminationWithoutNotice", "1");
         settings.put("readScanning", "1");
         String updated = MemoryTransforms.editConfigWtf(existing, settings);
-        if (!updated.equals(existing)) writeAtomically(config, updated);
+        if (!updated.equals(original)) writeAtomically(config, updated);
     }
 
     /** The batch that starts the game and keeps the Wine session alive until it exits. */

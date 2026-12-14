@@ -43,12 +43,13 @@ public class PrivateHomeFragment extends Fragment {
     private boolean registering;
     private EditText userField, passwordField;
     private CheckBox rememberBox;
-    private Button loginButton, importButton;
+    private Button loginButton, scanButton;
     private TextView serverName, signedIn, clientStatus, loginError, stageStatus, archName, playLabel;
     private DriverPicker driverPicker;
     private ListPopupWindow archPopup;
     private boolean loggingIn;
     private boolean systemReady, clientReady;
+    private boolean scanning, scanTried;
     private File clientRoot;
     private String stageMessage = "";
     private boolean stageError;
@@ -90,7 +91,7 @@ public class PrivateHomeFragment extends Fragment {
         passwordField = view.findViewById(R.id.ETSitePass);
         rememberBox = view.findViewById(R.id.CBRememberPassword);
         loginButton = view.findViewById(R.id.BTSiteLogin);
-        importButton = view.findViewById(R.id.BTImportClient);
+        scanButton = view.findViewById(R.id.BTScanClient);
         serverName = view.findViewById(R.id.TVServerName);
         signedIn = view.findViewById(R.id.TVSignedIn);
         clientStatus = view.findViewById(R.id.TVClientStatus);
@@ -123,11 +124,12 @@ public class PrivateHomeFragment extends Fragment {
         view.findViewById(R.id.TVSiteForgot).setOnClickListener(v -> showForgotDialog());
         view.findViewById(R.id.BTSiteLogout).setOnClickListener(v -> {
             SiteAuth.logout(activity);
+            scanTried = false;
             passwordField.setText("");
             render();
         });
         archSwitch.setOnClickListener(v -> showArchChoices());
-        importButton.setOnClickListener(v -> activity.showSection(new SetupFragment()));
+        scanButton.setOnClickListener(v -> scanClient());
         playButton.setOnClickListener(v -> play());
     }
 
@@ -172,6 +174,7 @@ public class PrivateHomeFragment extends Fragment {
                 if (result.ok) {
                     passwordField.setText("");
                     render();
+                    if (systemReady && !clientReady) scanClient();
                 }
                 else {
                     loginError.setText(result.message);
@@ -212,6 +215,7 @@ public class PrivateHomeFragment extends Fragment {
                     regPass.setText("");
                     regPass2.setText("");
                     render();
+                    if (systemReady && !clientReady) scanClient();
                 }
                 else {
                     regError.setText(result.message);
@@ -265,14 +269,58 @@ public class PrivateHomeFragment extends Fragment {
             return;
         }
         if (!clientReady) {
-            activity.updateStageStatus(getString(R.string.wehavephones_pg_no_client, ServerConfig.get(activity).clientFolder), true);
-            activity.showSection(new SetupFragment());
+            scanClient();
             return;
         }
         ServerConfig config = ServerConfig.get(activity);
         LaunchOverlayController.setGame(new LaunchOverlayController.Game(
                 config.serverName, getString(R.string.wehavephones_pg_game_line), 0xFFFFB400, "C"));
         WeHavePhonesPlayController.playPrivate(activity);
+    }
+
+    /**
+     * Looks for Pars-WoW.exe on every drive, then points the game's realmlist.wtf and
+     * Config.wtf at the server (account name prefilled). Runs in the background.
+     */
+    private void scanClient() {
+        if (scanning || !isAdded()) return;
+        scanning = true;
+        scanTried = true;
+        render();
+        final Context appContext = activity.getApplicationContext();
+        final WeHavePhonesActivity host = activity;
+        final View view = getView();
+        WORKER.execute(() -> {
+            ClientLocator.Found found = null;
+            String problem = null;
+            try {
+                Container container = WeHavePhonesContainers.resolve(appContext);
+                if (container != null) {
+                    found = ClientLocator.search(appContext, container);
+                    if (found != null) {
+                        ServerConfig config = ServerConfig.get(appContext);
+                        SiteAuth.Session session = SiteAuth.saved(appContext);
+                        PrivateClient.prepare(found.hostDir, PrivateClient.detectLocale(found.hostDir),
+                                PrivateClient.REALMLIST, session != null ? session.account : null,
+                                config.gxApi, WeHavePhonesConfig.getGameScreenSize(appContext));
+                    }
+                }
+            }
+            catch (Throwable failure) {
+                problem = appContext.getString(R.string.wehavephones_pg_prepare_failed, String.valueOf(failure.getMessage()));
+            }
+            final ClientLocator.Found result = found;
+            final String error = problem;
+            host.runOnUiThread(() -> {
+                scanning = false;
+                if (getView() != view || !isAdded()) return;
+                clientRoot = result != null ? result.hostDir : null;
+                clientReady = result != null && PrivateClient.isInstalled(result.hostDir);
+                render();
+                if (error != null) host.updateStageStatus(error, true);
+                else if (!clientReady) host.updateStageStatus(getString(R.string.wehavephones_pg_scan_not_found), true);
+            });
+        });
     }
 
     private void showArchChoices() {
@@ -318,6 +366,7 @@ public class PrivateHomeFragment extends Fragment {
             boolean system = false, client = false;
             File root = null;
             try {
+                ClientLocator.restore(appContext);
                 Container container = WeHavePhonesContainers.resolve(appContext);
                 system = ImageFs.find(appContext).isValid() && container != null;
                 if (container != null) {
@@ -334,6 +383,8 @@ public class PrivateHomeFragment extends Fragment {
                 clientReady = clientOk;
                 clientRoot = clientDir;
                 render();
+                // Signed in but no game folder yet: search the drives once on its own.
+                if (systemOk && !clientOk && !scanTried && SiteAuth.isSignedIn(activity)) scanClient();
             });
         });
     }
@@ -348,13 +399,16 @@ public class PrivateHomeFragment extends Fragment {
         if (in) {
             signedIn.setText(getString(R.string.wehavephones_site_signed_in, session.account));
             String exe = clientReady ? PrivateClient.pickExecutable(clientRoot, WeHavePhonesConfig.getClientArch(activity)) : "";
-            clientStatus.setText(clientReady ? getString(R.string.wehavephones_pg_client_ready, exe)
-                    : getString(R.string.wehavephones_pg_client_missing));
-            importButton.setVisibility(clientReady ? View.GONE : View.VISIBLE);
+            if (scanning) clientStatus.setText(R.string.wehavephones_pg_scanning);
+            else if (clientReady) clientStatus.setText(getString(R.string.wehavephones_pg_client_at, exe, String.valueOf(ClientLocator.currentGuest())));
+            else clientStatus.setText(R.string.wehavephones_pg_client_missing);
+            // Play only appears once the game folder has been found and prepared.
+            playButton.setVisibility(clientReady && !scanning ? View.VISIBLE : View.GONE);
+            scanButton.setVisibility(!clientReady && !scanning ? View.VISIBLE : View.GONE);
             boolean busy = PrivateGameLauncher.isRunning();
             playButton.setEnabled(!busy);
-            playLabel.setText(clientReady ? R.string.wehavephones_play : R.string.wehavephones_pg_import_client);
-            playLabel.setTextSize(clientReady ? 26 : 20);
+            playLabel.setText(R.string.wehavephones_play);
+            playLabel.setTextSize(26);
             renderArch();
         }
         renderStage();
