@@ -56,6 +56,7 @@ public class WeHavePhonesActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashReporter.install(this);
         if (savedInstanceState != null) {
             initialPermissionsChecked = savedInstanceState.getBoolean("initialPermissionsChecked");
             storagePermissionPending = savedInstanceState.getBoolean("storagePermissionPending");

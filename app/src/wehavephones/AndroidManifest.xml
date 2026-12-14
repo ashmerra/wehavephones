@@ -11,6 +11,11 @@
             android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation|uiMode" />
+        <activity android:name="com.wehavephones.mobile.CrashReportActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape" />
         <service android:name="com.wehavephones.mobile.WowImportService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
