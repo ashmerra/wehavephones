@@ -11,7 +11,7 @@
     <string name="wehavephones_play">Play</string>
     <string name="wehavephones_setup_short">Setup</string>
     <string name="wehavephones_import_title">Import game files</string>
-    <string name="wehavephones_import_hint">Copy your Cataclysm 4.3.4 client folder to the phone\'s Downloads (folder name WoW434 unless server-config.json says otherwise), then import it here.</string>
+    <string name="wehavephones_import_hint">Copy your Cataclysm 4.3.4 client folder to the phone\'s Downloads (folder name ParsWoW), then import it here.</string>
     <string name="wehavephones_import_needs_container">Set up a container before importing the game files.</string>
     <string name="wehavephones_import_close_session">Close the running game session before importing.</string>
     <string name="wehavephones_import_checking">Checking files and free space…</string>
@@ -625,7 +625,7 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_pg_starting">Preparing the game…</string>
     <string name="wehavephones_pg_need_login">Sign in with your server account first.</string>
     <string name="wehavephones_pg_not_configured">The server realmlist is not configured (server-config.json).</string>
-    <string name="wehavephones_pg_no_client">The game client is not installed. Copy your 4.3.4 client folder to Download/%1$s, then use Setup > Import game files.</string>
+    <string name="wehavephones_pg_no_client">The game client is not installed. Copy the Pars-WoW client folder to Download/%1$s, then use Setup > Import game files.</string>
     <string name="wehavephones_pg_prepare_failed">Could not prepare the game files: %1$s</string>
     <string name="wehavephones_pg_launching">Starting %1$s…</string>
     <string name="wehavephones_pg_running">Game is running.</string>
@@ -639,4 +639,24 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_pg_import_client">Import game files</string>
     <string name="wehavephones_pg_arch_missing">%1$s is not in the client folder.</string>
     <string name="wehavephones_pg_setup_first">Finish the setup first.</string>
+    <string name="wehavephones_reg_title">CREATE A PARS-WOW ACCOUNT</string>
+    <string name="wehavephones_reg_email">Email</string>
+    <string name="wehavephones_reg_phone">Phone (09120000000)</string>
+    <string name="wehavephones_reg_invite">Invited by (optional)</string>
+    <string name="wehavephones_reg_password2">Repeat password</string>
+    <string name="wehavephones_reg_submit">Create account</string>
+    <string name="wehavephones_reg_creating">Creating account…</string>
+    <string name="wehavephones_reg_back">Back to sign in</string>
+    <string name="wehavephones_reg_bad_username">The account name must be 3 to 16 English letters or digits.</string>
+    <string name="wehavephones_reg_bad_email">Enter a valid email address.</string>
+    <string name="wehavephones_reg_bad_password">The password must be 8 to 16 characters with a lowercase letter, an uppercase letter, a digit and a symbol.</string>
+    <string name="wehavephones_reg_bad_phone">The phone number must look like 09120000000.</string>
+    <string name="wehavephones_reg_mismatch">The two passwords are not the same.</string>
+    <string name="wehavephones_reg_username_taken">This account name is already taken.</string>
+    <string name="wehavephones_reg_email_taken">This email is already used. Use another email.</string>
+    <string name="wehavephones_reg_phone_taken">This phone number is already registered.</string>
+    <string name="wehavephones_reg_referrer">The inviting account name was not found.</string>
+    <string name="wehavephones_forgot_title">Reset password</string>
+    <string name="wehavephones_forgot_send">Send</string>
+    <string name="wehavephones_forgot_sent">If the details match, a reset message was sent to your email.</string>
 </resources>

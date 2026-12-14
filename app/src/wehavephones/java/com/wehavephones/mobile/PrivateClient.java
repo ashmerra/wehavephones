@@ -57,7 +57,9 @@ public final class PrivateClient {
 
     /** A usable client has its Data folder and at least one game executable. */
     public static boolean isInstalled(File root) {
-        return root != null && new File(root, "Data").isDirectory() && (has32(root) || has64(root));
+        if (root == null || !new File(root, "Data").isDirectory() || !(has32(root) || has64(root))) return false;
+        // Only the Pars-WoW client: it must carry the server's own marker file when one is configured.
+        return ServerConfig.REQUIRED_CLIENT_FILE.isEmpty() || new File(root, ServerConfig.REQUIRED_CLIENT_FILE).exists();
     }
 
     public static boolean isInstalled(Context context) {

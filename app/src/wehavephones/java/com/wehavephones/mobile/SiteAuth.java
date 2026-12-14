@@ -13,16 +13,12 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Signs the player in on the server's website instead of Battle.net.
- *
- * <p>API contract (see docs/PRIVATE_SERVER.md): {@code POST <siteUrl><loginEndpoint>} with the JSON
- * body {@code {"username": "...", "password": "..."}} answers JSON
- * {@code {"success": true, "account": "GAMEACCOUNT", "token": "...", "realmlist": "optional", "message": "..."}}.
- * {@code account} defaults to the typed username. A failed login answers {@code success:false}
- * (or HTTP 401/403) with a {@code message}.
+ * Pars-WoW account access through the same API the website and the WPF launcher use
+ * ({@link ServerConfig#API_BASE}): login, register and forgot-password. Responses use the
+ * API's {@code ApiResponse} envelope; {@code data.account.username} is the game account.
  *
  * <p>The session token and, only when the player ticks "remember", the password are kept
- * encrypted with {@link SecretStore}. Call {@link #login} from a worker thread.
+ * encrypted with {@link SecretStore}. Call these from a worker thread.
  */
 public final class SiteAuth {
     private static final String PREFERENCES = "wehavephones_site";
@@ -111,19 +107,90 @@ public final class SiteAuth {
         preferences(context).edit().remove(KEY_REMEMBER).apply();
     }
 
-    /** Blocking. Stores the session when the website accepts the login. */
+    /** Blocking. Signs in on the Pars-WoW API (POST /api/auth/login) and stores the session. */
     public static Result login(Context context, String username, String password, boolean remember) {
-        ServerConfig config = ServerConfig.get(context);
         username = username == null ? "" : username.trim();
         if (username.isEmpty() || password == null || password.isEmpty()) {
             return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_fill_fields));
         }
-        if (config.siteUrl.isEmpty()) {
-            return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_not_configured));
+        try {
+            JSONObject body = new JSONObject().put("username", username).put("password", password);
+            return finishAuth(context, post(context, "/api/auth/login", body), username, password, remember);
         }
+        catch (Exception e) {
+            return networkFailure(context, e);
+        }
+    }
+
+    /** Blocking. Creates the account (POST /api/auth/register); the API signs the new account in. */
+    public static Result register(Context context, String username, String email, String password,
+            String phone, String invitedBy, boolean remember) {
+        username = username == null ? "" : username.trim();
+        email = email == null ? "" : email.trim();
+        phone = phone == null ? "" : phone.trim();
+        invitedBy = invitedBy == null ? "" : invitedBy.trim();
+        // The same rules as the website's register page.
+        if (!username.matches("[A-Za-z0-9]{3,16}")) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_bad_username));
+        if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_bad_email));
+        if (password == null || password.length() < 8 || password.length() > 16 || !password.matches(".*[a-z].*")
+                || !password.matches(".*[A-Z].*") || !password.matches(".*[0-9].*") || !password.matches(".*[^A-Za-z0-9].*")) {
+            return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_bad_password));
+        }
+        if (!phone.matches("09\\d{9}")) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_bad_phone));
+        try {
+            JSONObject body = new JSONObject().put("username", username).put("email", email)
+                    .put("password", password).put("phone", phone);
+            if (!invitedBy.isEmpty()) body.put("invitedBy", invitedBy);
+            Response response = post(context, "/api/auth/register", body);
+            String code = response.json != null ? response.json.optString("code", "") : "";
+            if (!response.ok()) {
+                if (code.matches("(?i).*(USERNAME|USER_EXISTS|DUPLICATE).*")) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_username_taken));
+                if (code.equals("EMAIL_TAKEN")) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_email_taken));
+                if (code.equals("PHONE_TAKEN")) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_phone_taken));
+                if (code.equals("REFERRER_NOT_FOUND")) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_reg_referrer));
+            }
+            return finishAuth(context, response, username, password, remember);
+        }
+        catch (Exception e) {
+            return networkFailure(context, e);
+        }
+    }
+
+    /** Blocking. Asks the API to send the password reset mail (POST /api/auth/forgot-password). */
+    public static Result forgotPassword(Context context, String username, String email) {
+        username = username == null ? "" : username.trim();
+        email = email == null ? "" : email.trim();
+        if (username.isEmpty() || email.isEmpty()) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_fill_fields));
+        try {
+            Response response = post(context, "/api/auth/forgot-password",
+                    new JSONObject().put("username", username).put("email", email));
+            if (response.ok()) return new Result(true, username, "", "", message(response.json, context.getString(com.wehavephones.R.string.wehavephones_forgot_sent)));
+            return Result.failure(message(response.json, context.getString(com.wehavephones.R.string.wehavephones_site_bad_response, response.status)));
+        }
+        catch (Exception e) {
+            return networkFailure(context, e);
+        }
+    }
+
+    /** The API's ApiResponse envelope: {success, statusCode, code, message, data, errors}. */
+    private static final class Response {
+        final int status;
+        final JSONObject json;
+
+        Response(int status, JSONObject json) {
+            this.status = status;
+            this.json = json;
+        }
+
+        boolean ok() {
+            return status >= 200 && status < 300 && json != null && json.optBoolean("success", false);
+        }
+    }
+
+    private static Response post(Context context, String path, JSONObject body) throws Exception {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection)new URL(config.loginUrl()).openConnection();
+            connection = (HttpURLConnection)new URL(ServerConfig.get(context).url(path)).openConnection();
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
@@ -131,44 +198,46 @@ public final class SiteAuth {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", "WeHavePhones/" + com.wehavephones.BuildConfig.VERSION_NAME);
-            byte[] body = new JSONObject().put("username", username).put("password", password)
-                    .toString().getBytes(StandardCharsets.UTF_8);
+            connection.setRequestProperty("User-Agent", "ParsWoW-Mobile/" + com.wehavephones.BuildConfig.VERSION_NAME);
             try (OutputStream output = connection.getOutputStream()) {
-                output.write(body);
+                output.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
             String text = readBody(status >= 400 ? connection.getErrorStream() : connection.getInputStream());
-            JSONObject json = parse(text);
-            if (status == 401 || status == 403) {
-                return Result.failure(message(json, context.getString(com.wehavephones.R.string.wehavephones_site_bad_credentials)));
-            }
-            if (status < 200 || status >= 300 || json == null) {
-                return Result.failure(message(json, context.getString(com.wehavephones.R.string.wehavephones_site_bad_response, status)));
-            }
-            if (!json.optBoolean("success", false)) {
-                return Result.failure(message(json, context.getString(com.wehavephones.R.string.wehavephones_site_bad_credentials)));
-            }
-            String account = json.optString("account", json.optString("username", username)).trim();
-            if (account.isEmpty()) account = username;
-            String token = json.optString("token", "ok");
-            String realmlist = json.optString("realmlist", "").trim();
-            if (!realmlist.matches("[A-Za-z0-9.:_-]{0,253}")) realmlist = "";
-            store(context, username, account, token, realmlist, remember ? password : null);
-            return new Result(true, account, token, realmlist, message(json, ""));
-        }
-        catch (java.net.UnknownHostException e) {
-            return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_offline));
-        }
-        catch (java.io.IOException e) {
-            return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_network_error, String.valueOf(e.getMessage())));
-        }
-        catch (Exception e) {
-            return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_network_error, String.valueOf(e)));
+            return new Response(status, parse(text));
         }
         finally {
             if (connection != null) connection.disconnect();
         }
+    }
+
+    private static Result finishAuth(Context context, Response response, String typedUsername,
+            String password, boolean remember) throws Exception {
+        if (!response.ok()) {
+            if (response.status == 401 || response.status == 403 || response.json != null) {
+                String fallback = response.status == 401 || response.status == 403 || response.status == 400
+                        ? context.getString(com.wehavephones.R.string.wehavephones_site_bad_credentials)
+                        : context.getString(com.wehavephones.R.string.wehavephones_site_bad_response, response.status);
+                return Result.failure(message(response.json, fallback));
+            }
+            return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_bad_response, response.status));
+        }
+        JSONObject data = response.json.optJSONObject("data");
+        JSONObject account = data != null ? data.optJSONObject("account") : null;
+        String name = account != null ? account.optString("username", "").trim() : "";
+        if (!name.matches("[A-Za-z0-9]{3,16}")) name = typedUsername;
+        String token = data != null ? data.optString("accessToken", "") : "";
+        if (token.isEmpty()) {
+            return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_bad_response, response.status));
+        }
+        // The realmlist is never taken from the server: it is fixed in the app (ServerConfig.REALMLIST).
+        store(context, typedUsername, name, token, "", remember ? password : null);
+        return new Result(true, name, token, "", "");
+    }
+
+    private static Result networkFailure(Context context, Exception e) {
+        if (e instanceof java.net.UnknownHostException) return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_offline));
+        return Result.failure(context.getString(com.wehavephones.R.string.wehavephones_site_network_error, String.valueOf(e.getMessage() != null ? e.getMessage() : e)));
     }
 
     private static void store(Context context, String username, String account, String token,

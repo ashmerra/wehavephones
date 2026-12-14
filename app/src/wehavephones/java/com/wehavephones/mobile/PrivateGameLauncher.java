@@ -91,11 +91,8 @@ public final class PrivateGameLauncher {
             fail(appContext.getString(R.string.wehavephones_pg_need_login));
             return;
         }
-        String realmlist = !account.realmlist.isEmpty() ? account.realmlist : config.realmlist;
-        if (realmlist.isEmpty()) {
-            fail(appContext.getString(R.string.wehavephones_pg_not_configured));
-            return;
-        }
+        // Fixed in the app (ServerConfig.REALMLIST): neither the API nor a file can change it.
+        final String realmlist = ServerConfig.REALMLIST;
 
         XServerDisplayActivity session = liveSession();
         boolean warm = session != null;

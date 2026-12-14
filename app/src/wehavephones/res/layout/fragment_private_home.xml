@@ -106,6 +106,92 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Account creation (same API and rules as the website's register page) -->
+        <LinearLayout
+            android:id="@+id/LLRegisterPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/wehavephones_card_background"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:visibility="gone">
+            <TextView
+                style="@style/WeHavePhonesSectionLabel"
+                android:text="@string/wehavephones_reg_title" />
+            <EditText
+                android:id="@+id/ETRegUser"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="8dp"
+                android:hint="@string/wehavephones_site_username"
+                android:importantForAutofill="no"
+                android:inputType="textNoSuggestions|textVisiblePassword"
+                android:singleLine="true" />
+            <EditText
+                android:id="@+id/ETRegEmail"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="8dp"
+                android:hint="@string/wehavephones_reg_email"
+                android:importantForAutofill="no"
+                android:inputType="textEmailAddress"
+                android:singleLine="true" />
+            <EditText
+                android:id="@+id/ETRegPhone"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="8dp"
+                android:hint="@string/wehavephones_reg_phone"
+                android:importantForAutofill="no"
+                android:inputType="phone"
+                android:singleLine="true" />
+            <EditText
+                android:id="@+id/ETRegInvite"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="8dp"
+                android:hint="@string/wehavephones_reg_invite"
+                android:importantForAutofill="no"
+                android:inputType="textNoSuggestions|textVisiblePassword"
+                android:singleLine="true" />
+            <EditText
+                android:id="@+id/ETRegPass"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="8dp"
+                android:hint="@string/wehavephones_site_password"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
+                android:singleLine="true" />
+            <EditText
+                android:id="@+id/ETRegPass2"
+                style="@style/WeHavePhonesEditText"
+                android:layout_marginTop="8dp"
+                android:hint="@string/wehavephones_reg_password2"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
+                android:singleLine="true" />
+            <TextView
+                android:id="@+id/TVRegError"
+                style="@style/WeHavePhonesHint"
+                android:textColor="@color/wehavephones_error"
+                android:textSize="13sp"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/BTRegister"
+                style="@style/WeHavePhonesButtonPrimary"
+                android:layout_marginTop="8dp"
+                android:text="@string/wehavephones_reg_submit" />
+            <TextView
+                android:id="@+id/TVRegBack"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="36dp"
+                android:gravity="center_vertical"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/wehavephones_accent"
+                android:textSize="13sp"
+                android:text="@string/wehavephones_reg_back" />
+        </LinearLayout>
+
         <!-- Play panel (shown once signed in) -->
         <LinearLayout
             android:id="@+id/LLPlayPanel"

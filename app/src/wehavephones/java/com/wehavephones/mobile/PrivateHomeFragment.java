@@ -36,7 +36,11 @@ public class PrivateHomeFragment extends Fragment {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
     private WeHavePhonesActivity activity;
-    private View loginPanel, playPanel, playButton, archSwitch, driverSection;
+    private View loginPanel, registerPanel, playPanel, playButton, archSwitch, driverSection;
+    private EditText regUser, regEmail, regPhone, regInvite, regPass, regPass2;
+    private Button registerButton;
+    private TextView regError;
+    private boolean registering;
     private EditText userField, passwordField;
     private CheckBox rememberBox;
     private Button loginButton, importButton;
@@ -67,6 +71,15 @@ public class PrivateHomeFragment extends Fragment {
         activity = (WeHavePhonesActivity)getActivity();
         final ServerConfig config = ServerConfig.get(activity);
         loginPanel = view.findViewById(R.id.LLLoginPanel);
+        registerPanel = view.findViewById(R.id.LLRegisterPanel);
+        regUser = view.findViewById(R.id.ETRegUser);
+        regEmail = view.findViewById(R.id.ETRegEmail);
+        regPhone = view.findViewById(R.id.ETRegPhone);
+        regInvite = view.findViewById(R.id.ETRegInvite);
+        regPass = view.findViewById(R.id.ETRegPass);
+        regPass2 = view.findViewById(R.id.ETRegPass2);
+        regError = view.findViewById(R.id.TVRegError);
+        registerButton = view.findViewById(R.id.BTRegister);
         playPanel = view.findViewById(R.id.LLPlayPanel);
         playButton = view.findViewById(R.id.BTPlay);
         playLabel = view.findViewById(R.id.TVPlayLabel);
@@ -83,7 +96,7 @@ public class PrivateHomeFragment extends Fragment {
         clientStatus = view.findViewById(R.id.TVClientStatus);
         loginError = view.findViewById(R.id.TVLoginError);
         stageStatus = view.findViewById(R.id.TVStageStatus);
-        serverName.setText(config.serverName);
+        serverName.setText(ServerConfig.SERVER_NAME);
         driverPicker = new DriverPicker(this, driverSection,
                 view.findViewById(R.id.LLDriverSwitch), view.findViewById(R.id.TVDriverName));
 
@@ -97,8 +110,17 @@ public class PrivateHomeFragment extends Fragment {
             }
             return false;
         });
-        view.findViewById(R.id.TVSiteRegister).setOnClickListener(v -> openLink(config.registerUrl));
-        view.findViewById(R.id.TVSiteForgot).setOnClickListener(v -> openLink(config.forgotPasswordUrl));
+        view.findViewById(R.id.TVSiteRegister).setOnClickListener(v -> {
+            registering = true;
+            regError.setVisibility(View.GONE);
+            render();
+        });
+        view.findViewById(R.id.TVRegBack).setOnClickListener(v -> {
+            registering = false;
+            render();
+        });
+        registerButton.setOnClickListener(v -> createAccount());
+        view.findViewById(R.id.TVSiteForgot).setOnClickListener(v -> showForgotDialog());
         view.findViewById(R.id.BTSiteLogout).setOnClickListener(v -> {
             SiteAuth.logout(activity);
             passwordField.setText("");
@@ -159,14 +181,78 @@ public class PrivateHomeFragment extends Fragment {
         });
     }
 
-    private void openLink(String url) {
-        if (url == null || !url.startsWith("https://")) return;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+    private void createAccount() {
+        if (loggingIn) return;
+        final String password = regPass.getText().toString();
+        if (!password.equals(regPass2.getText().toString())) {
+            regError.setText(R.string.wehavephones_reg_mismatch);
+            regError.setVisibility(View.VISIBLE);
+            return;
         }
-        catch (RuntimeException e) {
-            Toast.makeText(activity, url, Toast.LENGTH_LONG).show();
-        }
+        final String username = regUser.getText().toString().trim();
+        final String email = regEmail.getText().toString().trim();
+        final String phone = regPhone.getText().toString().trim();
+        final String invite = regInvite.getText().toString().trim();
+        final boolean remember = rememberBox.isChecked();
+        loggingIn = true;
+        regError.setVisibility(View.GONE);
+        registerButton.setEnabled(false);
+        registerButton.setText(R.string.wehavephones_reg_creating);
+        final Context appContext = activity.getApplicationContext();
+        final WeHavePhonesActivity host = activity;
+        WORKER.execute(() -> {
+            final SiteAuth.Result result = SiteAuth.register(appContext, username, email, password, phone, invite, remember);
+            host.runOnUiThread(() -> {
+                loggingIn = false;
+                if (!isAdded() || getView() == null) return;
+                registerButton.setEnabled(true);
+                registerButton.setText(R.string.wehavephones_reg_submit);
+                if (result.ok) {
+                    registering = false;
+                    regPass.setText("");
+                    regPass2.setText("");
+                    render();
+                }
+                else {
+                    regError.setText(result.message);
+                    regError.setVisibility(View.VISIBLE);
+                }
+            });
+        });
+    }
+
+    private void showForgotDialog() {
+        final Context context = requireContext();
+        final float density = context.getResources().getDisplayMetrics().density;
+        final android.widget.LinearLayout form = new android.widget.LinearLayout(context);
+        form.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = Math.round(20 * density);
+        form.setPadding(pad, pad / 2, pad, 0);
+        final EditText user = new EditText(context);
+        user.setHint(R.string.wehavephones_site_username);
+        user.setSingleLine(true);
+        user.setText(userField.getText());
+        final EditText email = new EditText(context);
+        email.setHint(R.string.wehavephones_reg_email);
+        email.setSingleLine(true);
+        email.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        form.addView(user);
+        form.addView(email);
+        new androidx.appcompat.app.AlertDialog.Builder(context, R.style.WeHavePhonesDialog)
+                .setTitle(R.string.wehavephones_forgot_title)
+                .setView(form)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.wehavephones_forgot_send, (dialog, which) -> {
+                    final String name = user.getText().toString();
+                    final String mail = email.getText().toString();
+                    final Context appContext = context.getApplicationContext();
+                    final WeHavePhonesActivity host = activity;
+                    WORKER.execute(() -> {
+                        final SiteAuth.Result result = SiteAuth.forgotPassword(appContext, name, mail);
+                        host.runOnUiThread(() -> Toast.makeText(appContext, result.message, Toast.LENGTH_LONG).show());
+                    });
+                })
+                .show();
     }
 
     // ---- play ----------------------------------------------------------------------------
@@ -256,7 +342,8 @@ public class PrivateHomeFragment extends Fragment {
         if (!isAdded() || getView() == null) return;
         SiteAuth.Session session = SiteAuth.saved(activity);
         boolean in = session != null;
-        loginPanel.setVisibility(in ? View.GONE : View.VISIBLE);
+        loginPanel.setVisibility(!in && !registering ? View.VISIBLE : View.GONE);
+        registerPanel.setVisibility(!in && registering ? View.VISIBLE : View.GONE);
         playPanel.setVisibility(in ? View.VISIBLE : View.GONE);
         if (in) {
             signedIn.setText(getString(R.string.wehavephones_site_signed_in, session.account));
