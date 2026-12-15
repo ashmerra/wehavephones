@@ -418,9 +418,10 @@ camera and the character like a held right mouse button, but it never presses
 one, so a short drag never right-clicks an NPC in the middle of the screen and
 opens its dialog. Tapping a spell releases an active camera grab so WoW can
 receive an absolute click.
-Moving the camera finger again resumes looking. When a camera drag ends, the
-pointer rests on a small blank frame in the top-left corner, so nothing walking
-through the middle of the screen shows a tooltip or takes a later click. A pinch or scroll never
+Moving the camera finger again resumes looking. A camera drag starts with the
+pointer on a small blank frame in the top-left corner, and WoW returns it there
+when the drag ends. Lifting the finger near an NPC shows no tooltip, and nothing
+walking through the middle of the screen later shows one or takes a click. A pinch or scroll never
 produces a leftover click when its fingers lift.
 
 The existing session side menu provides Exit.
