@@ -112,6 +112,11 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     // The keyboard pan when the gesture began, and when a touch last placed the pointer.
     private int gesturePan;
     private long pointerPlacedAt = -TAPPED_FIELD_MS, cameraReleasedAt;
+    // Where this gesture's two-finger scroll began, and when it may send wheel clicks.
+    private boolean scrollAnchored;
+    private float scrollX, scrollY;
+    private long scrollReadyAt;
+    private static final long SCROLL_SETTLE_MS = 100;
     private static final long TAPPED_FIELD_MS = 1500, POINTER_REST_MS = 120, DRAG_PRESS_MS = 50;
     // A UI drag whose button press still waits at its start, and where the finger is now.
     private boolean dragPressPending;
@@ -589,6 +594,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         if (action == MotionEvent.ACTION_DOWN) {
             // Placing the pointer moves the pan, so a whole gesture keeps the pan it started with.
             gesturePan = xServer.getRenderer() != null ? xServer.getRenderer().getScreenOffsetY() : 0;
+            scrollAnchored = false;
         }
         switch (action) {
             case MotionEvent.ACTION_DOWN:
@@ -1399,12 +1405,28 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     }
 
     @Override public void scroll(float x, float y, int clicks) {
-        if (!position(x, y)) return;
-        Pointer.Button button = clicks > 0 ? Pointer.Button.BUTTON_SCROLL_UP : Pointer.Button.BUTTON_SCROLL_DOWN;
-        for (int i = 0; i < Math.abs(clicks); i++) {
-            xServer.injectPointerButtonPress(button);
-            xServer.injectPointerButtonRelease(button);
+        // WoW sends a wheel click to whatever it last saw under the pointer, and zooms the camera
+        // when that is the world. A scroll stays where it began, so fingers that drift off chat
+        // keep scrolling it. A new scroll moves the pointer and clicks at once, so let WoW see
+        // the new spot first.
+        long now = SystemClock.uptimeMillis();
+        if (!scrollAnchored) {
+            scrollAnchored = true;
+            scrollX = x;
+            scrollY = y;
+            scrollReadyAt = now + SCROLL_SETTLE_MS;
         }
+        if (!position(scrollX, scrollY)) return;
+        Pointer.Button button = clicks > 0 ? Pointer.Button.BUTTON_SCROLL_UP : Pointer.Button.BUTTON_SCROLL_DOWN;
+        int count = Math.abs(clicks);
+        Runnable send = () -> {
+            for (int i = 0; i < count; i++) {
+                xServer.injectPointerButtonPress(button);
+                xServer.injectPointerButtonRelease(button);
+            }
+        };
+        if (now < scrollReadyAt) postDelayed(send, scrollReadyAt - now);
+        else send.run();
     }
 
     private void tap(XKeycode code) {
