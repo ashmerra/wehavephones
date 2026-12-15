@@ -1256,6 +1256,11 @@ import java.util.concurrent.Executors;
         return events;
     }
 
+    /** Whether a WoW text field, such as the chat box, has focus right now. */
+    public boolean isGameTextFieldFocused() {
+        return gameTextFieldFocused;
+    }
+
     /** WoW text typed live as key presses: only inside a focused WoW field, and only typeable text. */
     private boolean typesGameText(CharSequence text) {
         return gameTextFieldFocused && keyEventsFor(text) != null;

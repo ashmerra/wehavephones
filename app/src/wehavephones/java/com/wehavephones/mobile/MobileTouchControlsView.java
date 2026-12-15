@@ -1658,6 +1658,11 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     private void showKeyboard() {
         setWindows(true);
+        // Reopening the keyboard for a field that kept focus brings no new focus report, and the
+        // pointer may still mark where the field was before the touch addon raised it.
+        if (activity.isGameTextFieldFocused() && xServer.getRenderer() != null) {
+            xServer.getRenderer().holdKeyboardPan();
+        }
         android.view.MenuItem keyboard = new android.widget.PopupMenu(activity, this).getMenu()
                 .add(0, R.id.main_menu_keyboard, 0, R.string.wehavephones_touch_keyboard);
         activity.onNavigationItemSelected(keyboard);
