@@ -224,16 +224,16 @@ echo "[build-parswow] Using JAVA_HOME=$JAVA_HOME"
 cd "$ROOT_DIR"
 
 echo "[build-parswow] Ensuring native dependencies are available..."
-"$ROOT_DIR/scripts/fetch-native-deps.sh"
+bash "$ROOT_DIR/scripts/fetch-native-deps.sh"
 
 echo "[build-parswow] Ensuring large assets are available..."
-"$ROOT_DIR/scripts/fetch-large-assets.sh"
+bash "$ROOT_DIR/scripts/fetch-large-assets.sh"
 
 echo "[build-parswow] Verifying the pinned Mesa Turnip bundle..."
 python3 "$ROOT_DIR/scripts/verify-parswow-turnip.py"
 
 echo "[build-parswow] Ensuring the bundled ConsolePort addon is available..."
-"$ROOT_DIR/scripts/fetch-consoleport.sh"
+bash "$ROOT_DIR/scripts/fetch-consoleport.sh"
 
 echo "[build-parswow] Ensuring the pinned GE-Proton layer is bundled..."
 python3 "$ROOT_DIR/scripts/fetch-parswow-wine.py"
@@ -280,7 +280,7 @@ if [[ ! -x "$AAPT2" ]]; then
   echo "[build-parswow] aapt2 36.0.0 not found at $AAPT2. Run scripts/setup-dev.sh or set AAPT2." >&2
   exit 1
 fi
-./gradlew "$GRADLE_TASK" "-Pandroid.aapt2FromMavenOverride=$AAPT2" "${GRADLE_SIGN_ARGS[@]}"
+bash ./gradlew "$GRADLE_TASK" "-Pandroid.aapt2FromMavenOverride=$AAPT2" "${GRADLE_SIGN_ARGS[@]}"
 
 APK_PATH="app/build/outputs/apk/parswow/$VARIANT/app-parswow-$VARIANT.apk"
 if [[ -f "$APK_PATH" ]]; then
