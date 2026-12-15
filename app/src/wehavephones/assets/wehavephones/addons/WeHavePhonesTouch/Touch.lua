@@ -948,8 +948,26 @@ local function RestoreGeometry(object, state)
     for _, point in ipairs(state.points) do Anchor(object, unpack(point)) end
 end
 
+-- The main chunk is at Lua's 200 local limit, so this block keeps its own local.
+do
+-- A camera drag holds F12 for mouselook, but a focused edit box takes that key before the
+-- binding sees it. Start mouselook from the box instead, so a drag still steers a player who
+-- is typing during auto run and the draft keeps its focus.
+local steering = setmetatable({}, {__mode = "k"})
+local function SteerWhileTyping(editBox)
+    if steering[editBox] then return end
+    steering[editBox] = true
+    editBox:HookScript("OnKeyDown", function(_, key)
+        if key == "F12" and enabled and not IsModifierKeyDown() then MouselookStart() end
+    end)
+    editBox:HookScript("OnKeyUp", function(_, key)
+        if key == "F12" and IsMouselooking() then MouselookStop() end
+    end)
+end
+
 RaiseEditBox = function(editBox)
     if not enabled or not editBox or not SupportedLayout() then return end
+    SteerWhileTyping(editBox)
     if activeChatEdit ~= editBox then
         activeChatEdit = editBox
         collapseAfterTyping = not chatLarge and (loadedAt == nil or GetTime()-loadedAt < LOADING_CHAT_SECONDS)
@@ -965,6 +983,7 @@ RaiseEditBox = function(editBox)
     editBox:ClearAllPoints()
     editBox:SetPoint("TOP", UIParent, "TOP", 0, -(TOOLBAR_BAND*controlScale*UIParent:GetHeight()+6)/relative)
     editBox:SetWidth(math.min(LayoutWidth()*.6, 560)/relative)
+end
 end
 
 local function LowerEditBox(editBox)

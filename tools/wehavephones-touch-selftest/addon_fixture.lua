@@ -272,6 +272,7 @@ function InCombatLockdown() return combat end
 function MouselookStart() mouselook=true end
 function MouselookStop() mouselook=false end
 function IsMouselooking() return mouselook==true end
+function IsModifierKeyDown() return false end
 function UnitExists() return targetExists end
 function UnitIsDead() return targetDead end
 function GetCursorInfo() if cursor then return cursor[1],cursor[2] end end
@@ -608,6 +609,12 @@ local function checkChatLayout(width,height,aspect)
     ChatFrameUtil.ActivateChat(ChatFrame1EditBox)
     assert(chatIcon()=="in" and ChatFrame1EditBox.point[1]=="TOP",
         "typing always uses expanded chat")
+    ChatFrame1EditBox.scripts.OnKeyDown(ChatFrame1EditBox,"Q")
+    assert(not IsMouselooking(),"typed letters never start mouselook")
+    ChatFrame1EditBox.scripts.OnKeyDown(ChatFrame1EditBox,"F12")
+    assert(IsMouselooking(),"a camera drag steers while chat has the keyboard focus")
+    ChatFrame1EditBox.scripts.OnKeyUp(ChatFrame1EditBox,"F12")
+    assert(not IsMouselooking(),"ending the camera drag while typing stops mouselook")
     local inputScale=ChatFrame1EditBox:GetEffectiveScale()/UIParent:GetEffectiveScale()
     local inputBottom=height+ChatFrame1EditBox.point[5]*inputScale-ChatFrame1EditBox:GetHeight()*inputScale
     local historyTop=height/2+ChatFrame1.point[5]
