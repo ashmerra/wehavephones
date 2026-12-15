@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds wcrun.exe (32-bit, GUI subsystem) and copies it to the wehavephones assets.
+# Builds wcrun.exe (32-bit, GUI subsystem) and copies it to the parswow assets.
 # Uses MINGW_CC when set, otherwise Zig or mingw in Docker.
 set -euo pipefail
 
@@ -8,7 +8,7 @@ PROJ_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_DIR="$(cd "${PROJ_DIR}/../.." && pwd)"
 OUT_DIR="${PROJ_DIR}/out"
 OUT_EXE="${OUT_DIR}/wcrun.exe"
-ASSET="${REPO_DIR}/app/src/wehavephones/assets/wehavephones/wcrun.exe"
+ASSET="${REPO_DIR}/app/src/parswow/assets/parswow/wcrun.exe"
 
 mkdir -p "${OUT_DIR}"
 
@@ -20,7 +20,7 @@ elif [[ -n "${ZIG}" ]]; then
   "${ZIG}" cc -target x86-windows-gnu -O2 -s -municode -Wl,--subsystem,windows \
     -o "${OUT_EXE}" "${PROJ_DIR}/src/wcrun.c"
 else
-  IMAGE="wehavephones-mingw:20.04-v3"
+  IMAGE="parswow-mingw:20.04-v3"
   if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
     cat <<'DOCKERFILE' | docker build -t "${IMAGE}" -
 FROM ubuntu:20.04

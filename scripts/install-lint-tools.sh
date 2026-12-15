@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LINT_DIR="${WEHAVEPHONES_LINT_TOOLS:-$ROOT_DIR/.tools/lint}"
+LINT_DIR="${PARSWOW_LINT_TOOLS:-$ROOT_DIR/.tools/lint}"
 BIN_DIR="$LINT_DIR/bin"
 
 SHELLCHECK_VERSION=0.11.0

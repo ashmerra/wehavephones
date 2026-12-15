@@ -4,10 +4,10 @@
 # The private key stays outside the repository and is never printed.
 #
 #   scripts/generate-device-rules-key.sh
-#   WEHAVEPHONES_RULES_KEY=/path/key.pem scripts/generate-device-rules-key.sh
+#   PARSWOW_RULES_KEY=/path/key.pem scripts/generate-device-rules-key.sh
 set -euo pipefail
 
-KEY="${WEHAVEPHONES_RULES_KEY:-$HOME/.config/wehavephones/device-rules-signing-key.pem}"
+KEY="${PARSWOW_RULES_KEY:-$HOME/.config/parswow/device-rules-signing-key.pem}"
 
 if [[ -e "$KEY" ]]; then
   echo "[generate-device-rules-key] refusing to overwrite existing key: $KEY" >&2

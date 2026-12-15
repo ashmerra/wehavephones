@@ -42,7 +42,7 @@ jobs:
           # Maven Central sometimes rate-limits CI (HTTP 429); Gradle keeps what it already
           # downloaded, so retrying converges.
           for attempt in 1 2 3 4; do
-            if bash scripts/build-wehavephones.sh; then exit 0; fi
+            if bash scripts/build-parswow.sh; then exit 0; fi
             echo "Build attempt $attempt failed; retrying in 60 s"
             sleep 60
           done
@@ -52,6 +52,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Pars-WoW-Mobile-Debug
-          path: app/build/outputs/apk/wehavephones/debug/app-wehavephones-debug.apk
+          path: app/build/outputs/apk/parswow/debug/app-parswow-debug.apk
           if-no-files-found: error
           retention-days: 7

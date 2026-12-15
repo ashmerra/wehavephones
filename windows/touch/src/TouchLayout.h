@@ -1,5 +1,5 @@
 // Screen geometry shared by drawing, hit testing and host checks. Coordinates are view pixels.
-// A line-for-line port of app/src/wehavephones/java/com/wehavephones/mobile/MobileTouchLayout.java.
+// A line-for-line port of app/src/parswow/java/com/parswow/mobile/MobileTouchLayout.java.
 // Keep the two in step, and both in step with the touch addon (Touch.lua).
 #pragma once
 #include <algorithm>

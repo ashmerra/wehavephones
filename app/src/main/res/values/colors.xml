@@ -5,7 +5,7 @@
     <color name="colorPrimaryDark">#455a64</color>
     <color name="colorAccent">#0288d1</color>
 
-    <!-- Surfaces a flavor may restyle (the wehavephones flavor overrides these). -->
+    <!-- Surfaces a flavor may restyle (the parswow flavor overrides these). -->
     <color name="toolbar_background">@color/colorPrimary</color>
     <color name="toolbar_title_color">#ffffff</color>
     <color name="drawer_background">#ffffff</color>

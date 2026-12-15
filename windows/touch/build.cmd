@@ -1,6 +1,6 @@
 @echo off
-rem Builds WeHavePhones Touch for Windows with the Visual Studio C++ tools.
-rem   build.cmd        builds build\WeHavePhonesTouch.exe and build\selftest.exe
+rem Builds ParsWow Touch for Windows with the Visual Studio C++ tools.
+rem   build.cmd        builds build\ParsWowTouch.exe and build\selftest.exe
 rem   build.cmd test   also runs the self-test
 rem   build.cmd e2e    also runs the end-to-end check with synthetic touches over a stand-in game
 setlocal
@@ -22,7 +22,7 @@ pushd src
 rc /nologo /fo ..\build\obj\app.res app.rc || (popd & exit /b 1)
 popd
 
-cl %FLAGS% /Fo:build\obj\ /Fe:build\WeHavePhonesTouch.exe src\*.cpp build\obj\app.res ^
+cl %FLAGS% /Fo:build\obj\ /Fe:build\ParsWowTouch.exe src\*.cpp build\obj\app.res ^
   /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib d2d1.lib dwrite.lib shell32.lib ole32.lib advapi32.lib || exit /b 1
 
 cl %FLAGS% /Fo:build\test\ /Fe:build\selftest.exe tests\selftest.cpp src\TouchInput.cpp src\TouchLayout.cpp ^
@@ -33,8 +33,8 @@ cl %FLAGS% /Fo:build\test\ /Fe:build\e2e.exe tests\e2e.cpp src\TouchInput.cpp sr
 
 if /i "%~1"=="test" build\selftest.exe || exit /b 1
 rem The end-to-end check drives the desktop: it takes the foreground and the mouse pointer for a few seconds.
-if /i "%~1"=="e2e" build\e2e.exe build\WeHavePhonesTouch.exe || exit /b 1
-echo Built build\WeHavePhonesTouch.exe
+if /i "%~1"=="e2e" build\e2e.exe build\ParsWowTouch.exe || exit /b 1
+echo Built build\ParsWowTouch.exe
 exit /b 0
 
 :vcvars

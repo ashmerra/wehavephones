@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds agentpipe.exe (32-bit, GUI subsystem) into the wehavephones assets.
+# Builds agentpipe.exe (32-bit, GUI subsystem) into the parswow assets.
 # Uses MINGW_CC when set, otherwise mingw in Docker (same image as wcrun).
 set -euo pipefail
 
@@ -8,7 +8,7 @@ PROJ_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_DIR="$(cd "${PROJ_DIR}/../.." && pwd)"
 OUT_DIR="${PROJ_DIR}/out"
 OUT_EXE="${OUT_DIR}/agentpipe.exe"
-ASSET="${REPO_DIR}/app/src/wehavephones/assets/wehavephones/agentpipe.exe"
+ASSET="${REPO_DIR}/app/src/parswow/assets/parswow/agentpipe.exe"
 FLAGS="-O2 -s -mwindows -Wall -Wextra -Wl,--no-insert-timestamp"
 
 mkdir -p "${OUT_DIR}"
@@ -17,7 +17,7 @@ if [[ -n "${MINGW_CC:-}" ]]; then
   # shellcheck disable=SC2086
   "${MINGW_CC}" ${FLAGS} -o "${OUT_EXE}" "${PROJ_DIR}/src/agentpipe.c" -lws2_32
 else
-  IMAGE="wehavephones-mingw:20.04-v3"
+  IMAGE="parswow-mingw:20.04-v3"
   if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
     cat <<'DOCKERFILE' | docker build -t "${IMAGE}" -
 FROM ubuntu:20.04

@@ -1,6 +1,6 @@
 // Pointer ownership for simultaneous movement, camera and direct UI taps.
-// A line-for-line port of app/src/wehavephones/java/com/wehavephones/mobile/MobileTouchInput.java.
-// Keep the two in step: tools/wehavephones-touch-selftest and windows/touch/tests check the same cases.
+// A line-for-line port of app/src/parswow/java/com/parswow/mobile/MobileTouchInput.java.
+// Keep the two in step: tools/parswow-touch-selftest and windows/touch/tests check the same cases.
 #pragma once
 #include <map>
 #include <vector>

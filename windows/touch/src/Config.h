@@ -1,5 +1,5 @@
-// App settings, the Windows counterpart of the Android WeHavePhonesConfig preferences.
-// A plain key=value file, by default %APPDATA%\WeHavePhones\touch-settings.ini.
+// App settings, the Windows counterpart of the Android ParsWowConfig preferences.
+// A plain key=value file, by default %APPDATA%\ParsWow\touch-settings.ini.
 #pragma once
 #include <filesystem>
 #include <map>

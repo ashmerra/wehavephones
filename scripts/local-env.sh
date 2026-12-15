@@ -3,16 +3,16 @@
 # settings and picks the phone when none is configured.
 #
 # Settings live in local.env at the repository root (gitignored; set
-# WEHAVEPHONES_LOCAL_ENV to read another file): plain KEY=value lines and #
+# PARSWOW_LOCAL_ENV to read another file): plain KEY=value lines and #
 # comments, for example
 #
 #   ANDROID_DEVICE=192.0.2.10:5555
 #   ANDROID_TAILSCALE_IP=192.0.2.10
-#   WEHAVEPHONES_PACKAGE=com.wehavephones.dev
+#   PARSWOW_PACKAGE=com.parswow.dev
 #
 # The file is parsed, never executed, and a variable that is already set in the
 # environment keeps its value, so command-line overrides always win.
-# scripts/wehavephones-device.py reads the same file the same way for the
+# scripts/parswow-device.py reads the same file the same way for the
 # Python helpers.
 #
 # load_local_env runs when this file is sourced. single_adb_device ADB [FLAG]
@@ -29,7 +29,7 @@ _local_env_trim() {
 load_local_env() {
   local root file line key value number=0
   root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  file="${WEHAVEPHONES_LOCAL_ENV:-$root/local.env}"
+  file="${PARSWOW_LOCAL_ENV:-$root/local.env}"
   [[ -f "$file" ]] || return 0
   while IFS= read -r line || [[ -n "$line" ]]; do
     number=$((number + 1))

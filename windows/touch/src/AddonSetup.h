@@ -1,5 +1,5 @@
 // Reversible, per-install touch mode files, and discovery of the Windows WoW installs.
-// The file handling is a port of app/src/wehavephones/java/com/wehavephones/mobile/addons/required/MobileTouchSetup.java:
+// The file handling is a port of app/src/parswow/java/com/parswow/mobile/addons/required/MobileTouchSetup.java:
 // the same toc, Mode.lua, ConsolePort journal and Config.wtf CVars, so a WoW folder copied
 // between a phone and a PC keeps working with either app.
 #pragma once
@@ -30,7 +30,7 @@ struct AddonOptions {
 
 class AddonSetup {
 public:
-    static constexpr const char* FOLDER = "WeHavePhonesTouch";
+    static constexpr const char* FOLDER = "ParsWowTouch";
     static constexpr float SCALES[6] = {.75f, .9f, 1.1f, 1.25f, 1.5f, 1.75f};
     static constexpr float DEFAULT_SCALE = 1.5f;
     static float normalizeScale(float scale);

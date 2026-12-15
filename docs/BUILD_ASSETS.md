@@ -6,7 +6,7 @@ and SHA-256, and `scripts/fetch-large-assets.sh` (run by the build scripts)
 makes sure every file is present and matches. A clean clone therefore builds
 with the same bytes as our test builds, or fails with a clear error.
 
-Not covered here: the GE-Proton layer (`scripts/fetch-wehavephones-wine.py`,
+Not covered here: the GE-Proton layer (`scripts/fetch-parswow-wine.py`,
 pinned in the runtime profiles) and ConsolePort (`scripts/fetch-consoleport.sh`,
 pinned in `consoleport.json`).
 
@@ -18,7 +18,7 @@ The fetcher takes each asset from the first place whose bytes match:
    `--replace` moves it aside (`<name>.mismatched-<sha>`) and fetches the pinned
    copy.
 2. **Our release** (`release.repo` and `release.tag` in the manifest), for the
-   groups listed in `release.groups`. `WEHAVEPHONES_ASSETS_BASE_URL` points the
+   groups listed in `release.groups`. `PARSWOW_ASSETS_BASE_URL` points the
    fetcher at any mirror that uses the same file names.
 3. **The recorded upstream:** a direct download, or one member of an upstream
    archive. Archives are cached in `out/_cache/large-assets/`, which is safe to
@@ -44,11 +44,11 @@ tracked in git and made with
 ## Commands
 
 ```bash
-scripts/fetch-large-assets.sh                # apk group (build-wehavephones.sh)
+scripts/fetch-large-assets.sh                # apk group (build-parswow.sh)
 scripts/fetch-large-assets.sh apk runtime    # build-apk.sh
 python3 scripts/large-assets.py check all    # verify without network access
 python3 scripts/large-assets.py stage        # prepare our release upload
-scripts/test-wehavephones-assets.sh          # host self-test
+scripts/test-parswow-assets.sh          # host self-test
 ```
 
 `--root DIR` (before the command) fetches into another checkout, for example
@@ -78,14 +78,14 @@ a private repository need a login, and the fetcher downloads without one.
 
    ```bash
    rm -rf /tmp/wh-assets-check && mkdir /tmp/wh-assets-check
-   WEHAVEPHONES_ASSETS_BASE_URL=https://github.com/ashmerra/wehavephones/releases/download/assets-v1 \
+   PARSWOW_ASSETS_BASE_URL=https://github.com/ashmerra/wehavephones/releases/download/assets-v1 \
      python3 scripts/large-assets.py --root /tmp/wh-assets-check fetch --release-only
    ```
 
 4. Check that `release` in `scripts/large-assets.json` has
    `"repo": "ashmerra/wehavephones"` and the new tag, run
-   `scripts/test-wehavephones-assets.sh`, and commit any change.
-5. Repeat step 3 without `WEHAVEPHONES_ASSETS_BASE_URL`.
+   `scripts/test-parswow-assets.sh`, and commit any change.
+5. Repeat step 3 without `PARSWOW_ASSETS_BASE_URL`.
 
 ## Changing an asset
 
@@ -100,9 +100,9 @@ and would stop building. Instead:
 
 ## Release builds
 
-`scripts/build-wehavephones.sh --release` builds the signed `com.wehavephones`
-APK. It needs `WEHAVEPHONES_KEYSTORE`, `WEHAVEPHONES_KEYSTORE_PASS`,
-`WEHAVEPHONES_KEY_ALIAS` and `WEHAVEPHONES_KEY_PASS` in the environment or in
-`~/.config/wehavephones/signing.env` (`KEY=value` lines, or another file named by
-`WEHAVEPHONES_SIGNING_ENV`), and writes `out/release/WeHavePhones-<version>.apk` plus
+`scripts/build-parswow.sh --release` builds the signed `com.parswow`
+APK. It needs `PARSWOW_KEYSTORE`, `PARSWOW_KEYSTORE_PASS`,
+`PARSWOW_KEY_ALIAS` and `PARSWOW_KEY_PASS` in the environment or in
+`~/.config/parswow/signing.env` (`KEY=value` lines, or another file named by
+`PARSWOW_SIGNING_ENV`), and writes `out/release/ParsWow-<version>.apk` plus
 `SHA256SUMS`. Keep the keystore and that file outside the repository.

@@ -1,10 +1,10 @@
-// WeHavePhones Touch for Windows: the Android touch controls over World of Warcraft on a PC,
+// ParsWow Touch for Windows: the Android touch controls over World of Warcraft on a PC,
 // for playing on a tablet through a game stream (Apollo or Sunshine with Moonlight or VoidLink)
 // that passes the tablet's touches through as Windows touch input.
 //
-//   WeHavePhonesTouch.exe                 run in the tray and show the controls over the game
-//   WeHavePhonesTouch.exe --prepare       install or refresh touch mode for every WoW install, then exit
-//   WeHavePhonesTouch.exe --disable       turn touch mode off and restore the game's files, then exit
+//   ParsWowTouch.exe                 run in the tray and show the controls over the game
+//   ParsWowTouch.exe --prepare       install or refresh touch mode for every WoW install, then exit
+//   ParsWowTouch.exe --disable       turn touch mode off and restore the game's files, then exit
 //
 // Options: --wow <folder>, --config <file>, --game-class <class>, --test-layout <file>, --no-addon.
 #define WIN32_LEAN_AND_MEAN
@@ -33,7 +33,7 @@ namespace {
 const UINT WM_TRAY = WM_APP + 10;
 /** From --stream-start and --stream-end: wParam 1 when a stream starts, 0 when it ends. */
 const UINT WM_STREAM = WM_APP + 11;
-const wchar_t* const MESSAGES_CLASS = L"WeHavePhonesTouchMessages";
+const wchar_t* const MESSAGES_CLASS = L"ParsWowTouchMessages";
 const UINT_PTR TRACK_TIMER = 1;
 const int HOTKEY_TOGGLE = 1;
 enum MenuId : UINT { MENU_SHOW = 100, MENU_TOUCH, MENU_PREPARE, MENU_SETTINGS, MENU_LOG, MENU_EXIT };
@@ -196,9 +196,9 @@ void reconcile() {
 }
 
 void setTip() {
-    const wchar_t* tip = !app.follow ? L"WeHavePhones Touch"
-                         : app.streaming ? L"WeHavePhones Touch: streaming"
-                                         : L"WeHavePhones Touch: stream over, restoring the game when it closes";
+    const wchar_t* tip = !app.follow ? L"ParsWow Touch"
+                         : app.streaming ? L"ParsWow Touch: streaming"
+                                         : L"ParsWow Touch: stream over, restoring the game when it closes";
     wcsncpy_s(app.tray.szTip, tip, _TRUNCATE);
     app.tray.uFlags = NIF_TIP;
     Shell_NotifyIconW(NIM_MODIFY, &app.tray);
@@ -333,7 +333,7 @@ void addTray() {
     app.tray.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     app.tray.uCallbackMessage = WM_TRAY;
     app.tray.hIcon = makeIcon(GetSystemMetrics(SM_CXSMICON));
-    wcscpy_s(app.tray.szTip, L"WeHavePhones Touch");
+    wcscpy_s(app.tray.szTip, L"ParsWow Touch");
     Shell_NotifyIconW(NIM_ADD, &app.tray);
     app.tray.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIconW(NIM_SETVERSION, &app.tray);
@@ -526,14 +526,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return prepareAddon(enabled) ? 0 : 1;
     }
 
-    HANDLE single = CreateMutexW(nullptr, TRUE, L"Local\\WeHavePhonesTouch");
+    HANDLE single = CreateMutexW(nullptr, TRUE, L"Local\\ParsWowTouch");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         if (app.options.followStream) {
             // Another stream command started the app a moment ago. Pass the news on once its window exists.
             for (int i = 0; i < 50 && !postStream(app.options.streaming); i++) Sleep(100);
             return 0;
         }
-        MessageBoxW(nullptr, L"WeHavePhones Touch is already running. Find it in the notification area.", L"WeHavePhones Touch",
+        MessageBoxW(nullptr, L"ParsWow Touch is already running. Find it in the notification area.", L"ParsWow Touch",
                     MB_ICONINFORMATION);
         return 0;
     }
@@ -552,7 +552,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     wc.hInstance = instance;
     wc.lpszClassName = MESSAGES_CLASS;
     RegisterClassW(&wc);
-    app.messages = CreateWindowExW(0, wc.lpszClassName, L"WeHavePhones Touch", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
+    app.messages = CreateWindowExW(0, wc.lpszClassName, L"ParsWow Touch", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     addTray();
     if (!RegisterHotKey(app.messages, HOTKEY_TOGGLE, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'T'))
         log("Ctrl+Alt+T is taken by another program.");

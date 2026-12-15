@@ -8,7 +8,7 @@ game version may need a larger download.
 
 ## 1. Prepare the installation
 
-Finish WeHavePhones' initial setup: **Install container**, then **Install
+Finish ParsWow' initial setup: **Install container**, then **Install
 Battle.net**. You do not need to start downloading WoW. In **Setup**, note the
 active container. Use that same container throughout these steps. Close any
 running Battle.net or WoW session before copying files: swipe in from the left
@@ -38,7 +38,7 @@ The resulting Android path should be:
 ```
 
 The default container maps Downloads to the Windows drive `D:`, so this appears
-inside the container as `D:\World of Warcraft`. Grant WeHavePhones its requested
+inside the container as `D:\World of Warcraft`. Grant ParsWow its requested
 file/storage permission. If you changed the drive mapping, open **Containers**,
 use the active container's three-dot menu → **Edit** → **Drives**, and check
 which drive points to the transfer folder.
@@ -62,7 +62,7 @@ import is kept out of the game list, and the next attempt starts a fresh copy.
 
 ### Manual alternative
 
-In WeHavePhones, open **Containers**, then the active container's three-dot menu
+In ParsWow, open **Containers**, then the active container's three-dot menu
 → **Run**. In the container's file manager:
 
 1. Open `D:` (or the drive checked above) and copy the **World of Warcraft** folder.
@@ -72,9 +72,9 @@ In WeHavePhones, open **Containers**, then the active container's three-dot menu
 3. Check that the final folder is `C:\Program Files (x86)\World of Warcraft`,
    with `Data`, `.build.info`, and your version folders directly inside it.
    Avoid an extra nested `World of Warcraft\World of Warcraft` folder.
-4. Swipe in from the left edge and tap **Exit** to return to WeHavePhones.
+4. Swipe in from the left edge and tap **Exit** to return to ParsWow.
 
-Use this `C:` location for the final installation. WeHavePhones' **Play** and
+Use this `C:` location for the final installation. ParsWow' **Play** and
 **Add-ons** screens scan it. Leaving the copied files only on `D:` will not make
 those screens detect them. The app also recognizes
 `C:\Program Files\World of Warcraft` when the `(x86)` location is absent. When
@@ -84,7 +84,7 @@ you can browse through the phone's ordinary USB file-transfer view.
 
 ## 4. Locate the installation in Battle.net
 
-1. On WeHavePhones' **Play** screen, tap **Open Battle.net** and sign in.
+1. On ParsWow' **Play** screen, tap **Open Battle.net** and sign in.
 2. Select **World of Warcraft**, then the **Game Version** matching the files you
    copied (Retail, Classic, Classic Era, etc.).
 3. If Battle.net shows **Install**, click **Locate the game** below it and select
@@ -95,19 +95,19 @@ you can browse through the phone's ordinary USB file-transfer view.
    need Windows ARM64 client files or other files missing from the PC copy.
    Copying the data does not guarantee a download-free setup.
 5. When Battle.net is ready, swipe in from the left edge and tap **Exit**. Back
-   in WeHavePhones, tap the game title to choose the copied version, then **Play**.
+   in ParsWow, tap the game title to choose the copied version, then **Play**.
 
 Blizzard documents the **Locate the game** option in
 [How to Install World of Warcraft](https://us.support.blizzard.com/en/article/195680).
 
 Once the game works from `C:`, you can delete the staging copy in the phone's
-Downloads folder to recover space. WeHavePhones and WeHavePhones Dev have
+Downloads folder to recover space. ParsWow and ParsWow Dev have
 separate containers and game files. A copy into one app is not visible in the other.
 
 ## If the game is not detected
 
 - **The transfer folder is missing from `D:`:** check the active container's
-  **Drives** mapping and WeHavePhones' file/storage permission in Android settings.
+  **Drives** mapping and ParsWow' file/storage permission in Android settings.
 - **Import cannot find the source:** put the entire folder at
   `Download/World of Warcraft`, with `Data`, `.build.info`, and the version
   folders inside it. Automatic import always checks Downloads, even if you
@@ -117,7 +117,7 @@ separate containers and game files. A copy into one app is not visible in the ot
 - **Battle.net says the folder contains the wrong version:** select the matching
   **Game Version**, choose the parent **World of Warcraft** folder, and check
   that shared `Data` and hidden metadata files survived the transfer.
-- **Battle.net finds it, but WeHavePhones does not:** check that you used the
+- **Battle.net finds it, but ParsWow does not:** check that you used the
   active container and the final `C:` path above, without an extra nested folder.
   Exit the session and return to the **Play** screen to refresh the game list.
 - **Battle.net proposes a large download:** check the folder layout and selected

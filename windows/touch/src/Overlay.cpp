@@ -172,11 +172,11 @@ bool Overlay::create(HINSTANCE instance) {
     WNDCLASSW wc{};
     wc.lpfnWndProc = StaticProc;
     wc.hInstance = instance;
-    wc.lpszClassName = L"WeHavePhonesTouchOverlay";
+    wc.lpszClassName = L"ParsWowTouchOverlay";
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
     hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, wc.lpszClassName,
-                           L"WeHavePhones Touch", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, this);
+                           L"ParsWow Touch", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, this);
     if (!hwnd) return false;
     // No touch circles, press-and-hold squares or flicks: the controls draw their own feedback.
     BOOL off = FALSE;
@@ -225,7 +225,7 @@ LRESULT Overlay::proc(UINT message, WPARAM wParam, LPARAM lParam) {
         case WM_CLOSE: {
             // taskkill and other polite closers send this to the visible window. Destroying only
             // the overlay left the app running without controls. Close the whole app instead.
-            HWND app = FindWindowW(L"WeHavePhonesTouchMessages", nullptr);
+            HWND app = FindWindowW(L"ParsWowTouchMessages", nullptr);
             if (app) PostMessageW(app, WM_CLOSE, 0, 0);
             return 0;
         }
@@ -2062,7 +2062,7 @@ void Overlay::drawMenu() {
     // Brand.
     canvas.icon(Icon::flip_phone, dp(6) + dp(4) + dp(15), dp(6) + dp(20), dp(30), 0);
     FontMetrics brand = canvas.metrics(dp(14), Weight::Black);
-    canvas.text(L"WeHavePhones", dp(6) + dp(4) + dp(30) + dp(6), dp(6) + dp(20) - (brand.ascent + brand.descent) / 2, dp(14),
+    canvas.text(L"ParsWow", dp(6) + dp(4) + dp(30) + dp(6), dp(6) + dp(20) - (brand.ascent + brand.descent) / 2, dp(14),
                 Weight::Black, 0xFFE5EFF9, Align::Left);
     canvas.line(dp(20), dp(6) + dp(44), railRight - dp(20), dp(6) + dp(44), 0x66617C5C, dp(1));
     for (auto& hit : menuHits) {

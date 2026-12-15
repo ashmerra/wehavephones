@@ -7,7 +7,7 @@ files reports from other sites should include.
 ## How reports flow
 
 1. **In the app.** Diagnostics has a Copy button and a Report a problem button. Both use the same
-   text block, `== WeHavePhones device report ==` (model, GPU, rule, profile, driver, the driver
+   text block, `== ParsWow device report ==` (model, GPU, rule, profile, driver, the driver
    picked in Diagnostics and probe results. No account names, emails or serial numbers). Report a problem opens a prefilled
    issue form in the browser (see below). Copy lets the user paste the block into any issue.
    On Android 11 and later, `last_exits` lists why Android ended the app's main process the last
@@ -46,7 +46,7 @@ plus one query parameter per field id. Values must be URL-encoded (spaces as `%2
 | --- | --- | --- |
 | `template` | form | always `bug_report.yml` |
 | `title` | issue title | optional, for example `Graphics problem on OnePlus CPH2747` |
-| `version` | WeHavePhones version | `0.0.2` |
+| `version` | ParsWow version | `0.0.2` |
 | `phone` | Phone model | manufacturer and model, for example `OnePlus CPH2747` |
 | `chipset` | Chipset and GPU | for example `Adreno (TM) 840` |
 | `android` | Android version | for example `16` |
@@ -57,7 +57,7 @@ Leave `game`, `what-happened`, `steps` and `logs` for the user (`source-link` is
 elsewhere). Example (device report shortened to the identity lines):
 
 ```
-https://github.com/ashmerra/wehavephones/issues/new?template=bug_report.yml&version=0.0.2&phone=OnePlus%20CPH2747&chipset=Adreno%20%28TM%29%20840&android=16&device-report=%3D%3D%20WeHavePhones%20device%20report%20%3D%3D%0Agl_renderer%3A%20Adreno%20%28TM%29%20840%0Agpu_vendor%3A%20adreno%0Aadreno_model%3A%20840%0Asoc%3A%20QTI%20SM8850%0Adevice%3A%20OnePlus%20CPH2747%0A%3D%3D%20end%20%3D%3D&source=In%20the%20app
+https://github.com/ashmerra/wehavephones/issues/new?template=bug_report.yml&version=0.0.2&phone=OnePlus%20CPH2747&chipset=Adreno%20%28TM%29%20840&android=16&device-report=%3D%3D%20ParsWow%20device%20report%20%3D%3D%0Agl_renderer%3A%20Adreno%20%28TM%29%20840%0Agpu_vendor%3A%20adreno%0Aadreno_model%3A%20840%0Asoc%3A%20QTI%20SM8850%0Adevice%3A%20OnePlus%20CPH2747%0A%3D%3D%20end%20%3D%3D&source=In%20the%20app
 ```
 
 URL length: URL encoding roughly doubles the size of the report, and GitHub rejects very long
@@ -75,7 +75,7 @@ For every issue created from an outside report, include:
 - **Phone model as the reporter wrote it** (for example `OnePlus 15`, `Pixel 8a`, `Galaxy S24
   Ultra`, or a model code such as `SM-S928U`). If the reporter gave the chipset or GPU, include it
   as written. Do not guess a model that the reporter did not state.
-- **Game version** (Classic Era, Wrath, TBC, Retail, build number if given) and WeHavePhones
+- **Game version** (Classic Era, Wrath, TBC, Retail, build number if given) and ParsWow
   version if the reporter mentions it.
 - **Symptom** in the title, ideally `<symptom> on <phone>` such as `Graphics corruption on OnePlus
   15`, plus one or two sentences of what the reporter described.
@@ -85,7 +85,7 @@ If the bot creates issues through the API instead of the form, use a body that m
 headings so `device-reports.py` reads both kinds the same way:
 
 ```markdown
-### WeHavePhones version
+### ParsWow version
 
 0.0.2
 

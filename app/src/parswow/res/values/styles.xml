@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ParsWowTheme" parent="@style/Theme.AppCompat.NoActionBar">
+        <item name="colorAccent">@color/parswow_accent</item>
+        <item name="colorPrimary">@color/parswow_accent</item>
+        <item name="colorPrimaryDark">@color/parswow_background</item>
+        <item name="colorControlNormal">@color/parswow_accent</item>
+        <item name="colorControlActivated">@color/parswow_accent</item>
+        <item name="android:windowBackground">@drawable/parswow_screen_background</item>
+        <item name="android:colorBackground">@color/parswow_surface</item>
+        <item name="android:statusBarColor">@color/parswow_background</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:navigationBarColor">#071C39</item>
+        <item name="android:textColorPrimary">@color/parswow_text</item>
+        <item name="android:textColorSecondary">@color/parswow_text_dim</item>
+        <item name="android:textColorHint">@color/parswow_text_dim</item>
+        <item name="android:textViewStyle">@style/ParsWowTextView</item>
+        <item name="android:checkboxStyle">@style/ParsWowCheckBox</item>
+        <item name="editTextStyle">@style/ParsWowEditText</item>
+        <item name="android:editTextStyle">@style/ParsWowEditText</item>
+        <item name="alertDialogTheme">@style/ParsWowDialog</item>
+        <item name="android:alertDialogTheme">@style/ParsWowDialog</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="ParsWowDialog" parent="@style/Theme.AppCompat.Dialog.Alert">
+        <item name="colorAccent">@color/parswow_accent</item>
+        <item name="android:background">@color/parswow_surface</item>
+        <item name="android:textColorPrimary">@color/parswow_text</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorBackground">@color/parswow_surface</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="buttonBarPositiveButtonStyle">@style/ParsWowDialogPositive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/ParsWowDialogNegative</item>
+        <item name="buttonBarNeutralButtonStyle">@style/ParsWowDialogNeutral</item>
+    </style>
+    <style name="ParsWowTextView" parent="@android:style/Widget.TextView">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="ParsWowCheckBox" parent="@style/Widget.AppCompat.CompoundButton.CheckBox">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+    <style name="ParsWowEditText" parent="@style/Widget.AppCompat.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/parswow_field</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:textColorHint">@color/parswow_text_dim</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:backgroundTint">@null</item>
+    </style>
+    <style name="ParsWowHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/parswow_lcd</item>
+        <item name="android:textColor">@color/parswow_text_title</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="ParsWowScreenTitle" parent="ParsWowHeader">
+        <item name="android:gravity">start</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+    <style name="ParsWowDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:src">@drawable/parswow_divider</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="ParsWowSectionLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+    <style name="ParsWowHint">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/parswow_text_dim</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+    <style name="ParsWowPanel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/parswow_card_background</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+    <style name="ParsWowButtonPrimary">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:background">@drawable/parswow_button_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/parswow_key_text</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:backgroundTint">@null</item>
+    </style>
+    <style name="ParsWowButtonPlay" parent="ParsWowButtonPrimary">
+        <item name="android:layout_height">66dp</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="ParsWowButtonOutline">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/parswow_button_outline</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:backgroundTint">@null</item>
+    </style>
+    <style name="ParsWowButtonSmall">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/parswow_button_outline</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">8dp</item>
+        <item name="android:paddingRight">8dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:backgroundTint">@null</item>
+    </style>
+    <style name="ParsWowRailItem">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_marginTop">3dp</item>
+        <item name="android:background">@drawable/parswow_rail_item</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">8dp</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:drawableTint">@color/parswow_rail_icon</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/parswow_rail_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:layout_marginLeft">10dp</item>
+        <item name="android:layout_marginRight">10dp</item>
+    </style>
+    <style name="ParsWowRailTool" parent="ParsWowRailItem">
+        <item name="android:layout_height">34dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/parswow_rail_tool_text</item>
+    </style>
+    <style name="ParsWowScreenPadding">
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">14dp</item>
+    </style>
+    <style name="ParsWowOverlayButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/parswow_button_ghost</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:drawablePadding">7dp</item>
+        <item name="android:drawableTint">@color/parswow_accent</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/parswow_text</item>
+        <item name="android:textSize">11.5sp</item>
+        <item name="android:backgroundTint">@null</item>
+    </style>
+    <style name="ParsWowDialogPositive" parent="@style/Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:background">@drawable/parswow_button_primary</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/parswow_key_text</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">88dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="ParsWowDialogNegative" parent="@style/Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:background">@drawable/parswow_button_outline</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/parswow_text_title</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">88dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="ParsWowDialogNeutral" parent="@style/Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:background">@drawable/parswow_button_outline</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/parswow_text_title</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">88dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <!-- Add-ons screen: compact controls for dense lists in landscape. -->
+    <style name="ParsWowButtonCompact" parent="ParsWowButtonSmall">
+        <item name="android:layout_height">38dp</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:drawableTint">@color/parswow_text</item>
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="ParsWowPlayPickerLabel" parent="ParsWowSectionLabel">
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="ParsWowPlayPicker">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:background">@drawable/parswow_card_background</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="ParsWowPlayPickerValue">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/parswow_text_title</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="ParsWowPlayPickerCaret">
+        <item name="android:layout_width">18dp</item>
+        <item name="android:layout_height">18dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:src">@drawable/parswow_ic_caret_down</item>
+        <item name="android:tint">@color/parswow_text_title</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="ParsWowButtonCompactPrimary" parent="ParsWowButtonCompact">
+        <item name="android:background">@drawable/parswow_button_primary</item>
+        <item name="android:textColor">@color/parswow_key_text</item>
+        <item name="android:drawableTint">@color/parswow_key_text</item>
+    </style>
+    <style name="ParsWowAddonsTitle" parent="ParsWowHeader">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="ParsWowAddonsGroup">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.07</item>
+        <item name="android:textColor">@color/parswow_text_faint</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="ParsWowFilterChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:background">@drawable/parswow_filter_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/parswow_filter_chip_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="ParsWowAddonsBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/parswow_card_background</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">10dp</item>
+    </style>
+</resources>

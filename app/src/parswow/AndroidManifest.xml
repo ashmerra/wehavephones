@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.parswow">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <application>
+        <activity android:name="com.parswow.mobile.updates.AppUpdateInstallActivity"
+            android:theme="@style/ParsWowTheme"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation|uiMode" />
+        <service android:name="com.parswow.mobile.WowImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- Launcher entry: shows the activation screen until the admin's code is entered. -->
+        <activity android:name="com.parswow.mobile.license.LicenseActivity"
+            android:theme="@style/ParsWowTheme"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name="com.parswow.mobile.ParsWowActivity"
+            android:theme="@style/ParsWowTheme"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation|uiMode" />
+
+        <activity android:name="com.parswow.mobile.addons.AddonsActivity"
+            android:theme="@style/ParsWowTheme"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation|uiMode" />
+
+        <!-- The classic Winlator screens follow the ParsWow landscape-only rule in this flavor. -->
+        <activity android:name="com.parswow.MainActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            tools:replace="android:screenOrientation,android:exported" />
+
+        <activity android:name="com.parswow.ExternalControllerBindingsActivity"
+            android:screenOrientation="sensorLandscape"
+            tools:replace="android:screenOrientation" />
+    </application>
+</manifest>

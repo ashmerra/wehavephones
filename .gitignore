@@ -58,11 +58,11 @@ third_party/
 # macOS
 .DS_Store
 
-# bundled ConsolePort archive (pinned by app/src/wehavephones/assets/wehavephones/addons/consoleport.json,
+# bundled ConsolePort archive (pinned by app/src/parswow/assets/parswow/addons/consoleport.json,
 # fetched by scripts/fetch-consoleport.sh)
-app/src/wehavephones/assets/wehavephones/addons/ConsolePort.zip
-app/src/wehavephones/assets/wehavephones/wine/*.wcp
-app/src/wehavephones/assets/wehavephones/wine/*.part
+app/src/parswow/assets/parswow/addons/ConsolePort.zip
+app/src/parswow/assets/parswow/wine/*.wcp
+app/src/parswow/assets/parswow/wine/*.part
 
 
 # Eclipse/Buildship IDE state

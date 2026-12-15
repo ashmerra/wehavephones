@@ -2,7 +2,7 @@
 
 Phones differ in GPU and Vulkan driver, so the graphics setup is chosen per device from a table of
 rules instead of one fixed driver. The table is bundled in the APK and can be updated without a new
-release. Only the `wehavephones` flavor uses it. The `runtime` flavor keeps the built-in setup.
+release. Only the `parswow` flavor uses it. The `runtime` flavor keeps the built-in setup.
 
 ## What the rules do
 
@@ -26,11 +26,11 @@ and D3D12 through vkd3d-proton fails on Mali.
   DXVK needs `multiDrawIndirect` for the D3D11 feature level 11_0 that WoW requires. Some Mali
   drivers lack it, such as the Mali-G68 in the Galaxy A35 (issue #37). WoW then reported an
   unsupported 3D accelerator. On those drivers the compat layer reports the feature and replays
-  each multi-draw as single draws. `WEHAVEPHONES_VULKAN_COMPAT_SPLIT_MULTI_DRAW=1` forces this on
+  each multi-draw as single draws. `PARSWOW_VULKAN_COMPAT_SPLIT_MULTI_DRAW=1` forces this on
   any GPU for testing, and `0` turns it off.
   Arm's Mali driver also kept host memory from DXVK's command pool resets, so WoW grew by about
   13 MB a minute and froze after 30 to 45 minutes on the Pixel 8a. On Arm GPUs the compat layer makes
-  each reset release that memory. `WEHAVEPHONES_VULKAN_COMPAT_RELEASE_POOLS=1` forces this on any GPU
+  each reset release that memory. `PARSWOW_VULKAN_COMPAT_RELEASE_POOLS=1` forces this on any GPU
   that uses the layer, and `0` turns it off.
 - Adreno 840 and newer (Snapdragon 8 Elite Gen 5): WoW in D3D11 with the system driver. On a OnePlus 15
   every offered Turnip build drew glitches in WoW Retail, while the Qualcomm drivers played in-world
@@ -60,11 +60,11 @@ show how much a setup has been run on real hardware.
 
 | File | Purpose |
 | --- | --- |
-| `app/src/wehavephones/assets/wehavephones/device-rules.json` | The rules |
-| `app/src/wehavephones/assets/wehavephones/device-rules.json.sig` | Base64 ECDSA P-256 / SHA-256 signature over the exact file bytes |
-| `app/src/wehavephones/assets/wehavephones/graphics/*.json` | Provenance manifest for each bundled driver |
+| `app/src/parswow/assets/parswow/device-rules.json` | The rules |
+| `app/src/parswow/assets/parswow/device-rules.json.sig` | Base64 ECDSA P-256 / SHA-256 signature over the exact file bytes |
+| `app/src/parswow/assets/parswow/graphics/*.json` | Provenance manifest for each bundled driver |
 | `app/src/main/assets/graphics_driver/adrenotools-<id>.tzst` | Bundled driver archives |
-| `app/src/wehavephones/java/com/wehavephones/mobile/devices/` | Parser, matcher, store, selector |
+| `app/src/parswow/java/com/parswow/mobile/devices/` | Parser, matcher, store, selector |
 
 ## Schema
 
@@ -117,7 +117,7 @@ Probe results are cached per driver, driver hash, `Build.FINGERPRINT` and app ve
 test runs once per driver and again after a system or app update. Before each probe the app records
 that it is running. If the process dies inside the driver, the next start sees the record, marks
 that driver as failed ("crashed during probe") and moves on to the next one. Decisions are logged
-under the `WeHavePhonesDevices` logcat tag.
+under the `ParsWowDevices` logcat tag.
 
 ## Driver picker
 
@@ -155,7 +155,7 @@ downloaded in the background for this phone's profile only.
    can use everything in the file.
 4. `scripts/sign-device-rules.sh` validates the file and rewrites `device-rules.json.sig`.
    It refuses to sign changed rules without a higher `rulesVersion`.
-5. `scripts/test-wehavephones-devices.sh` checks the rules, bundled driver hashes, the signature,
+5. `scripts/test-parswow-devices.sh` checks the rules, bundled driver hashes, the signature,
    selection, fallback, and that the S23 and Pixel 8a still get the same driver and environment.
 6. Commit `device-rules.json` and `device-rules.json.sig` together and push `main`. Phones pick
    them up on their next check. Test the profile on the phone first when possible and keep the
@@ -172,7 +172,7 @@ include. Several reports for one GPU family are the signal to add or change a pr
 ## Key custody
 
 The private signing key lives outside the repository at
-`~/.config/wehavephones/device-rules-signing-key.pem` (or `WEHAVEPHONES_RULES_KEY`). Never commit,
+`~/.config/parswow/device-rules-signing-key.pem` (or `PARSWOW_RULES_KEY`). Never commit,
 print or share it, and keep an offline backup: without it no rules update can be signed, and the
 public key in `DeviceRulesKey.java` (so a new APK) would have to be replaced. Create a key with
 `scripts/generate-device-rules-key.sh`, which prints only the public half.

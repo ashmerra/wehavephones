@@ -2,7 +2,7 @@
  * wcrun.exe <command line>
  *
  * Runs "cmd.exe /s /c "<command line>"" without a console window and exits
- * with cmd's exit code. WeHavePhones starts its .bat launchers through this so
+ * with cmd's exit code. ParsWow starts its .bat launchers through this so
  * Wine does not open a console window (conhost) before Battle.net or WoW.
  * Built as a GUI program (-mwindows) so wcrun itself has no console either.
  */

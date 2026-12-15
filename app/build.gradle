@@ -4,7 +4,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'com.wehavephones'
+        applicationId 'com.parswow'
         minSdkVersion 26
         targetSdkVersion 28
         versionCode 16
@@ -17,15 +17,15 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments "-DWEHAVEPHONES_OPTIMIZE_DEBUG_C=" +
-                        (project.findProperty('wehavephonesOptimizeDebugC') ?: 'OFF')
+                arguments "-DPARSWOW_OPTIMIZE_DEBUG_C=" +
+                        (project.findProperty('parswowOptimizeDebugC') ?: 'OFF')
             }
         }
     }
 
     buildTypes {
         debug {
-            // A separate app (com.wehavephones.dev, "WeHavePhones Dev") that installs next to a release build.
+            // A separate app (com.parswow.dev, "ParsWow Dev") that installs next to a release build.
             applicationIdSuffix '.dev'
             versionNameSuffix '-dev'
             minifyEnabled false
@@ -39,21 +39,17 @@ android {
 
     flavorDimensions 'vendor'
     productFlavors {
-        runtime {
-            dimension 'vendor'
-            applicationIdSuffix '.runtime'
-        }
-        wehavephones {
+        parswow {
             dimension 'vendor'
             // Its own application ID, so it installs alongside upstream Winlator builds.
-            applicationId 'com.wehavephones'
+            applicationId 'com.parswow'
         }
     }
 
     lint {
         checkReleaseBuilds false
         // Existing findings from the inherited code live in the baseline, so
-        // scripts/lint-wehavephones.sh fails only on new problems.
+        // scripts/lint-parswow.sh fails only on new problems.
         baseline = file('lint-baseline.xml')
     }
 
@@ -77,33 +73,35 @@ dependencies {
 }
 
 // Package the canonical notices without maintaining a second copy in assets.
-def wehavephonesNoticesDir = layout.buildDirectory.dir('generated/wehavephones-notices')
+def parswowNoticesDir = layout.buildDirectory.dir('generated/parswow-notices')
 def licenseTexts = fileTree('../docs/licenses') { include '*.txt' }
-def generateWeHavePhonesNotices = tasks.register('generateWeHavePhonesNotices') {
+def generateParsWowNotices = tasks.register('generateParsWowNotices') {
     inputs.files(rootProject.file('LICENSE'), rootProject.file('THIRD_PARTY_NOTICES.md'), licenseTexts)
-    outputs.dir(wehavephonesNoticesDir)
+    outputs.dir(parswowNoticesDir)
     doLast {
-        def target = new File(wehavephonesNoticesDir.get().asFile, 'legal/NOTICES.txt')
+        def target = new File(parswowNoticesDir.get().asFile, 'legal/NOTICES.txt')
         target.parentFile.mkdirs()
         def sources = [rootProject.file('THIRD_PARTY_NOTICES.md'), rootProject.file('LICENSE')]
         sources.addAll(licenseTexts.files.sort { it.name })
         target.setText(sources.collect { "===== ${it.name} =====\n\n${it.getText('UTF-8')}" }.join('\n\n'), 'UTF-8')
     }
 }
-android.sourceSets.wehavephones.assets.srcDir(wehavephonesNoticesDir)
+android.sourceSets.parswow.assets.srcDir(parswowNoticesDir)
 
-// Keep inherited runtime assets in the tools flavor; WeHavePhones ships its pinned GE layer.
-def wehavephonesSharedAssetsDir = layout.buildDirectory.dir('generated/wehavephones-shared-assets')
-def prepareWeHavePhonesSharedAssets = tasks.register('prepareWeHavePhonesSharedAssets', Sync) {
+// Keep inherited runtime assets in the tools flavor; ParsWow ships its pinned GE layer.
+def parswowSharedAssetsDir = layout.buildDirectory.dir('generated/parswow-shared-assets')
+def prepareParsWowSharedAssets = tasks.register('prepareParsWowSharedAssets', Sync) {
     from('src/main/assets') {
         exclude 'proton-*.txz', 'proton-*_container_pattern.tzst', 'preinstall/proton-*.wcp.xz'
     }
-    into(wehavephonesSharedAssetsDir)
+    into(parswowSharedAssetsDir)
 }
 android.sourceSets.main.assets.setSrcDirs([])
-android.sourceSets.runtime.assets.srcDir('src/main/assets')
-android.sourceSets.wehavephones.assets.srcDir(wehavephonesSharedAssetsDir)
-tasks.matching { it.name == 'preWehavephonesDebugBuild' || it.name == 'preWehavephonesReleaseBuild' }.configureEach {
-    dependsOn(generateWeHavePhonesNotices)
-    dependsOn(prepareWeHavePhonesSharedAssets)
+android.sourceSets.parswow.assets.srcDir(parswowSharedAssetsDir)
+tasks.matching { it.name == 'preParswowDebugBuild' || it.name == 'preParswowReleaseBuild' }.configureEach {
+    dependsOn(generateParsWowNotices)
+    dependsOn(prepareParsWowSharedAssets)
 }
+
+// Server icon: icon/icon.png becomes the launcher icon
+apply from: "$rootDir/icon/icon.gradle"

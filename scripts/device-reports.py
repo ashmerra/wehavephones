@@ -8,7 +8,7 @@
 Read-only. Issues come from `gh issue list --json number,title,body,author,labels,
 createdAt,url` (needs an authenticated gh) or from --input. Device data is taken,
 strongest first, from:
-  1. the app's "== WeHavePhones device report ==" block (also inside an issue form's
+  1. the app's "== ParsWow device report ==" block (also inside an issue form's
      "Device report" field),
   2. issue form fields (Phone model, Chipset and GPU, Android version, Game and version),
   3. phone names and model codes from scripts/device-catalog.json found in the title/body
@@ -27,10 +27,10 @@ CATALOG = pathlib.Path(__file__).resolve().with_name('device-catalog.json')
 DEFAULT_REPO = 'ashmerra/wehavephones'
 GH_FIELDS = 'number,title,body,author,labels,createdAt,url'
 
-REPORT_START = '== WeHavePhones device report =='
+REPORT_START = '== ParsWow device report =='
 REPORT_END = '== end =='
 FORM_LABELS = {
-    'wehavephones version': 'version',
+    'parswow version': 'version',
     'phone model': 'phone',
     'chipset and gpu': 'chipset',
     'android version': 'android',
@@ -365,8 +365,8 @@ def fetch_issues(repo, limit):
 
 # ---------------------------------------------------------------- self-test
 
-SELFTEST_REPORT = """== WeHavePhones device report ==
-app: 0.0.2 (2) com.wehavephones
+SELFTEST_REPORT = """== ParsWow device report ==
+app: 0.0.2 (2) com.parswow
 rules: remote v3
 rule: adreno-84x
 profile: adreno-84x (community)
@@ -390,7 +390,7 @@ def selftest():
         return {'number': number, 'title': title, 'body': body,
                 'labels': [{'name': l} for l in labels], 'author': {'login': 'tester'}}
 
-    form = ('### WeHavePhones version\n\n0.0.2\n\n### Phone model\n\n%s\n\n### Chipset and GPU\n\n%s\n\n'
+    form = ('### ParsWow version\n\n0.0.2\n\n### Phone model\n\n%s\n\n### Chipset and GPU\n\n%s\n\n'
             '### Android version\n\n16\n\n### Game and version\n\nRetail\n\n### Device report\n\n%s\n\n'
             '### What happened?\n\nBlack screen\n\n### Where did this report come from?\n\n%s\n\n'
             '### Link to the original report\n\n_No response_\n')

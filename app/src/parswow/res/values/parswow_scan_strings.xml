@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parswow_pg_scan_client">Search for the game again</string>
+    <string name="parswow_pg_scanning">Searching all drives for Pars-WoW.exe…</string>
+    <string name="parswow_pg_scan_not_found">Pars-WoW.exe was not found on any drive. Copy the game folder (the one with Pars-WoW.exe and Data) to the phone storage, then tap Search again.</string>
+    <string name="parswow_pg_client_at">Client found: %1$s (%2$s)</string>
+</resources>

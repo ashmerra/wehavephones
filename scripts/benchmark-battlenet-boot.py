@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image, ImageStat
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('device', ROOT / 'scripts/wehavephones-device.py')
+spec = importlib.util.spec_from_file_location('device', ROOT / 'scripts/parswow-device.py')
 dev = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dev)
 PKG = dev.PKG
@@ -168,7 +168,7 @@ def set_override(original, values):
 
 
 def tap_open(serial):
-    shell(serial, 'am start -W -n %s/com.wehavephones.mobile.WeHavePhonesActivity' % PKG)
+    shell(serial, 'am start -W -n %s/com.parswow.mobile.ParsWowActivity' % PKG)
     for _ in range(5):
         shell(serial, 'uiautomator dump /sdcard/whp-boot-benchmark-ui.xml >/dev/null')
         xml = shell(serial, 'cat /sdcard/whp-boot-benchmark-ui.xml')
@@ -252,7 +252,7 @@ def sanitized_evidence(serial, target, container, tap_epoch):
     app_pids = [line.split()[0] for line in processes(serial)
                 if len(line.split(None, 3)) == 4 and line.split(None, 3)[3] == PKG]
     out = shell(serial, 'logcat -d -v brief --pid=' + app_pids[0]) if app_pids else ''
-    logs = shell(serial, 'ls -t /sdcard/Download/WeHavePhones/wine-*.log 2>/dev/null || true').splitlines()
+    logs = shell(serial, 'ls -t /sdcard/Download/ParsWow/wine-*.log 2>/dev/null || true').splitlines()
     if logs:
         out += shell(serial, 'tail -n 6000 ' + shlex.quote(logs[0]))
     directory = 'files/imagefs/home/xuser-%d/.wine/drive_c/users/xuser/AppData/Local/Battle.net/Logs' % container

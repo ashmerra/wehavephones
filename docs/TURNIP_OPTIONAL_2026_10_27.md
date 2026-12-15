@@ -50,7 +50,7 @@ unchanged.
 
 ## Artifact evidence and limits
 
-The [provenance manifest](../app/src/wehavephones/assets/wehavephones/graphics/turnip-optional-20261027.json)
+The [provenance manifest](../app/src/parswow/assets/parswow/graphics/turnip-optional-20261027.json)
 records the release and download URLs, publication times, archive and library SHA-256, upstream
 `meta.json`, Mesa revision, ELF build id and chip-table byte offsets for each entry. All 47
 candidate ZIPs, the 44 Banner builds, the prerelease and both V38 packages, were downloaded and
@@ -88,7 +88,7 @@ string.
 
 ## Rechecking
 
-`scripts/test-wehavephones-devices.sh` compares with the committed v6 fixture, checks every
+`scripts/test-parswow-devices.sh` compares with the committed v6 fixture, checks every
 profile's defaults, existing driver entries and picker order, exercises automatic fallback and
 saved selections, and checks exact optional applicability for both catalogs.
 
@@ -96,7 +96,7 @@ To repeat the archive, metadata, library, ELF and chip-byte checks, download the
 into a task directory under `$TMPDIR`, then run:
 
 ```bash
-python3 tools/wehavephones-devices-selftest/optional_turnip_selftest.py --archives "$TMPDIR/turnip-optional-20261027"
+python3 tools/parswow-devices-selftest/optional_turnip_selftest.py --archives "$TMPDIR/turnip-optional-20261027"
 ```
 
 The check covers each manifest whose archives are all in that directory. Keep downloaded

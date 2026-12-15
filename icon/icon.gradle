@@ -1,0 +1,89 @@
+// Turns icon/icon.png (your server icon) into every launcher icon size at build time.
+import javax.imageio.ImageIO
+import java.awt.Color
+import java.awt.Image
+import java.awt.RenderingHints
+import java.awt.geom.Ellipse2D
+import java.awt.image.BufferedImage
+
+tasks.register('generateServerIcon') {
+    def iconDir = new File(rootDir, 'icon')
+    def resDir = new File(projectDir, 'src/parswow/res')
+    group = 'parswow'
+    description = 'Builds the launcher icons from icon/icon.png'
+    onlyIf { ['icon.png', 'icon.jpg', 'icon.jpeg'].any { new File(iconDir, it).isFile() } }
+    doLast {
+        System.setProperty('java.awt.headless', 'true')
+        def file = ['icon.png', 'icon.jpg', 'icon.jpeg'].collect { new File(iconDir, it) }.find { it.isFile() }
+        BufferedImage source = ImageIO.read(file)
+        if (source == null) throw new GradleException("icon/${file.name} is not a readable image")
+
+        def scale = { BufferedImage img, int w, int h ->
+            Image tmp = img.getScaledInstance(w, h, Image.SCALE_AREA_AVERAGING)
+            BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
+            def g = out.createGraphics()
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.drawImage(tmp, 0, 0, null)
+            g.dispose()
+            return out
+        }
+        def square = { BufferedImage img, int size ->      // centre-crop to a square, then scale
+            int side = Math.min(img.width, img.height)
+            return scale(img.getSubimage((int)((img.width - side) / 2), (int)((img.height - side) / 2), side, side), size, size)
+        }
+        boolean hasAlpha = false
+        for (int y = 0; y < source.height && !hasAlpha; y += 4)
+            for (int x = 0; x < source.width; x += 4)
+                if (((source.getRGB(x, y) >>> 24) & 0xFF) < 250) { hasAlpha = true; break }
+
+        def densities = [mdpi: 1.0d, hdpi: 1.5d, xhdpi: 2.0d, xxhdpi: 3.0d, xxxhdpi: 4.0d]
+        densities.each { String name, double factor ->
+            int legacy = Math.round(48 * factor) as int
+            int layer = Math.round(108 * factor) as int
+            def dir = new File(resDir, "mipmap-${name}")
+            dir.mkdirs()
+
+            // classic square icon and round icon
+            def squareIcon = square(source, legacy)
+            ImageIO.write(squareIcon, 'png', new File(dir, 'ic_launcher.png'))
+            BufferedImage round = new BufferedImage(legacy, legacy, BufferedImage.TYPE_INT_ARGB)
+            def rg = round.createGraphics()
+            rg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            rg.setClip(new Ellipse2D.Float(0, 0, legacy, legacy))
+            rg.drawImage(squareIcon, 0, 0, null)
+            rg.dispose()
+            ImageIO.write(round, 'png', new File(dir, 'ic_launcher_round.png'))
+
+            // adaptive icon: art in the safe centre of a 108dp canvas, dark plate behind it
+            int art = Math.round(layer * 0.62d) as int
+            BufferedImage foreground = new BufferedImage(layer, layer, BufferedImage.TYPE_INT_ARGB)
+            def fg = foreground.createGraphics()
+            fg.drawImage(square(source, art), (int)((layer - art) / 2), (int)((layer - art) / 2), null)
+            fg.dispose()
+            ImageIO.write(foreground, 'png', new File(dir, 'ic_launcher_foreground.png'))
+
+            BufferedImage background = new BufferedImage(layer, layer, BufferedImage.TYPE_INT_ARGB)
+            def bg = background.createGraphics()
+            bg.setColor(new Color(0x0E1621))
+            bg.fillRect(0, 0, layer, layer)
+            bg.dispose()
+            ImageIO.write(background, 'png', new File(dir, 'ic_launcher_background.png'))
+
+            // themed (monochrome) icon: only the alpha channel matters
+            BufferedImage mono = new BufferedImage(layer, layer, BufferedImage.TYPE_INT_ARGB)
+            for (int y = 0; y < layer; y++) for (int x = 0; x < layer; x++) {
+                int argb = foreground.getRGB(x, y)
+                int a = (argb >>> 24) & 0xFF
+                if (!hasAlpha) {
+                    int r = (argb >> 16) & 0xFF, g2 = (argb >> 8) & 0xFF, b = argb & 0xFF
+                    int lum = (int)(0.299 * r + 0.587 * g2 + 0.114 * b)
+                    a = a == 0 ? 0 : Math.min(255, Math.max(0, (lum - 40) * 2))
+                }
+                mono.setRGB(x, y, (a << 24) | 0x00FFFFFF)
+            }
+            ImageIO.write(mono, 'png', new File(dir, 'ic_launcher_monochrome.png'))
+        }
+        println "Server icon generated from icon/${file.name}"
+    }
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'generateServerIcon' }

@@ -6,17 +6,17 @@ and the checks performed in the commit or pull request.
 
 ## Linting
 
-Run `scripts/lint-wehavephones.sh` before committing. Install its pinned
+Run `scripts/lint-parswow.sh` before committing. Install its pinned
 ShellCheck and Ruff with `scripts/install-lint-tools.sh`. Options such as
 `--shell`, `--python` or `--android` run a single linter. Fix new findings
 rather than adding them to `app/lint-baseline.xml`. Regenerate the baseline
 only when an AGP or lint upgrade changes existing findings. Delete the file
-and run `./gradlew :app:lintWehavephonesDebug` twice to recreate it.
+and run `./gradlew :app:lintParswowDebug` twice to recreate it.
 
 ## Documentation and investigation notes
 
 `docs/` contains durable public documentation for using, building and
-maintaining WeHavePhones. Update it when the product's behavior, architecture,
+maintaining ParsWow. Update it when the product's behavior, architecture,
 compatibility or build procedure changes. Public driver catalogs and license
 provenance belong in the repository.
 

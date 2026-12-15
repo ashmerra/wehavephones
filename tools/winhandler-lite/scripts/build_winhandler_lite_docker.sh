@@ -8,7 +8,7 @@ OUT_EXE="${OUT_DIR}/winhandler-lite.exe"
 
 mkdir -p "${OUT_DIR}"
 
-IMAGE="wehavephones-mingw:20.04-v3"
+IMAGE="parswow-mingw:20.04-v3"
 if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
   cat <<'DOCKERFILE' | docker build -t "${IMAGE}" -
 FROM ubuntu:20.04

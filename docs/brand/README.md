@@ -1,6 +1,6 @@
-# WeHavePhones brand images
+# ParsWow brand images
 
-Images of the blue flip-phone mark and the WeHavePhones wordmark. They are
+Images of the blue flip-phone mark and the ParsWow wordmark. They are
 rendered from the shared vector
 [`docs/design/brand/flip-phone.svg`](../design/brand/flip-phone.svg). The design
 direction and the rendering requirements are in

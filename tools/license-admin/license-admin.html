@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ابزار ادمین — لایسنس Pars-WoW</title>
+<style>
+  :root{--bg:#0e1621;--card:#17212f;--line:#2c3b4f;--text:#e8eef4;--hint:#9fb2c4;--accent:#62b2f2;--bad:#ff6b6b;--ok:#7ddc8c}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Vazirmatn,system-ui,sans-serif;line-height:1.7}
+  main{max-width:720px;margin:0 auto;padding:18px}
+  h1{font-size:22px;margin:6px 0 4px} h2{font-size:16px;margin:0 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+  p,li{color:var(--hint);font-size:14px;margin:4px 0}
+  input,textarea{width:100%;background:#0e1621;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:Consolas,monospace;font-size:14px;direction:ltr;text-align:left}
+  textarea{min-height:84px;resize:vertical}
+  button{background:#223044;color:var(--text);border:1px solid #3a4c63;border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer;margin:6px 0 0 6px}
+  button.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:bold}
+  .bad{color:var(--bad)} .ok{color:var(--ok)} .mono{direction:ltr;text-align:left;font-family:Consolas,monospace;word-break:break-all;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px} td,th{border-bottom:1px solid var(--line);padding:6px;text-align:right}
+</style>
+</head>
+<body>
+<main>
+  <h1>ابزار ادمین — فعال‌سازی Pars-WoW</h1>
+  <p>این صفحه کاملاً آفلاین کار می‌کند و هیچ اطلاعاتی به جایی ارسال نمی‌شود. کلید خصوصی را فقط خودتان نگه دارید و به هیچ‌کس ندهید.</p>
+
+  <div class="card">
+    <h2>۱) کلید (فقط یک بار)</h2>
+    <p>برای بار اول «ساخت کلید جدید» را بزنید. کلید عمومی را در فایل <b>LicenseConfig.java</b> داخل <span class="mono">PUBLIC_KEY_B64</span> بگذارید و برنامه را بیلد کنید. فایل کلید خصوصی را دانلود و در جای امن نگه دارید.</p>
+    <p class="bad">هشدار: با ساخت کلید جدید، همه‌ی کدهای قبلی بی‌اعتبار می‌شوند.</p>
+    <button class="primary" id="gen">ساخت کلید جدید</button>
+    <button id="load">بارگذاری فایل کلید خصوصی</button>
+    <input type="file" id="file" accept=".json" style="display:none">
+    <p id="keyState">کلیدی بارگذاری نشده است.</p>
+    <p>کلید عمومی (برای LicenseConfig.java):</p>
+    <textarea id="pub" readonly></textarea>
+    <button id="copyPub">کپی کلید عمومی</button>
+  </div>
+
+  <div class="card">
+    <h2>۲) ساخت کد فعال‌سازی</h2>
+    <p>شناسه‌ای که بازیکن فرستاده را اینجا بگذارید (مثل PW-K7QM-2XD9-HT4R-8WBN).</p>
+    <input id="devid" placeholder="PW-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+    <input id="note" placeholder="یادداشت (نام بازیکن، اختیاری)" style="direction:rtl;text-align:right;margin-top:8px">
+    <button class="primary" id="sign">ساخت کد</button>
+    <p id="err" class="bad"></p>
+    <textarea id="code" readonly placeholder="کد فعال‌سازی اینجا نمایش داده می‌شود"></textarea>
+    <button id="copyCode">کپی کد</button>
+  </div>
+
+  <div class="card">
+    <h2>کدهای ساخته‌شده (روی همین مرورگر)</h2>
+    <table><thead><tr><th>شناسه</th><th>یادداشت</th><th>زمان</th></tr></thead><tbody id="log"></tbody></table>
+  </div>
+</main>
+<script>
+const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // must match LicenseManager.java
+const PREFIX="PARSWOW-LICENSE-V1|";                  // must match LicenseConfig.MESSAGE_PREFIX
+const $=id=>document.getElementById(id);
+let priv=null;
+
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+function base32(bytes){let out="",buf=0,bits=0;for(const b of bytes){buf=(buf<<8)|b;bits+=8;while(bits>=5){out+=ALPHABET[(buf>>(bits-5))&31];bits-=5;}buf&=0xFFFF;}
+  if(bits>0)out+=ALPHABET[(buf<<(5-bits))&31];return out;}
+const group=(s,n)=>s.match(new RegExp(".{1,"+n+"}","g")).join("-");
+
+async function setKeys(privatePkcs8,publicSpki){
+  priv=await crypto.subtle.importKey("pkcs8",unb64(privatePkcs8),{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+  $("pub").value=publicSpki; $("keyState").textContent="کلید خصوصی بارگذاری شد ✓"; $("keyState").className="ok";
+}
+$("gen").onclick=async()=>{
+  if(priv && !confirm("کلید فعلی جایگزین می‌شود و کدهای قبلی بی‌اعتبار می‌شوند. ادامه؟"))return;
+  const pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+  const pkcs8=b64(await crypto.subtle.exportKey("pkcs8",pair.privateKey));
+  const spki=b64(await crypto.subtle.exportKey("spki",pair.publicKey));
+  await setKeys(pkcs8,spki);
+  const blob=new Blob([JSON.stringify({private_pkcs8:pkcs8,public_spki:spki},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="parswow-license-PRIVATE-KEY.json";a.click();
+  alert("فایل کلید خصوصی دانلود شد. آن را در جای امن نگه دارید و به کسی ندهید.");
+};
+$("load").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  try{const j=JSON.parse(await e.target.files[0].text());await setKeys(j.private_pkcs8,j.public_spki);}
+  catch(x){$("keyState").textContent="فایل کلید معتبر نیست.";$("keyState").className="bad";}
+};
+$("copyPub").onclick=()=>navigator.clipboard.writeText($("pub").value);
+
+function renderLog(){
+  const rows=JSON.parse(localStorage.getItem("pw_issued")||"[]").reverse();
+  $("log").innerHTML=rows.map(r=>`<tr><td class="mono">${r.id}</td><td>${r.note.replace(/</g,"&lt;")}</td><td>${r.t}</td></tr>`).join("");
+}
+$("sign").onclick=async()=>{
+  $("err").textContent="";$("code").value="";
+  if(!priv){$("err").textContent="اول کلید خصوصی را بارگذاری یا بسازید.";return;}
+  const id=$("devid").value.trim().toUpperCase().replace(/\s+/g,"");
+  if(!/^PW-[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$/.test(id)){$("err").textContent="شناسه درست نیست. باید مثل PW-XXXX-XXXX-XXXX-XXXX باشد.";return;}
+  const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},priv,new TextEncoder().encode(PREFIX+id)); // raw r||s, 64 bytes
+  $("code").value=group(base32(new Uint8Array(sig)),5);
+  const rows=JSON.parse(localStorage.getItem("pw_issued")||"[]");
+  rows.push({id,note:$("note").value||"",t:new Date().toLocaleString("fa-IR")});
+  localStorage.setItem("pw_issued",JSON.stringify(rows));renderLog();
+};
+$("copyCode").onclick=()=>navigator.clipboard.writeText($("code").value);
+renderLog();
+</script>
+</body>
+</html>

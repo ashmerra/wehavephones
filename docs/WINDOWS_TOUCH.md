@@ -1,6 +1,6 @@
 # Touch controls on Windows, for game streaming
 
-`windows/touch` puts the WeHavePhones touch controls over World of Warcraft on a Windows PC. It is meant for streaming the game to a tablet (for example an iPad with VoidLink Extreme or another Moonlight client) from Apollo or Sunshine. The stream sends the tablet's touches to the PC as Windows touch input. The overlay turns them into the same key bindings, clicks and mouselook as the Android app, and installs the same touch addon (`Touch.lua`).
+`windows/touch` puts the ParsWow touch controls over World of Warcraft on a Windows PC. It is meant for streaming the game to a tablet (for example an iPad with VoidLink Extreme or another Moonlight client) from Apollo or Sunshine. The stream sends the tablet's touches to the PC as Windows touch input. The overlay turns them into the same key bindings, clicks and mouselook as the Android app, and installs the same touch addon (`Touch.lua`).
 
 It is a native port of the Android code:
 
@@ -10,7 +10,7 @@ It is a native port of the Android code:
 | `src/TouchLayout.cpp` | `MobileTouchLayout.java` (geometry, kept in step with the addon) |
 | `src/Overlay.cpp` | `MobileTouchControlsView.java` and `MobileTouchMenu.java` |
 | `src/AddonSetup.cpp` | `MobileTouchSetup.java` (toc, `Mode.lua`, ConsolePort and CVar journals) |
-| `tests/selftest.cpp` | `tools/wehavephones-touch-selftest/TouchSelfTest.java` |
+| `tests/selftest.cpp` | `tools/parswow-touch-selftest/TouchSelfTest.java` |
 
 Change both sides together.
 
@@ -28,8 +28,8 @@ Every other action uses the addon's session bindings, the same keys as on Androi
 
 ## Setup
 
-1. Build: run `windows\touch\build.cmd test`. It needs the Visual Studio C++ build tools ("Desktop development with C++"). The result is `windows\touch\build\WeHavePhonesTouch.exe`, a single file with the addon inside.
-2. Start `WeHavePhonesTouch.exe` with the game closed. It finds the WoW folder from the Battle.net registry entries (or pass `--wow "D:\Games\World of Warcraft"`) and installs touch mode into every installed game, as the Android app does before a launch. It then waits in the notification area.
+1. Build: run `windows\touch\build.cmd test`. It needs the Visual Studio C++ build tools ("Desktop development with C++"). The result is `windows\touch\build\ParsWowTouch.exe`, a single file with the addon inside.
+2. Start `ParsWowTouch.exe` with the game closed. It finds the WoW folder from the Battle.net registry entries (or pass `--wow "D:\Games\World of Warcraft"`) and installs touch mode into every installed game, as the Android app does before a launch. It then waits in the notification area.
 3. In WoW, use **Windowed (Fullscreen)**. Exclusive fullscreen can cover the overlay.
 4. In Apollo or Sunshine, keep native pen and touch input on (the default). On the tablet, set the client's touch mode to pass touches through directly (multi-touch or touchscreen passthrough), not trackpad or mouse emulation.
 5. Launch the game. The Controls tab appears at login. Tap it to open the controls.
@@ -44,7 +44,7 @@ When the game closes, the app refreshes the addon with the current settings for 
 
 ## Settings
 
-The settings live in `%APPDATA%\WeHavePhones\touch-settings.ini`, written by the app. The interface size chosen in the touch menu (`scale`) sizes the game's interface and the controls together. Below the default 150% the controls shrink as much as the interface does, so they stay in proportion with it on a tablet's big screen; on Android they shrink only half as much, to stay big enough for a thumb on a phone. Above 150% they grow as on Android.
+The settings live in `%APPDATA%\ParsWow\touch-settings.ini`, written by the app. The interface size chosen in the touch menu (`scale`) sizes the game's interface and the controls together. Below the default 150% the controls shrink as much as the interface does, so they stay in proportion with it on a tablet's big screen; on Android they shrink only half as much, to stay big enough for a thumb on a phone. Above 150% they grow as on Android.
 
 A few settings are only set by hand:
 
@@ -54,8 +54,8 @@ A few settings are only set by hand:
 ## Command line
 
 ```
-WeHavePhonesTouch.exe --prepare            install touch mode into every game, then exit
-WeHavePhonesTouch.exe --disable            turn touch mode off and restore the game's files, then exit
+ParsWowTouch.exe --prepare            install touch mode into every game, then exit
+ParsWowTouch.exe --disable            turn touch mode off and restore the game's files, then exit
   --wow <folder>       the World of Warcraft folder
   --config <file>      another settings file
   --no-addon           never change the game's files
@@ -80,8 +80,8 @@ In Apollo's web UI, open **Configuration > General** and add the same command to
 
 | | Command |
 |---|---|
-| Do | `"<path>\WeHavePhonesTouch.exe" --stream-start` |
-| Undo | `"<path>\WeHavePhonesTouch.exe" --stream-end` |
+| Do | `"<path>\ParsWowTouch.exe" --stream-start` |
+| Undo | `"<path>\ParsWowTouch.exe" --stream-end` |
 
 Prep commands run when a streamed app starts and quits. State commands run when the tablet connects and disconnects while the app keeps running. Both commands return at once, so they never hold up a launch. Started by hand, without these commands, the app keeps touch mode on as before; the first stream command switches it to following the stream.
 

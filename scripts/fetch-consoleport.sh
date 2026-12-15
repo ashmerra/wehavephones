@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Download the ConsolePort release pinned in the WeHavePhones asset manifest into
-# app/src/wehavephones/assets/wehavephones/addons/ConsolePort.zip (bundled in the APK and
-# installed into every non-Forever WoW install; see docs/WEHAVEPHONES_ADDONS.md §9).
+# Download the ConsolePort release pinned in the ParsWow asset manifest into
+# app/src/parswow/assets/parswow/addons/ConsolePort.zip (bundled in the APK and
+# installed into every non-Forever WoW install; see docs/PARSWOW_ADDONS.md §9).
 #
 # Usage:
 #   scripts/fetch-consoleport.sh           # fetch/verify the pinned version
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ASSET_DIR="$ROOT_DIR/app/src/wehavephones/assets/wehavephones/addons"
+ASSET_DIR="$ROOT_DIR/app/src/parswow/assets/parswow/addons"
 MANIFEST="$ASSET_DIR/consoleport.json"
 ZIP="$ASSET_DIR/ConsolePort.zip"
 REPO="seblindfors/ConsolePort"

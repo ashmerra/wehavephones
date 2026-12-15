@@ -36,7 +36,7 @@ index 275d099..aeed243 100644
      return STATUS_INVALID_HANDLE;
  }
  
-+/* Event reuse (WeHavePhones).
++/* Event reuse (ParsWow).
 + *
 + * Under esync every event a program creates costs a server call, an eventfd
 + * and an fd transfer, and closing it costs another server call. Some programs

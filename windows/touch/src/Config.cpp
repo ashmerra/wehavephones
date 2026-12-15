@@ -30,7 +30,7 @@ fs::path Config::defaultPath() {
     fs::path base;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appData))) base = appData;
     CoTaskMemFree(appData);
-    return base / "WeHavePhones" / "touch-settings.ini";
+    return base / "ParsWow" / "touch-settings.ini";
 }
 
 float Config::getFloat(const std::string& key, float fallback) const {
@@ -90,7 +90,7 @@ void Config::save() const {
     tmp += ".tmp";
     {
         std::ofstream out(tmp, std::ios::trunc);
-        out << "# WeHavePhones Touch for Windows. Edit while the app is closed.\n";
+        out << "# ParsWow Touch for Windows. Edit while the app is closed.\n";
         for (auto& entry : values) out << entry.first << '=' << entry.second << '\n';
     }
     MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING);

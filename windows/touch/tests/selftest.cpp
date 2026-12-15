@@ -1,4 +1,4 @@
-// A port of tools/wehavephones-touch-selftest/TouchSelfTest.java against the C++ touch input,
+// A port of tools/parswow-touch-selftest/TouchSelfTest.java against the C++ touch input,
 // layout and addon setup, so the Windows controls keep the Android behavior.
 //   selftest.exe [addon-geometry.tsv]
 #include <cmath>
@@ -711,12 +711,12 @@ static void prepare(const fs::path& root, bool enabled, float scale = 1.5f, floa
 }
 
 static void checkAddonSetup() {
-    fs::path root = fs::temp_directory_path() / ("wehavephones-touch-fixture-" + std::to_string(std::rand()));
+    fs::path root = fs::temp_directory_path() / ("parswow-touch-fixture-" + std::to_string(std::rand()));
     fs::create_directories(root);
     prepare(root, false);
     check(!fs::exists(root / "Interface"), "default off leaves install untouched");
     fs::path addons = root / "Interface" / "AddOns";
-    for (const char* name : {"ConsolePort", "ConsolePort_Bar", "ConsolePort_Cursor.disabled", "WeHavePhonesControllerSetup", "UserAddon"})
+    for (const char* name : {"ConsolePort", "ConsolePort_Bar", "ConsolePort_Cursor.disabled", "ParsWowControllerSetup", "UserAddon"})
         fs::create_directories(addons / name);
     fs::path config = root / "WTF" / "Config.wtf";
     fs::create_directories(config.parent_path());
@@ -728,12 +728,12 @@ static void checkAddonSetup() {
           "touch starts the game with the controller and gamepad UI off");
     check(fs::is_directory(addons / "ConsolePort.disabled") && !fs::exists(addons / "ConsolePort"), "touch disables core");
     check(fs::is_directory(addons / "ConsolePort_Bar.disabled"), "touch disables suite");
-    check(fs::is_directory(addons / "WeHavePhonesControllerSetup.disabled"), "touch disables controller setup");
+    check(fs::is_directory(addons / "ParsWowControllerSetup.disabled"), "touch disables controller setup");
     check(fs::is_directory(addons / "UserAddon"), "unrelated addons preserved");
-    fs::path mode = addons / "WeHavePhonesTouch" / "Mode.lua";
+    fs::path mode = addons / "ParsWowTouch" / "Mode.lua";
     check(contains(read(mode), "true"), "generated addon enabled");
     check(contains(read(mode), "addon.scale = 1.50"), "the app-wide interface size reaches the addon");
-    check(contains(read(addons / "WeHavePhonesTouch" / "Touch.lua"), "-- fixture"), "the touch script is installed");
+    check(contains(read(addons / "ParsWowTouch" / "Touch.lua"), "-- fixture"), "the touch script is installed");
     prepare(root, true, 1.75f);
     check(contains(read(mode), "addon.scale = 1.75"), "a chosen interface size is written for the next login");
     for (float size : AddonSetup::SCALES) {
@@ -767,16 +767,16 @@ static void checkAddonSetup() {
     check(fs::is_directory(addons / "ConsolePort") && fs::is_directory(addons / "ConsolePort_Bar"), "opt-out restores owned folders");
     std::string restored = read(config);
     check(contains(restored, "SET InputDeviceInterfaceStyle \"1\"") && !contains(restored, "GamePadEnable")
-              && !fs::exists(root / "WTF" / ".wehavephones-touch-cvars"),
+              && !fs::exists(root / "WTF" / ".parswow-touch-cvars"),
           "opt-out restores the gamepad UI and removes added settings");
     check(fs::is_directory(addons / "ConsolePort_Cursor.disabled"), "user-disabled module remains disabled");
     check(contains(read(mode), "false"), "addon stays to restore each character's settings");
     prepare(root, false);
-    check(!fs::exists(root / "WTF" / ".wehavephones-touch-consoleport"), "repeated opt-out is safe");
+    check(!fs::exists(root / "WTF" / ".parswow-touch-consoleport"), "repeated opt-out is safe");
     // The interface size the addon journaled comes back before the login screen, as touch turns off.
     const std::string accountJournal =
-        "\r\nWeHavePhonesTouchWheelLayout = {\r\n[\"launch\"] = 17,\r\n[\"x\"] = 0.83,\r\n}\r\n"
-        "WeHavePhonesTouchAccount = {\r\n[\"rootScale\"] = 0.699999988079071,\r\n[\"playerCVars\"] = {\r\n},\r\n"
+        "\r\nParsWowTouchWheelLayout = {\r\n[\"launch\"] = 17,\r\n[\"x\"] = 0.83,\r\n}\r\n"
+        "ParsWowTouchAccount = {\r\n[\"rootScale\"] = 0.699999988079071,\r\n[\"playerCVars\"] = {\r\n},\r\n"
         "[\"cvars\"] = {\r\n[\"uiScale\"] = \"0.69999998807907\",\r\n[\"lootUnderMouse\"] = \"0\",\r\n"
         "[\"useUiScale\"] = \"0\",\r\n},\r\n[\"preferences\"] = {\r\n[\"lootUnderMouse\"] = \"0\",\r\n},\r\n}\r\n";
     const std::string touchSize = "SET portal \"us\"\r\nSET useUiScale \"1\"\r\nSET uiScale \"1\"\r\n";
@@ -793,11 +793,11 @@ static void checkAddonSetup() {
     check(!contains(AddonSetup::restoreSizeCvars(touchSize, chosen), "0.69999998807907")
               && contains(AddonSetup::restoreSizeCvars(touchSize, chosen), "SET useUiScale \"0\""),
           "a size the player chose during touch mode stays");
-    check(AddonSetup::restoreSizeCvars(touchSize, "WeHavePhonesTouchAccount = {\r\n[\"cvars\"] = {\r\n},\r\n}\r\n") == touchSize
+    check(AddonSetup::restoreSizeCvars(touchSize, "ParsWowTouchAccount = {\r\n[\"cvars\"] = {\r\n},\r\n}\r\n") == touchSize
               && AddonSetup::restoreSizeCvars(touchSize, "") == touchSize,
           "without a journal Config.wtf stays");
     {
-        fs::path saved = root / "WTF" / "Account" / "ACCOUNT" / "SavedVariables" / "WeHavePhonesTouch.lua";
+        fs::path saved = root / "WTF" / "Account" / "ACCOUNT" / "SavedVariables" / "ParsWowTouch.lua";
         fs::create_directories(saved.parent_path());
         { std::ofstream(saved, std::ios::binary) << accountJournal; }
         prepare(root, true);

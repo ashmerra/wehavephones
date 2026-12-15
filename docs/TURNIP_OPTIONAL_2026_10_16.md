@@ -30,7 +30,7 @@ uses the existing automatic fallback order.
 
 ## Artifact evidence and limits
 
-The [provenance manifest](../app/src/wehavephones/assets/wehavephones/graphics/turnip-optional-20261016.json)
+The [provenance manifest](../app/src/parswow/assets/parswow/graphics/turnip-optional-20261016.json)
 records the exact release and download URLs, publication times, archive and library SHA-256,
 upstream `meta.json`, Mesa revision, ELF build id and chip-table byte offsets for each release.
 All seven actual ZIPs were downloaded and checked against GitHub's release-asset SHA-256.
@@ -67,7 +67,7 @@ Banner's A830 sysmem advice does not change any environment default, including A
 
 ## Rechecking
 
-`scripts/test-wehavephones-devices.sh` compares with the committed v6 fixture, checks every
+`scripts/test-parswow-devices.sh` compares with the committed v6 fixture, checks every
 profile's complete defaults, existing driver entries and picker order, exercises automatic
 fallback and saved selections, and checks exact optional applicability. The existing launch
 and runtime host checks cover application of graphics API and environment settings.
@@ -76,7 +76,7 @@ To repeat all seven archive, metadata, library, ELF and chip-byte checks, downlo
 manifest URLs into a task directory under `$TMPDIR`, then run:
 
 ```bash
-python3 tools/wehavephones-devices-selftest/optional_turnip_selftest.py --archives "$TMPDIR/turnip-optional-20261016"
+python3 tools/parswow-devices-selftest/optional_turnip_selftest.py --archives "$TMPDIR/turnip-optional-20261016"
 ```
 
 Keep downloaded binaries outside git. Sign changed rules with `scripts/sign-device-rules.sh`

@@ -1,4 +1,4 @@
-# WeHavePhones production brand
+# ParsWow production brand
 
 The blue flip-phone logo and landscape menus were approved on 2026-10-03.
 [flip-phone.svg](flip-phone.svg) is the production vector of that direction.
@@ -26,8 +26,8 @@ Bundled font SHA-256: `cb8168f80cfee2f47f6db59f2a7afbde31cdcdcdcf262e7a993e4d468
 Its OFL license and copyright are retained in `docs/licenses/Tiny5-OFL.txt`,
 `THIRD_PARTY_NOTICES.md`, and the generated in-app notices.
 
-Native validation uses `scripts/test-wehavephones-ui.sh --serial <device>`
-after the deployment helper succeeds. Its runner is in the `wehavephonesDebug`
+Native validation uses `scripts/test-parswow-ui.sh --serial <device>`
+after the deployment helper succeeds. Its runner is in the `parswowDebug`
 source set and is excluded from release builds. It renders actual launcher,
 add-on and runtime screens and captures the launch-overlay resource without
 launching Wine. It never marks first-time setup complete or populates game/

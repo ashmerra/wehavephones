@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validates app/src/wehavephones/assets/wehavephones/device-rules.json and writes
+# Validates app/src/parswow/assets/parswow/device-rules.json and writes
 # device-rules.json.sig (base64 DER ECDSA P-256 / SHA-256 over the exact file bytes).
 #
 # Bump "rulesVersion" whenever the content changes; the app only takes a remote copy with a
@@ -7,15 +7,15 @@
 # raw.githubusercontent.com on main).
 #
 #   scripts/sign-device-rules.sh
-#   WEHAVEPHONES_RULES_KEY=/path/key.pem scripts/sign-device-rules.sh
+#   PARSWOW_RULES_KEY=/path/key.pem scripts/sign-device-rules.sh
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RULES_REL="app/src/wehavephones/assets/wehavephones/device-rules.json"
+RULES_REL="app/src/parswow/assets/parswow/device-rules.json"
 RULES="$ROOT_DIR/$RULES_REL"
 SIGNATURE="$RULES.sig"
-KEY="${WEHAVEPHONES_RULES_KEY:-$HOME/.config/wehavephones/device-rules-signing-key.pem}"
-CHECKER="$ROOT_DIR/tools/wehavephones-devices-selftest/device_rules_selftest.py"
+KEY="${PARSWOW_RULES_KEY:-$HOME/.config/parswow/device-rules-signing-key.pem}"
+CHECKER="$ROOT_DIR/tools/parswow-devices-selftest/device_rules_selftest.py"
 PYTHON="${PYTHON:-python3}"
 
 die() {

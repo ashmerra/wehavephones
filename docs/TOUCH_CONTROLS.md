@@ -10,11 +10,11 @@ anything else you tap, drag and scroll. A small **Controls** tab keeps the
 whole screen free at login and character selection. The native keys, the
 touch menu and the in-game touch keys use the app's own look: navy raised
 keys, blue for whatever is current, silver labels and the Phosphor icon set
-used across WeHavePhones.
+used across ParsWow.
 
 ## Modes
 
-New sessions start with the **Controls** tab, which shows the WeHavePhones
+New sessions start with the **Controls** tab, which shows the ParsWow
 phone and an arrow. Drag it aside if it covers something, and tap it to open
 the toolbar. Tap **Play** after entering the world.
 
@@ -452,7 +452,7 @@ in narrow viewports. Open the full quest log for detailed reading.
 
 The implementation follows Blizzard's
 [1.15.9 UI source](https://github.com/Gethe/wow-ui-source/tree/1.15.9).
-Run `scripts/test-wehavephones-touch.sh` for gesture ownership, inspection,
+Run `scripts/test-parswow-touch.sh` for gesture ownership, inspection,
 cancellation, paging, Undo, inventory navigation, restoration and combat
 guards, auto run, hold feedback and the menu bindings. It exports actual Lua
 frame rectangles (actions, pager, class and party controls, the minimap, unit

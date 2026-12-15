@@ -9,7 +9,7 @@ import sys
 import xml.etree.ElementTree as E
 
 ROOT = Path(__file__).resolve().parent.parent
-RES = ROOT / 'app/src/wehavephones/res'
+RES = ROOT / 'app/src/parswow/res'
 MASTER = ROOT / 'docs/design/brand/flip-phone.svg'
 MARK = MASTER.read_text()
 S = '{http://www.w3.org/2000/svg}'
@@ -74,7 +74,7 @@ def native_vector():
             if key in p.attrib: attrs[A+name]=p.get(key)
         E.SubElement(group,'path',attrs)
     E.indent(v,space='    ')
-    (RES/'drawable/wehavephones_flip_phone.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n'+E.tostring(v,encoding='unicode')+'\n')
+    (RES/'drawable/parswow_flip_phone.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n'+E.tostring(v,encoding='unicode')+'\n')
 
 def icons():
     native_vector()

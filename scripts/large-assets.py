@@ -8,7 +8,7 @@
 
 GROUP is a manifest group (apk, runtime) or "all". An asset comes from
 the first place whose bytes match its sha256: the local file, our own release
-(release.repo in the manifest, or WEHAVEPHONES_ASSETS_BASE_URL), then the
+(release.repo in the manifest, or PARSWOW_ASSETS_BASE_URL), then the
 recorded upstream source. See docs/BUILD_ASSETS.md.
 """
 import argparse
@@ -47,7 +47,7 @@ def matches(path, entry):
 
 
 def download(url, dest):
-    request = urllib.request.Request(url, headers={'User-Agent': 'WeHavePhones-build'})
+    request = urllib.request.Request(url, headers={'User-Agent': 'ParsWow-build'})
     with urllib.request.urlopen(request, timeout=60) as source, dest.open('wb') as output:
         total = int(source.headers.get('Content-Length') or 0)
         done = reported = 0
@@ -64,7 +64,7 @@ def asset_name(asset):
 
 
 def release_base(manifest):
-    base = os.environ.get('WEHAVEPHONES_ASSETS_BASE_URL', '').rstrip('/')
+    base = os.environ.get('PARSWOW_ASSETS_BASE_URL', '').rstrip('/')
     release = manifest['release']
     if not base and release['repo']:
         base = f'https://github.com/{release["repo"]}/releases/download/{release["tag"]}'
@@ -206,14 +206,14 @@ def stage(args, manifest):
                 shutil.copyfile(source, dest)
         sums.append(f'{asset["sha256"]}  {dest.name}')
         upstream = asset.get('upstream')
-        origin = manifest['sources'][upstream['source']]['origin'] if upstream else 'WeHavePhones'
+        origin = manifest['sources'][upstream['source']]['origin'] if upstream else 'ParsWow'
         if upstream and upstream.get('member'):
             origin += f', `{upstream["member"]}`'
         rows.append(f'| `{dest.name}` | {asset["size"]} | `{asset["sha256"]}` | {origin} |')
     (out / 'SHA256SUMS').write_text('\n'.join(sums) + '\n')
     notes = out.with_name(out.name + '.md')
     notes.write_text(
-        'Prebuilt assets for building WeHavePhones from source. `scripts/fetch-large-assets.sh` '
+        'Prebuilt assets for building ParsWow from source. `scripts/fetch-large-assets.sh` '
         'downloads them and verifies the sha256 pinned in `scripts/large-assets.json`. '
         'See `docs/BUILD_ASSETS.md`.\n\n'
         '| File | Bytes | SHA-256 | Taken from |\n|---|---|---|---|\n' + '\n'.join(rows) + '\n')

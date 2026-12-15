@@ -1,6 +1,6 @@
 ConsolePort (https://github.com/seblindfors/ConsolePort) by Sebastian Lindfors.
-Bundled unmodified in the WeHavePhones APK (assets/wehavephones/addons/ConsolePort.zip)
-and installed into the game AddOns directory; see docs/WEHAVEPHONES_ADDONS.md section 9.
+Bundled unmodified in the ParsWow APK (assets/parswow/addons/ConsolePort.zip)
+and installed into the game AddOns directory; see docs/PARSWOW_ADDONS.md section 9.
 
 The Artistic License 2.0
 

@@ -19,7 +19,7 @@ index 99dc3e5..12e00bc 100644
      return ret;
  }
  
-+/* WeHavePhones: tell the Android app when the focused window starts or stops
++/* ParsWow: tell the Android app when the focused window starts or stops
 + * taking text, so it can show or hide the on-screen keyboard. Programs give
 + * their focused window an input context while a text field (such as a chat box)
 + * has focus and remove it when typing ends. The app listens on UDP 7947. */

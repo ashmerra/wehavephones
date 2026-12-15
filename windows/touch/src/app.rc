@@ -2,7 +2,7 @@
 #include "resource.h"
 
 // The same touch addon the Android app installs. build.cmd runs rc from this folder.
-IDR_TOUCH_LUA RCDATA "..\\..\\..\\app\\src\\wehavephones\\assets\\wehavephones\\addons\\WeHavePhonesTouch\\Touch.lua"
+IDR_TOUCH_LUA RCDATA "..\\..\\..\\app\\src\\parswow\\assets\\parswow\\addons\\ParsWowTouch\\Touch.lua"
 
 1 RT_MANIFEST "app.manifest"
 
@@ -16,8 +16,8 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "FileDescription", "WeHavePhones Touch"
-            VALUE "ProductName", "WeHavePhones Touch"
+            VALUE "FileDescription", "ParsWow Touch"
+            VALUE "ProductName", "ParsWow Touch"
             VALUE "FileVersion", "1.0.0"
             VALUE "ProductVersion", "1.0.0"
         END

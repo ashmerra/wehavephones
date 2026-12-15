@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="40dp"
+        android:orientation="horizontal">
+        <TextView
+            style="@style/ParsWowAddonsTitle"
+            android:text="@string/parswow_addons_settings" />
+    </LinearLayout>
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="insideInset"
+        android:scrollbars="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingBottom="8dp">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <LinearLayout style="@style/ParsWowAddonsBox">
+                    <TextView
+                        style="@style/ParsWowAddonsGroup"
+                        android:text="@string/parswow_addons_preferences" />
+                    <CheckBox
+                        android:id="@+id/CBAutoCheck"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/parswow_addons_auto_check" />
+                    <CheckBox
+                        android:id="@+id/CBPreferNolib"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/parswow_addons_prefer_nolib" />
+                    <CheckBox
+                        android:id="@+id/CBConfirmDelete"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/parswow_addons_confirm_delete" />
+                </LinearLayout>
+                <LinearLayout
+                    style="@style/ParsWowAddonsBox"
+                    android:layout_marginTop="8dp">
+                    <TextView
+                        style="@style/ParsWowAddonsGroup"
+                        android:text="@string/parswow_addons_path" />
+                    <TextView
+                        android:id="@+id/TVSettingsInterface"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/parswow_text"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/TVSettingsPath"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/parswow_chip"
+                        android:ellipsize="start"
+                        android:fontFamily="monospace"
+                        android:maxLines="2"
+                        android:padding="6dp"
+                        android:textColor="@color/parswow_text_dim"
+                        android:textIsSelectable="true"
+                        android:textSize="11sp" />
+                    <Button
+                        android:id="@+id/BTSettingsCopyPath"
+                        style="@style/ParsWowButtonCompact"
+                        android:layout_marginTop="8dp"
+                        android:drawableStart="@drawable/parswow_ic_copy"
+                        android:text="@string/parswow_addons_copy_path" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <LinearLayout style="@style/ParsWowAddonsBox">
+                    <TextView
+                        style="@style/ParsWowAddonsGroup"
+                        android:text="@string/parswow_addons_provider_keys" />
+                    <LinearLayout
+                        android:id="@+id/LLProviderKeys"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+                <LinearLayout
+                    style="@style/ParsWowAddonsBox"
+                    android:layout_marginTop="8dp">
+                    <TextView
+                        style="@style/ParsWowAddonsGroup"
+                        android:text="@string/parswow_addons_consoleport" />
+                    <TextView
+                        android:id="@+id/TVConsolePortStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/parswow_text"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/parswow_addons_consoleport_info"
+                        android:textColor="@color/parswow_text_dim"
+                        android:textSize="12sp" />
+                    <Button
+                        android:id="@+id/BTConsolePortCheck"
+                        style="@style/ParsWowButtonCompact"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/parswow_addons_consoleport_check" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

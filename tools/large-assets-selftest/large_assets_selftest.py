@@ -35,7 +35,7 @@ def digest(data):
 
 
 def run(manifest, root, *args, base_url=''):
-    env = dict(os.environ, WEHAVEPHONES_ASSETS_BASE_URL=base_url)
+    env = dict(os.environ, PARSWOW_ASSETS_BASE_URL=base_url)
     return subprocess.run([sys.executable, str(SCRIPT), '--manifest', str(manifest), '--root', str(root), *args],
                           capture_output=True, text=True, env=env)
 

@@ -1,10 +1,10 @@
 // End-to-end check of the Windows overlay with real Windows touch input.
 //
-// Opens a stand-in game window, starts WeHavePhonesTouch.exe over it and injects touches through
+// Opens a stand-in game window, starts ParsWowTouch.exe over it and injects touches through
 // a synthetic touch device, the same API Apollo and Sunshine use for a tablet's touches. The
 // stand-in records the keys and mouse input the overlay sends, which must match the Android
 // bindings for the touch addon.
-//   e2e.exe <path to WeHavePhonesTouch.exe>
+//   e2e.exe <path to ParsWowTouch.exe>
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -240,7 +240,7 @@ static void slide(POINT from, POINT to, int steps, DWORD hold = 0) {
 int main(int argc, char** argv) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (argc < 2) {
-        std::printf("usage: e2e <WeHavePhonesTouch.exe>\n");
+        std::printf("usage: e2e <ParsWowTouch.exe>\n");
         return 2;
     }
     width = std::min(width, GetSystemMetrics(SM_CXSCREEN) - 2 * originX);
@@ -264,7 +264,7 @@ int main(int argc, char** argv) {
     }
     check(true, "the stand-in game is in front");
 
-    fs::path dir = fs::temp_directory_path() / ("wehavephones-touch-e2e-" + std::to_string(GetCurrentProcessId()));
+    fs::path dir = fs::temp_directory_path() / ("parswow-touch-e2e-" + std::to_string(GetCurrentProcessId()));
     fs::create_directories(dir);
     fs::path config = dir / "touch-settings.ini";
     layoutFile = dir / "layout.json";
@@ -408,7 +408,7 @@ int main(int argc, char** argv) {
     bringToFront(game);
     check(waitFor("\"visible\":true"), "the controls return with the game");
 
-    HWND messages = FindWindowW(L"WeHavePhonesTouchMessages", nullptr);
+    HWND messages = FindWindowW(L"ParsWowTouchMessages", nullptr);
     if (messages) PostMessageW(messages, WM_CLOSE, 0, 0);
     if (WaitForSingleObject(pi.hProcess, 3000) != WAIT_OBJECT_0) TerminateProcess(pi.hProcess, 1);
     CloseHandle(pi.hProcess);

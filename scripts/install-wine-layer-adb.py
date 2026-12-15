@@ -12,7 +12,7 @@ import pathlib
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("wehavephones_device", ROOT / "scripts/wehavephones-device.py")
+SPEC = importlib.util.spec_from_file_location("parswow_device", ROOT / "scripts/parswow-device.py")
 dev = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(dev)
 

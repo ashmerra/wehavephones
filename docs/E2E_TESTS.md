@@ -1,19 +1,19 @@
 # End-to-end game tests
 
-`scripts/e2e-wehavephones.py` boots each installed game on a real phone, logs
+`scripts/e2e-parswow.py` boots each installed game on a real phone, logs
 in the way a player does, enters the world and checks that the character
 responds. It also starts the addon managers from **Addon apps** and checks
-that they load. It drives the Dev build (`com.wehavephones.dev`) over adb.
+that they load. It drives the Dev build (`com.parswow.dev`) over adb.
 
 ```bash
-scripts/e2e-wehavephones.py list                      # scenarios and groups
-scripts/e2e-wehavephones.py run --serial <adb serial>  # versions + touch
-scripts/e2e-wehavephones.py run forever-touch classic-era
-scripts/e2e-wehavephones.py run wheel --touch-scale 0.75  # action wheel at 75%
-scripts/e2e-wehavephones.py run apps                  # WowUp and CurseForge
-scripts/e2e-wehavephones.py run release-dev           # release games except Forever
-scripts/e2e-wehavephones.py restore                   # after an interrupted run
-scripts/e2e-wehavephones.py selftest                  # host check, no phone
+scripts/e2e-parswow.py list                      # scenarios and groups
+scripts/e2e-parswow.py run --serial <adb serial>  # versions + touch
+scripts/e2e-parswow.py run forever-touch classic-era
+scripts/e2e-parswow.py run wheel --touch-scale 0.75  # action wheel at 75%
+scripts/e2e-parswow.py run apps                  # WowUp and CurseForge
+scripts/e2e-parswow.py run release-dev           # release games except Forever
+scripts/e2e-parswow.py restore                   # after an interrupted run
+scripts/e2e-parswow.py selftest                  # host check, no phone
 ```
 
 Run `selftest` after changing the runner. It checks the marker reader, the
@@ -25,14 +25,14 @@ Use the standard Dev build for every WoW version except Forever, then test
 Forever in the actual signed release candidate. Keep the other game installs
 in Dev. They do not need to be installed in the release app.
 
-1. Install the standard Dev build with `scripts/deploy-wehavephones.sh --serial
+1. Install the standard Dev build with `scripts/deploy-parswow.sh --serial
    <serial>`. Do not use the private login module for release E2E tests.
-2. Run `scripts/e2e-wehavephones.py run release-dev --serial <serial>`. This
+2. Run `scripts/e2e-parswow.py run release-dev --serial <serial>`. This
    selects the default, touch and action wheel scenarios for Classic Era,
    Anniversary, MoP, Titan and Retail, excluding every Forever scenario.
    Confirm each intended game passed. A skipped game is not validation.
-3. Build and install the signed candidate with `scripts/deploy-wehavephones.sh
-   --release --serial <serial>`. This updates `com.wehavephones` in place and
+3. Build and install the signed candidate with `scripts/deploy-parswow.sh
+   --release --serial <serial>`. This updates `com.parswow` in place and
    preserves its data. Check for a live session before deployment and ask
    before replacing one. Do not uninstall or clear data.
 4. Test Forever through the RC's own **Play** and Battle.net's saved sign-in.
@@ -58,7 +58,7 @@ new automated run.
 
 ## Before a run
 
-- Install the current Dev build with `scripts/deploy-wehavephones.sh`.
+- Install the current Dev build with `scripts/deploy-parswow.sh`.
 - Sign in to Battle.net once in the app. The tests use that saved sign-in
   through the app's own **Play** and never type credentials.
 - Pick a character in each game once. The tests enter the world with the
@@ -101,7 +101,7 @@ choice, region, setup state and touch guide flags.
 
 1. The runner stops any session, saves the settings it will change to
    `out/e2e/settings-backup.json` and writes the scenario's settings.
-2. It copies the test addon `tests/e2e/WeHavePhonesE2E` into the game, with a
+2. It copies the test addon `tests/e2e/ParsWowE2E` into the game, with a
    `.toc` for the interface version in the client's `.build.info`.
 3. It taps **Play** and follows `launch-last.json` until the game runs. When
    Battle.net hangs or does not start the game, it stops the session and
@@ -172,7 +172,7 @@ so a late Enter press cannot swallow the jump key. The magenta and cyan ends
 let the runner find the strip at any resolution.
 
 Debuggable builds write the touch controls' mode, key bounds and the action
-wheel's hub to `files/wehavephones/touch-layout.json`, so touch checks press
+wheel's hub to `files/parswow/touch-layout.json`, so touch checks press
 the real keys and swipe around the real hub without fixed coordinates. Release builds never write it.
 
 ## Results
@@ -184,6 +184,6 @@ entries. `summary.json` lists the results. The exit status is 0 when every
 scenario passed or was skipped and 1 when one failed.
 
 The on-screen gamepad's A position is set for the 2340x1080 Galaxy S23 and
-scaled to other screens. Override it with `WEHAVEPHONES_E2E_GAMEPAD_A=x,y`.
-`WEHAVEPHONES_E2E_WOW_DIR` names another World of Warcraft folder inside the
+scaled to other screens. Override it with `PARSWOW_E2E_GAMEPAD_A=x,y`.
+`PARSWOW_E2E_WOW_DIR` names another World of Warcraft folder inside the
 app's data.

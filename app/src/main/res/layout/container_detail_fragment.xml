@@ -260,13 +260,13 @@
                                 android:layout_weight="1"
                                 android:entries="@array/desktop_background_type_entries" />
 
-                            <com.wehavephones.widget.ColorPickerView
+                            <com.parswow.widget.ColorPickerView
                                 android:id="@+id/CPVDesktopBackgroundColor"
                                 android:layout_width="84dp"
                                 android:layout_height="wrap_content"
                                 android:visibility="gone" />
 
-                            <com.wehavephones.widget.ImagePickerView
+                            <com.parswow.widget.ImagePickerView
                                 android:id="@+id/IPVDesktopBackgroundImage"
                                 android:layout_width="84dp"
                                 android:layout_height="wrap_content"
@@ -397,7 +397,7 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <com.wehavephones.widget.EnvVarsView
+                <com.parswow.widget.EnvVarsView
                     android:id="@+id/EnvVarsView"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -552,7 +552,7 @@
                     android:text="@string/processor_affinity"
                     android:layout_marginTop="8dp" />
 
-                <com.wehavephones.widget.CPUListView
+                <com.parswow.widget.CPUListView
                     android:id="@+id/CPUListView"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -565,7 +565,7 @@
                     android:text="@string/processor_affinity_32_bit_apps"
                     android:layout_marginTop="8dp" />
 
-                <com.wehavephones.widget.CPUListView
+                <com.parswow.widget.CPUListView
                     android:id="@+id/CPUListViewWoW64"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

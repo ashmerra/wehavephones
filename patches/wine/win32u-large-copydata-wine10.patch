@@ -1,6 +1,6 @@
 Backport of upstream Wine commit 05564eb21634 (Zhiyi Zhang, wine-10.1):
 "win32u: Allocate a separate user buffer when packing a large WM_COPYDATA
-message for user32." Apply to the proton-wine tree in docs/WEHAVEPHONES_RUNTIME.md.
+message for user32." Apply to the proton-wine tree in docs/PARSWOW_RUNTIME.md.
 
 diff --git a/dlls/user32/winproc.c b/dlls/user32/winproc.c
 index 33b4c6f..be16c9e 100644

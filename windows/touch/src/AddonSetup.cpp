@@ -17,9 +17,9 @@
 
 namespace touch {
 
-static const char* STATE = "WTF/.wehavephones-touch-consoleport";
+static const char* STATE = "WTF/.parswow-touch-consoleport";
 /** Original values of CONTROLLER_OFF, one name=value or bare absent name per line. */
-static const char* CVARS = "WTF/.wehavephones-touch-cvars";
+static const char* CVARS = "WTF/.parswow-touch-cvars";
 static const char* DISABLED = ".disabled";
 /** Turned off in Config.wtf before launch, so the game starts in mouse mode. */
 static const char* CONTROLLER_OFF[][2] = {{"GamePadEnable", "0"}, {"InputDeviceInterfaceStyle", "0"}};
@@ -79,7 +79,7 @@ static std::string trim(const std::string& text) {
 
 static bool isController(const std::string& name) {
     std::string l = lower(name);
-    return l == "consoleport" || l.rfind("consoleport_", 0) == 0 || l == "wehavephonescontrollersetup";
+    return l == "consoleport" || l.rfind("consoleport_", 0) == 0 || l == "parswowcontrollersetup";
 }
 
 static bool isControllerCvar(const std::string& name) {
@@ -184,7 +184,7 @@ static void prepareControllerCvars(const fs::path& product, bool enabled) {
     if (!enabled) fs::remove(cvars);
 }
 
-/** The interface size CVars the touch addon sets to "1", and journals in WeHavePhonesTouchAccount. */
+/** The interface size CVars the touch addon sets to "1", and journals in ParsWowTouchAccount. */
 static const char* SIZE_CVARS[] = {"uiScale", "useUiScale"};
 
 static bool quotedKey(const std::string& line, std::string& key, std::string& rest) {
@@ -210,7 +210,7 @@ std::string AddonSetup::restoreSizeCvars(const std::string& config, const std::s
     for (auto& raw : splitLines(savedVariables)) {
         std::string line = trim(raw), key, rest;
         if (!inAccount) {
-            if (line.rfind("WeHavePhonesTouchAccount = {", 0) == 0) inAccount = true, depth = 1;
+            if (line.rfind("ParsWowTouchAccount = {", 0) == 0) inAccount = true, depth = 1;
             continue;
         }
         if (line.rfind("}", 0) == 0) {
@@ -326,10 +326,10 @@ void AddonSetup::prepare(const fs::path& product, const AddonOptions& options, i
         fs::remove(state);
     }
     fs::create_directories(folder);
-    std::string toc = "## Interface: " + std::to_string(interfaceVersion) + "\n## Title: WeHavePhones Touch\n"
+    std::string toc = "## Interface: " + std::to_string(interfaceVersion) + "\n## Title: ParsWow Touch\n"
                       "## Notes: Large paged touch actions and temporary movement bindings.\n"
-                      "## Version: 1.7.0\n## SavedVariables: WeHavePhonesTouchWheelLayout, WeHavePhonesTouchAccount\n"
-                      "## SavedVariablesPerCharacter: WeHavePhonesTouchDB\n\nMode.lua\nTouch.lua\n";
+                      "## Version: 1.7.0\n## SavedVariables: ParsWowTouchWheelLayout, ParsWowTouchAccount\n"
+                      "## SavedVariablesPerCharacter: ParsWowTouchDB\n\nMode.lua\nTouch.lua\n";
     writeFile(folder / (std::string(FOLDER) + ".toc"), toc);
     writeFile(folder / "Touch.lua", script);
     writeFile(folder / "Mode.lua", modeLua(options));

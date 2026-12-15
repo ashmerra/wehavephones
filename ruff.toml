@@ -1,4 +1,4 @@
-# Ruff settings for the project's own Python scripts (scripts/lint-wehavephones.sh).
+# Ruff settings for the project's own Python scripts (scripts/lint-parswow.sh).
 target-version = "py310"
 line-length = 120
 extend-exclude = [

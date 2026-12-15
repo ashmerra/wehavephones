@@ -18,7 +18,7 @@
         errorLine1="        editor.commit();"
         errorLine2="               ~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/devices/DeviceProfileSelector.java"
+            file="src/parswow/java/com/parswow/mobile/devices/DeviceProfileSelector.java"
             line="187"
             column="16"/>
     </issue>
@@ -29,7 +29,7 @@
         errorLine1="        editor.commit();"
         errorLine2="               ~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/devices/DeviceProfileSelector.java"
+            file="src/parswow/java/com/parswow/mobile/devices/DeviceProfileSelector.java"
             line="246"
             column="16"/>
     </issue>
@@ -40,7 +40,7 @@
         errorLine1="        preferences.edit().putString(KEY_INFLIGHT, key).putString(KEY_INFLIGHT_LABEL, driver.id).commit();"
         errorLine2="                                                                                                 ~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/devices/DeviceProfileSelector.java"
+            file="src/parswow/java/com/parswow/mobile/devices/DeviceProfileSelector.java"
             line="273"
             column="98"/>
     </issue>
@@ -51,7 +51,7 @@
         errorLine1="        preferences.edit().putString(key, result.toJson()).remove(KEY_INFLIGHT).remove(KEY_INFLIGHT_LABEL).commit();"
         errorLine2="                                                                                                           ~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/devices/DeviceProfileSelector.java"
+            file="src/parswow/java/com/parswow/mobile/devices/DeviceProfileSelector.java"
             line="288"
             column="108"/>
     </issue>
@@ -62,7 +62,7 @@
         errorLine1="        preferences.edit().putString(key, result.toJson()).remove(KEY_INFLIGHT).remove(KEY_INFLIGHT_LABEL).commit();"
         errorLine2="                                                                                                           ~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/devices/DeviceProfileSelector.java"
+            file="src/parswow/java/com/parswow/mobile/devices/DeviceProfileSelector.java"
             line="318"
             column="108"/>
     </issue>
@@ -73,7 +73,7 @@
         errorLine1="        prefs(context).edit().remove(KEY_LAST_STAGE_STATUS).commit();"
         errorLine2="                                                            ~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/WeHavePhonesConfig.java"
+            file="src/parswow/java/com/parswow/mobile/ParsWowConfig.java"
             line="143"
             column="61"/>
     </issue>
@@ -81,10 +81,10 @@
     <issue
         id="NewApi"
         message="Call requires API level 28 (current min is 26): `android.app.Instrumentation#startActivitySync`"
-        errorLine1="            activity = (WeHavePhonesActivity)startActivitySync(intent, options.toBundle());"
+        errorLine1="            activity = (ParsWowActivity)startActivitySync(intent, options.toBundle());"
         errorLine2="                                             ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephonesDebug/java/com/wehavephones/mobile/ImeBridgeValidation.java"
+            file="src/parswowDebug/java/com/parswow/mobile/ImeBridgeValidation.java"
             line="37"
             column="46"/>
     </issue>
@@ -95,7 +95,7 @@
         errorLine1="        &lt;item name=&quot;android:windowLightNavigationBar&quot;>false&lt;/item>"
         errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/styles.xml"
+            file="src/parswow/res/values/styles.xml"
             line="24"
             column="15"/>
     </issue>
@@ -106,7 +106,7 @@
         errorLine1="        &lt;item name=&quot;android:windowLightNavigationBar&quot;>false&lt;/item>"
         errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/styles.xml"
+            file="src/parswow/res/values/styles.xml"
             line="33"
             column="15"/>
     </issue>
@@ -117,7 +117,7 @@
         errorLine1="        File legacyRootfsParent = new File(rootDir, &quot;/data/data/com.wehavephones/files&quot;);"
         errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/xenvironment/components/GuestProgramLauncherComponent.java"
+            file="src/main/java/com/parswow/xenvironment/components/GuestProgramLauncherComponent.java"
             line="540"
             column="53"/>
     </issue>
@@ -128,7 +128,7 @@
         errorLine1="            if (&quot;/data/data/com.winlator/storage&quot;.equals(drivePath) ||"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/WineUtils.java"
+            file="src/main/java/com/parswow/core/WineUtils.java"
             line="51"
             column="17"/>
     </issue>
@@ -139,7 +139,7 @@
         errorLine1="                &quot;/data/data/com.winlator.cmod/storage&quot;.equals(drivePath) ||"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/WineUtils.java"
+            file="src/main/java/com/parswow/core/WineUtils.java"
             line="52"
             column="17"/>
     </issue>
@@ -150,7 +150,7 @@
         errorLine1="                &quot;/data/data/com.winlator.llm/storage&quot;.equals(drivePath)) {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/WineUtils.java"
+            file="src/main/java/com/parswow/core/WineUtils.java"
             line="53"
             column="17"/>
     </issue>
@@ -161,7 +161,7 @@
         errorLine1="                drivePath = &quot;/data/data/&quot; + BuildConfig.APPLICATION_ID + &quot;/storage&quot;;"
         errorLine2="                            ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/WineUtils.java"
+            file="src/main/java/com/parswow/core/WineUtils.java"
             line="54"
             column="29"/>
     </issue>
@@ -172,7 +172,7 @@
         errorLine1="                    path.equals(&quot;/data/data/&quot; + BuildConfig.APPLICATION_ID + &quot;/storage&quot;)) {"
         errorLine2="                                ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/WineUtils.java"
+            file="src/main/java/com/parswow/core/WineUtils.java"
             line="60"
             column="33"/>
     </issue>
@@ -205,7 +205,7 @@
         errorLine1="        View view = LayoutInflater.from(context).inflate(R.layout.custom_toast, null);"
         errorLine2="                                                                                ~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/AppUtils.java"
+            file="src/main/java/com/parswow/core/AppUtils.java"
             line="147"
             column="81"/>
     </issue>
@@ -216,7 +216,7 @@
         errorLine1="        contentView = LayoutInflater.from(context).inflate(R.layout.content_dialog, null);"
         errorLine2="                                                                                    ~~~~">
         <location
-            file="src/main/java/com/wehavephones/contentdialog/ContentDialog.java"
+            file="src/main/java/com/parswow/contentdialog/ContentDialog.java"
             line="35"
             column="85"/>
     </issue>
@@ -227,7 +227,7 @@
         errorLine1="        View view = LayoutInflater.from(this).inflate(R.layout.control_element_settings, null);"
         errorLine2="                                                                                         ~~~~">
         <location
-            file="src/main/java/com/wehavephones/ControlsEditorActivity.java"
+            file="src/main/java/com/parswow/ControlsEditorActivity.java"
             line="88"
             column="90"/>
     </issue>
@@ -238,7 +238,7 @@
         errorLine1="        View view = LayoutInflater.from(context).inflate(R.layout.image_picker_view, null);"
         errorLine2="                                                                                     ~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/ImagePickerView.java"
+            file="src/main/java/com/parswow/widget/ImagePickerView.java"
             line="84"
             column="86"/>
     </issue>
@@ -249,7 +249,7 @@
         errorLine1="                    case R.id.container_run:"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ContainersFragment.java"
+            file="src/main/java/com/parswow/ContainersFragment.java"
             line="141"
             column="26"/>
     </issue>
@@ -260,7 +260,7 @@
         errorLine1="                    case R.id.container_edit:"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ContainersFragment.java"
+            file="src/main/java/com/parswow/ContainersFragment.java"
             line="149"
             column="26"/>
     </issue>
@@ -271,7 +271,7 @@
         errorLine1="                    case R.id.container_duplicate:"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ContainersFragment.java"
+            file="src/main/java/com/parswow/ContainersFragment.java"
             line="156"
             column="26"/>
     </issue>
@@ -282,7 +282,7 @@
         errorLine1="                    case R.id.container_remove:"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ContainersFragment.java"
+            file="src/main/java/com/parswow/ContainersFragment.java"
             line="165"
             column="26"/>
     </issue>
@@ -293,7 +293,7 @@
         errorLine1="                    case R.id.container_info:"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ContainersFragment.java"
+            file="src/main/java/com/parswow/ContainersFragment.java"
             line="174"
             column="26"/>
     </issue>
@@ -304,7 +304,7 @@
         errorLine1="            case R.id.BTAddElement:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ControlsEditorActivity.java"
+            file="src/main/java/com/parswow/ControlsEditorActivity.java"
             line="66"
             column="18"/>
     </issue>
@@ -315,7 +315,7 @@
         errorLine1="            case R.id.BTRemoveElement:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ControlsEditorActivity.java"
+            file="src/main/java/com/parswow/ControlsEditorActivity.java"
             line="71"
             column="18"/>
     </issue>
@@ -326,7 +326,7 @@
         errorLine1="            case R.id.BTElementSettings:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ControlsEditorActivity.java"
+            file="src/main/java/com/parswow/ControlsEditorActivity.java"
             line="76"
             column="18"/>
     </issue>
@@ -337,7 +337,7 @@
         errorLine1="            case R.id.main_menu_shortcuts:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/MainActivity.java"
+            file="src/main/java/com/parswow/MainActivity.java"
             line="163"
             column="18"/>
     </issue>
@@ -348,7 +348,7 @@
         errorLine1="            case R.id.main_menu_containers:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/MainActivity.java"
+            file="src/main/java/com/parswow/MainActivity.java"
             line="166"
             column="18"/>
     </issue>
@@ -359,7 +359,7 @@
         errorLine1="            case R.id.main_menu_input_controls:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/MainActivity.java"
+            file="src/main/java/com/parswow/MainActivity.java"
             line="169"
             column="18"/>
     </issue>
@@ -370,7 +370,7 @@
         errorLine1="            case R.id.main_menu_settings:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/MainActivity.java"
+            file="src/main/java/com/parswow/MainActivity.java"
             line="172"
             column="18"/>
     </issue>
@@ -381,7 +381,7 @@
         errorLine1="            case R.id.main_menu_about:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/MainActivity.java"
+            file="src/main/java/com/parswow/MainActivity.java"
             line="175"
             column="18"/>
     </issue>
@@ -392,7 +392,7 @@
         errorLine1="            case R.id.main_menu_keyboard:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="442"
             column="18"/>
     </issue>
@@ -403,7 +403,7 @@
         errorLine1="            case R.id.main_menu_input_controls:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="447"
             column="18"/>
     </issue>
@@ -414,7 +414,7 @@
         errorLine1="            case R.id.main_menu_toggle_fullscreen:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="451"
             column="18"/>
     </issue>
@@ -425,7 +425,7 @@
         errorLine1="            case R.id.main_menu_task_manager:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="455"
             column="18"/>
     </issue>
@@ -436,7 +436,7 @@
         errorLine1="            case R.id.main_menu_magnifier:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="459"
             column="18"/>
     </issue>
@@ -447,7 +447,7 @@
         errorLine1="            case R.id.main_menu_logs:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="476"
             column="18"/>
     </issue>
@@ -458,7 +458,7 @@
         errorLine1="            case R.id.main_menu_touchpad_help:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="480"
             column="18"/>
     </issue>
@@ -469,7 +469,7 @@
         errorLine1="            case R.id.main_menu_exit:"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/XServerDisplayActivity.java"
+            file="src/main/java/com/parswow/XServerDisplayActivity.java"
             line="483"
             column="18"/>
     </issue>
@@ -711,7 +711,7 @@
         errorLine1="            int resID = context.getResources().getIdentifier(resName, &quot;string&quot;, context.getPackageName());"
         errorLine2="                                               ~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/StringUtils.java"
+            file="src/main/java/com/parswow/core/StringUtils.java"
             line="41"
             column="48"/>
     </issue>
@@ -730,10 +730,10 @@
     <issue
         id="UseAppTint"
         message="Must use `app:tint` instead of `android:tint`"
-        errorLine1="                android:tint=&quot;@color/wehavephones_text_title&quot;"
+        errorLine1="                android:tint=&quot;@color/parswow_text_title&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="85"
             column="17"/>
     </issue>
@@ -741,10 +741,10 @@
     <issue
         id="UseAppTint"
         message="Must use `app:tint` instead of `android:tint`"
-        errorLine1="                    android:tint=&quot;@color/wehavephones_key_text&quot;"
+        errorLine1="                    android:tint=&quot;@color/parswow_key_text&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="116"
             column="21"/>
     </issue>
@@ -752,10 +752,10 @@
     <issue
         id="UseAppTint"
         message="Must use `app:tint` instead of `android:tint`"
-        errorLine1="                        android:tint=&quot;@color/wehavephones_text_title&quot;"
+        errorLine1="                        android:tint=&quot;@color/parswow_text_title&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="217"
             column="25"/>
     </issue>
@@ -763,10 +763,10 @@
     <issue
         id="UseAppTint"
         message="Must use `app:tint` instead of `android:tint`"
-        errorLine1="        android:tint=&quot;@color/wehavephones_text_faint&quot; />"
+        errorLine1="        android:tint=&quot;@color/parswow_text_faint&quot; />"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_row.xml"
+            file="src/parswow/res/layout/parswow_addon_row.xml"
             line="69"
             column="9"/>
     </issue>
@@ -774,10 +774,10 @@
     <issue
         id="UseAppTint"
         message="Must use `app:tint` instead of `android:tint`"
-        errorLine1="            android:tint=&quot;@color/wehavephones_accent&quot; />"
+        errorLine1="            android:tint=&quot;@color/parswow_accent&quot; />"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_note.xml"
+            file="src/parswow/res/layout/parswow_launch_note.xml"
             line="27"
             column="13"/>
     </issue>
@@ -785,10 +785,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        popup.setBackgroundDrawable(host.getDrawable(R.drawable.wehavephones_card_background));"
+        errorLine1="        popup.setBackgroundDrawable(host.getDrawable(R.drawable.parswow_card_background));"
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/DriverPicker.java"
+            file="src/parswow/java/com/parswow/mobile/DriverPicker.java"
             line="89"
             column="37"/>
     </issue>
@@ -796,10 +796,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        popup.setBackgroundDrawable(context.getDrawable(R.drawable.wehavephones_card_background));"
+        errorLine1="        popup.setBackgroundDrawable(context.getDrawable(R.drawable.parswow_card_background));"
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/HomeFragment.java"
+            file="src/parswow/java/com/parswow/mobile/HomeFragment.java"
             line="210"
             column="37"/>
     </issue>
@@ -810,7 +810,7 @@
         errorLine1="            icons[i] = activity.getDrawable(ICONS[i]).mutate();"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="101"
             column="24"/>
     </issue>
@@ -818,10 +818,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        dive = activity.getDrawable(R.drawable.wehavephones_touch_ic_arrow_fat_line_down).mutate();"
+        errorLine1="        dive = activity.getDrawable(R.drawable.parswow_touch_ic_arrow_fat_line_down).mutate();"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="104"
             column="16"/>
     </issue>
@@ -829,10 +829,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        skull = activity.getDrawable(R.drawable.wehavephones_touch_ic_skull).mutate();"
+        errorLine1="        skull = activity.getDrawable(R.drawable.parswow_touch_ic_skull).mutate();"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="105"
             column="17"/>
     </issue>
@@ -840,10 +840,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        runner = activity.getDrawable(R.drawable.wehavephones_touch_ic_person_simple_run).mutate();"
+        errorLine1="        runner = activity.getDrawable(R.drawable.parswow_touch_ic_person_simple_run).mutate();"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="106"
             column="18"/>
     </issue>
@@ -851,10 +851,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        expand = activity.getDrawable(R.drawable.wehavephones_touch_ic_caret_down).mutate();"
+        errorLine1="        expand = activity.getDrawable(R.drawable.parswow_touch_ic_caret_down).mutate();"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="107"
             column="18"/>
     </issue>
@@ -862,10 +862,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        banner(activity.getDrawable(R.drawable.wehavephones_touch_ic_text_aa).mutate(),"
+        errorLine1="        banner(activity.getDrawable(R.drawable.parswow_touch_ic_text_aa).mutate(),"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="998"
             column="16"/>
     </issue>
@@ -873,10 +873,10 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ContextCompat.getDrawable()`"
-        errorLine1="        Drawable shell = activity.getDrawable(R.drawable.wehavephones_screen_background).mutate();"
+        errorLine1="        Drawable shell = activity.getDrawable(R.drawable.parswow_screen_background).mutate();"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchMenu.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchMenu.java"
             line="161"
             column="26"/>
     </issue>
@@ -887,7 +887,7 @@
         errorLine1="        Drawable icon = activity.getDrawable(action.icon).mutate();"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchMenu.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchMenu.java"
             line="283"
             column="25"/>
     </issue>
@@ -898,7 +898,7 @@
         errorLine1="        Drawable drawable = activity.getDrawable(icon).mutate();"
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchMenu.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchMenu.java"
             line="300"
             column="29"/>
     </issue>
@@ -909,7 +909,7 @@
         errorLine1="        status.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf("
         errorLine2="        ^">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/addons/ui/AddonListFragment.java"
+            file="src/parswow/java/com/parswow/mobile/addons/ui/AddonListFragment.java"
             line="237"
             column="9"/>
     </issue>
@@ -920,7 +920,7 @@
         errorLine1="            label.setCompoundDrawableTintList(ColorStateList.valueOf(tint));"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/LaunchOverlayView.java"
+            file="src/parswow/java/com/parswow/mobile/LaunchOverlayView.java"
             line="219"
             column="13"/>
     </issue>
@@ -931,7 +931,7 @@
         errorLine1="        key.setCompoundDrawableTintList(tint);"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchMenu.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchMenu.java"
             line="304"
             column="9"/>
     </issue>
@@ -939,10 +939,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                    android:drawableStart=&quot;@drawable/wehavephones_ic_list&quot;"
+        errorLine1="                    android:drawableStart=&quot;@drawable/parswow_ic_list&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="69"
             column="21"/>
     </issue>
@@ -950,10 +950,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_search&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_search&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="92"
             column="17"/>
     </issue>
@@ -961,10 +961,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_monitor&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_monitor&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="97"
             column="17"/>
     </issue>
@@ -972,10 +972,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_settings&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_settings&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="102"
             column="17"/>
     </issue>
@@ -983,10 +983,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_play&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_play&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="59"
             column="17"/>
     </issue>
@@ -994,10 +994,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_addons&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_addons&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="64"
             column="17"/>
     </issue>
@@ -1005,10 +1005,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_setup&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_setup&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="69"
             column="17"/>
     </issue>
@@ -1016,10 +1016,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_settings&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_settings&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="74"
             column="17"/>
     </issue>
@@ -1027,10 +1027,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_runtime&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_runtime&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="84"
             column="17"/>
     </issue>
@@ -1038,10 +1038,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                android:drawableStart=&quot;@drawable/wehavephones_ic_diagnostics&quot;"
+        errorLine1="                android:drawableStart=&quot;@drawable/parswow_ic_diagnostics&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="89"
             column="17"/>
     </issue>
@@ -1049,10 +1049,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="        android:drawableStart=&quot;@drawable/wehavephones_ic_caret_left&quot;"
+        errorLine1="        android:drawableStart=&quot;@drawable/parswow_ic_caret_left&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_addons_detail.xml"
+            file="src/parswow/res/layout/fragment_addons_detail.xml"
             line="13"
             column="9"/>
     </issue>
@@ -1060,10 +1060,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableTint` instead of `android:drawableTint`"
-        errorLine1="        android:drawableTint=&quot;@color/wehavephones_accent&quot;"
+        errorLine1="        android:drawableTint=&quot;@color/parswow_accent&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_addons_detail.xml"
+            file="src/parswow/res/layout/fragment_addons_detail.xml"
             line="15"
             column="9"/>
     </issue>
@@ -1071,10 +1071,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="        android:drawableStart=&quot;@drawable/wehavephones_ic_check&quot;"
+        errorLine1="        android:drawableStart=&quot;@drawable/parswow_ic_check&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_search_row.xml"
+            file="src/parswow/res/layout/parswow_addon_search_row.xml"
             line="67"
             column="9"/>
     </issue>
@@ -1082,10 +1082,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableTint` instead of `android:drawableTint`"
-        errorLine1="        android:drawableTint=&quot;@color/wehavephones_ok&quot;"
+        errorLine1="        android:drawableTint=&quot;@color/parswow_ok&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_search_row.xml"
+            file="src/parswow/res/layout/parswow_addon_search_row.xml"
             line="69"
             column="9"/>
     </issue>
@@ -1093,10 +1093,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                        android:drawableStart=&quot;@drawable/wehavephones_ic_eye&quot;"
+        errorLine1="                        android:drawableStart=&quot;@drawable/parswow_ic_eye&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="78"
             column="25"/>
     </issue>
@@ -1104,10 +1104,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                        android:drawableStart=&quot;@drawable/wehavephones_ic_close&quot;"
+        errorLine1="                        android:drawableStart=&quot;@drawable/parswow_ic_close&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="84"
             column="25"/>
     </issue>
@@ -1115,10 +1115,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                        android:drawableStart=&quot;@drawable/wehavephones_ic_lightbulb&quot;"
+        errorLine1="                        android:drawableStart=&quot;@drawable/parswow_ic_lightbulb&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="105"
             column="25"/>
     </issue>
@@ -1126,10 +1126,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableTint` instead of `android:drawableTint`"
-        errorLine1="                        android:drawableTint=&quot;@color/wehavephones_accent&quot;"
+        errorLine1="                        android:drawableTint=&quot;@color/parswow_accent&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="107"
             column="25"/>
     </issue>
@@ -1137,10 +1137,10 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableStartCompat` instead of `android:drawableStart`"
-        errorLine1="                        android:drawableStart=&quot;@drawable/wehavephones_ic_clock&quot;"
+        errorLine1="                        android:drawableStart=&quot;@drawable/parswow_ic_clock&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="157"
             column="25"/>
     </issue>
@@ -1148,25 +1148,25 @@
     <issue
         id="UseCompatTextViewDrawableXml"
         message="Use `app:drawableTint` instead of `android:drawableTint`"
-        errorLine1="                        android:drawableTint=&quot;@color/wehavephones_text_dim&quot;"
+        errorLine1="                        android:drawableTint=&quot;@color/parswow_text_dim&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="159"
             column="25"/>
     </issue>
 
     <issue
         id="StringFormatInvalid"
-        message="Format string &apos;`wehavephones_import_copy_failed`&apos; is not a valid format string so it should not be passed to `String.format`"
+        message="Format string &apos;`parswow_import_copy_failed`&apos; is not a valid format string so it should not be passed to `String.format`"
         errorLine1="                    ? getString(message, Formatter.formatFileSize(this, failure.requiredBytes),"
         errorLine2="                      ^">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/WowImportService.java"
+            file="src/parswow/java/com/parswow/mobile/WowImportService.java"
             line="135"
             column="23"/>
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="26"
             column="5"
             message="This definition does not require arguments"/>
@@ -1175,10 +1175,10 @@
     <issue
         id="Typos"
         message="Repeated word &quot;in&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;wehavephones_launch_sign_in_yourself&quot;>Battle.net is asking you to sign in. Sign in in the Battle.net window and tick \&quot;Keep me logged in\&quot; so Play can sign in by itself next time.&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_launch_sign_in_yourself&quot;>Battle.net is asking you to sign in. Sign in in the Battle.net window and tick \&quot;Keep me logged in\&quot; so Play can sign in by itself next time.&lt;/string>"
         errorLine2="                                                                                                  ^">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="334"
             column="99"/>
     </issue>
@@ -1186,10 +1186,10 @@
     <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;results&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;wehavephones_addons_results&quot;>%1$d results.&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_addons_results&quot;>%1$d results.&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="220"
             column="5"/>
     </issue>
@@ -1197,10 +1197,10 @@
     <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;addons&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;wehavephones_addons_scan_done&quot;>Scanned %1$d addons.&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_addons_scan_done&quot;>Scanned %1$d addons.&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="263"
             column="5"/>
     </issue>
@@ -1208,10 +1208,10 @@
     <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;checked&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;wehavephones_addons_check_done&quot;>Update check finished (%1$d checked).&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_addons_check_done&quot;>Update check finished (%1$d checked).&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="266"
             column="5"/>
     </issue>
@@ -1219,10 +1219,10 @@
     <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;addons&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;wehavephones_addons_update_all_done&quot;>Updated %1$d addons.&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_addons_update_all_done&quot;>Updated %1$d addons.&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="281"
             column="5"/>
     </issue>
@@ -1230,10 +1230,10 @@
     <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;launcher&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;wehavephones_launch_running_reaped&quot;>World of Warcraft is running (%1$s). Closed %2$d launcher process(es) to free memory.&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_launch_running_reaped&quot;>World of Warcraft is running (%1$s). Closed %2$d launcher process(es) to free memory.&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="342"
             column="5"/>
     </issue>
@@ -1255,7 +1255,7 @@
         errorLine1="        Paint paint = new Paint();"
         errorLine2="                      ~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/ColorPickerView.java"
+            file="src/main/java/com/parswow/widget/ColorPickerView.java"
             line="76"
             column="23"/>
     </issue>
@@ -1266,7 +1266,7 @@
         errorLine1="        Rect srcRect = new Rect(0, 0, colorFrame.getWidth(), colorFrame.getHeight());"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/ColorPickerView.java"
+            file="src/main/java/com/parswow/widget/ColorPickerView.java"
             line="83"
             column="24"/>
     </issue>
@@ -1277,7 +1277,7 @@
         errorLine1="        RectF dstRect = new RectF(startX, startY, startX + rectSize, startY + rectSize);"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/ColorPickerView.java"
+            file="src/main/java/com/parswow/widget/ColorPickerView.java"
             line="84"
             column="25"/>
     </issue>
@@ -1288,7 +1288,7 @@
         errorLine1="        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/ImagePickerView.java"
+            file="src/main/java/com/parswow/widget/ImagePickerView.java"
             line="73"
             column="23"/>
     </issue>
@@ -1299,7 +1299,7 @@
         errorLine1="        Rect srcRect = new Rect(0, 0, icon.getWidth(), icon.getHeight());"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/ImagePickerView.java"
+            file="src/main/java/com/parswow/widget/ImagePickerView.java"
             line="74"
             column="24"/>
     </issue>
@@ -1310,7 +1310,7 @@
         errorLine1="        RectF dstRect = new RectF(startX, startY, startX + rectSize, startY + rectSize);"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/ImagePickerView.java"
+            file="src/main/java/com/parswow/widget/ImagePickerView.java"
             line="75"
             column="25"/>
     </issue>
@@ -1321,7 +1321,7 @@
         errorLine1="                wakeLock.acquire();"
         errorLine2="                ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/SessionKeepAliveService.java"
+            file="src/main/java/com/parswow/SessionKeepAliveService.java"
             line="88"
             column="17"/>
     </issue>
@@ -1332,7 +1332,7 @@
         errorLine1="        wakeLock.acquire();"
         errorLine2="        ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/WowImportService.java"
+            file="src/parswow/java/com/parswow/mobile/WowImportService.java"
             line="97"
             column="9"/>
     </issue>
@@ -1343,7 +1343,7 @@
         errorLine1="            adapter.notifyDataSetChanged();"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ExternalControllerBindingsActivity.java"
+            file="src/main/java/com/parswow/ExternalControllerBindingsActivity.java"
             line="90"
             column="13"/>
     </issue>
@@ -1354,7 +1354,7 @@
         errorLine1="                notifyDataSetChanged();"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ExternalControllerBindingsActivity.java"
+            file="src/main/java/com/parswow/ExternalControllerBindingsActivity.java"
             line="191"
             column="17"/>
     </issue>
@@ -1370,7 +1370,7 @@
         id="ObsoleteSdkInt"
         message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
         <location
-            file="src/wehavephones/res/mipmap-anydpi-v26"/>
+            file="src/parswow/res/mipmap-anydpi-v26"/>
     </issue>
 
     <issue
@@ -1379,7 +1379,7 @@
         errorLine1="    private static AppUpdates instance;"
         errorLine2="            ~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/updates/AppUpdates.java"
+            file="src/parswow/java/com/parswow/mobile/updates/AppUpdates.java"
             line="31"
             column="13"/>
     </issue>
@@ -1390,7 +1390,7 @@
         errorLine1="            &lt;LinearLayout"
         errorLine2="             ~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="23"
             column="14"/>
     </issue>
@@ -1412,7 +1412,7 @@
         errorLine1="        &lt;LinearLayout"
         errorLine2="         ~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="15"
             column="10"/>
     </issue>
@@ -1445,7 +1445,7 @@
         errorLine1="    &lt;path android:fillColor=&quot;#FFFFFFFF&quot; android:pathData=&quot;M128,82a46,46,0,1,0,46,46A46.06,46.06,0,0,0,128,82Zm0,80a34,34,0,1,1,34-34A34,34,0,0,1,128,162Zm108-54.4a6,6,0,0,0-2.92-4L202.64,86.22l-.42-.71L202.1,51.2A6,6,0,0,0,200,46.64a110.12,110.12,0,0,0-36.07-20.31,6,6,0,0,0-4.84.45L128.46,43.86h-1L96.91,26.76a6,6,0,0,0-4.86-.44A109.92,109.92,0,0,0,56,46.68a6,6,0,0,0-2.12,4.55l-.16,34.34c-.14.23-.28.47-.41.71L22.91,103.57A6,6,0,0,0,20,107.62a104.81,104.81,0,0,0,0,40.78,6,6,0,0,0,2.92,4l30.42,17.33.42.71.12,34.31A6,6,0,0,0,56,209.36a110.12,110.12,0,0,0,36.07,20.31,6,6,0,0,0,4.84-.45l30.61-17.08h1l30.56,17.1A6.09,6.09,0,0,0,162,230a5.83,5.83,0,0,0,1.93-.32,109.92,109.92,0,0,0,36-20.36,6,6,0,0,0,2.12-4.55l.16-34.34c.14-.23.28-.47.41-.71l30.42-17.29a6,6,0,0,0,2.92-4.05A104.81,104.81,0,0,0,236,107.6Zm-11.25,35.79L195.32,160.1a6.07,6.07,0,0,0-2.28,2.3c-.59,1-1.21,2.11-1.86,3.14a6,6,0,0,0-.91,3.16l-.16,33.21a98.15,98.15,0,0,1-27.52,15.53L133,200.88a6,6,0,0,0-2.93-.77h-.14c-1.24,0-2.5,0-3.74,0a6,6,0,0,0-3.07.76L93.45,217.43a98,98,0,0,1-27.56-15.49l-.12-33.17a6,6,0,0,0-.91-3.16c-.64-1-1.27-2.08-1.86-3.14a6,6,0,0,0-2.27-2.3L31.3,143.4a93,93,0,0,1,0-30.79L60.68,95.9A6.07,6.07,0,0,0,63,93.6c.59-1,1.21-2.11,1.86-3.14a6,6,0,0,0,.91-3.16l.16-33.21A98.15,98.15,0,0,1,93.41,38.56L123,55.12a5.81,5.81,0,0,0,3.07.76c1.24,0,2.5,0,3.74,0a6,6,0,0,0,3.07-.76l29.65-16.56a98,98,0,0,1,27.56,15.49l.12,33.17a6,6,0,0,0,.91,3.16c.64,1,1.27,2.08,1.86,3.14a6,6,0,0,0,2.27,2.3L224.7,112.6A93,93,0,0,1,224.73,143.39Z&quot; />"
         errorLine2="                                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/drawable/wehavephones_ic_settings.xml"
+            file="src/parswow/res/drawable/parswow_ic_settings.xml"
             line="8"
             column="59"/>
     </issue>
@@ -1456,7 +1456,7 @@
         errorLine1="    &lt;path android:fillColor=&quot;#FFFFFFFF&quot; android:pathData=&quot;M208.06,184H152a8,8,0,0,0-8,8v12a36,36,0,0,0,72.05,0V192A8,8,0,0,0,208.06,184Zm-8,20a20,20,0,0,1-40,0v-4h40ZM104,160h-56a8,8,0,0,0-8,8v12A36,36,0,0,0,112,180V168A8,8,0,0,0,104,160Zm-8,20a20,20,0,0,1-40,0v-4H96ZM76,16C64.36,16,53.07,26.31,44.2,45c-13.93,29.38-18.56,73,.29,96a8,8,0,0,0,6.2,2.93h50.55a8,8,0,0,0,6.2-2.93c18.85-23,14.22-66.65.29-96C98.85,26.31,87.57,16,76,16ZM97.15,128H54.78c-11.4-18.1-7.21-52.7,3.89-76.11C65.14,38.22,72.17,32,76,32s10.82,6.22,17.3,19.89C104.36,75.3,108.55,109.9,97.15,128Zm57.61,40h50.55a8,8,0,0,0,6.2-2.93c18.85-23,14.22-66.65.29-96C202.93,50.31,191.64,40,180,40s-22.89,10.31-31.77,29c-13.93,29.38-18.56,73,.29,96A8.05,8.05,0,0,0,154.76,168Zm8-92.11C169.22,62.22,176.25,56,180,56s10.82,6.22,17.29,19.89c11.1,23.41,15.29,58,3.9,76.11H158.85C147.45,133.9,151.64,99.3,162.74,75.89Z&quot; />"
         errorLine2="                                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/drawable/wehavephones_touch_ic_footprints.xml"
+            file="src/parswow/res/drawable/parswow_touch_ic_footprints.xml"
             line="8"
             column="59"/>
     </issue>
@@ -1467,7 +1467,7 @@
         errorLine1="    &lt;path android:fillColor=&quot;#FFFFFFFF&quot; android:pathData=&quot;M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z&quot; />"
         errorLine2="                                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/drawable/wehavephones_touch_ic_gear_six.xml"
+            file="src/parswow/res/drawable/parswow_touch_ic_gear_six.xml"
             line="8"
             column="59"/>
     </issue>
@@ -1511,7 +1511,7 @@
         errorLine1="&lt;LinearLayout"
         errorLine2=" ~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="2"
             column="2"/>
     </issue>
@@ -1555,7 +1555,7 @@
         errorLine1="            android:layout_weight=&quot;1&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="104"
             column="13"/>
     </issue>
@@ -1566,7 +1566,7 @@
         errorLine1="            android:layout_weight=&quot;1&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_addons_detail.xml"
+            file="src/parswow/res/layout/fragment_addons_detail.xml"
             line="52"
             column="13"/>
     </issue>
@@ -1577,7 +1577,7 @@
         errorLine1="            android:layout_weight=&quot;1&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_diagnostics.xml"
+            file="src/parswow/res/layout/fragment_parswow_diagnostics.xml"
             line="68"
             column="13"/>
     </issue>
@@ -1639,55 +1639,55 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.color.wehavephones_background_glow` appears to be unused"
-        errorLine1="    &lt;color name=&quot;wehavephones_background_glow&quot;>#183E69&lt;/color>"
+        message="The resource `R.color.parswow_background_glow` appears to be unused"
+        errorLine1="    &lt;color name=&quot;parswow_background_glow&quot;>#183E69&lt;/color>"
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/colors.xml"
+            file="src/parswow/res/values/colors.xml"
             line="5"
             column="12"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.color.wehavephones_surface_alt` appears to be unused"
-        errorLine1="    &lt;color name=&quot;wehavephones_surface_alt&quot;>#CEDDB9&lt;/color>"
+        message="The resource `R.color.parswow_surface_alt` appears to be unused"
+        errorLine1="    &lt;color name=&quot;parswow_surface_alt&quot;>#CEDDB9&lt;/color>"
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/colors.xml"
+            file="src/parswow/res/values/colors.xml"
             line="7"
             column="12"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.color.wehavephones_hairline` appears to be unused"
-        errorLine1="    &lt;color name=&quot;wehavephones_hairline&quot;>#486B56&lt;/color>"
+        message="The resource `R.color.parswow_hairline` appears to be unused"
+        errorLine1="    &lt;color name=&quot;parswow_hairline&quot;>#486B56&lt;/color>"
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/colors.xml"
+            file="src/parswow/res/values/colors.xml"
             line="10"
             column="12"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.color.wehavephones_silver` appears to be unused"
-        errorLine1="    &lt;color name=&quot;wehavephones_silver&quot;>#BAC7D6&lt;/color>"
+        message="The resource `R.color.parswow_silver` appears to be unused"
+        errorLine1="    &lt;color name=&quot;parswow_silver&quot;>#BAC7D6&lt;/color>"
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/colors.xml"
+            file="src/parswow/res/values/colors.xml"
             line="13"
             column="12"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.color.wehavephones_info` appears to be unused"
-        errorLine1="    &lt;color name=&quot;wehavephones_info&quot;>#124F82&lt;/color>"
+        message="The resource `R.color.parswow_info` appears to be unused"
+        errorLine1="    &lt;color name=&quot;parswow_info&quot;>#124F82&lt;/color>"
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/colors.xml"
+            file="src/parswow/res/values/colors.xml"
             line="24"
             column="12"/>
     </issue>
@@ -1749,187 +1749,187 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_title&quot;>First-run setup&lt;/string>"
+        message="The resource `R.string.parswow_setup_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_title&quot;>First-run setup&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="80"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_intro` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_intro&quot;>Set up the active container, then install Battle.net, sign in, and download WoW. Each step is marked complete after it is confirmed.&lt;/string>"
+        message="The resource `R.string.parswow_setup_intro` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_intro&quot;>Set up the active container, then install Battle.net, sign in, and download WoW. Each step is marked complete after it is confirmed.&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="81"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_system_files` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_system_files&quot;>1. Ensure system files&lt;/string>"
+        message="The resource `R.string.parswow_setup_system_files` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_system_files&quot;>1. Ensure system files&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="82"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_container` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_container&quot;>2. Create / reuse WoW container&lt;/string>"
+        message="The resource `R.string.parswow_setup_container` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_container&quot;>2. Create / reuse WoW container&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="83"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_profile` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_profile&quot;>3. Apply runtime profile&lt;/string>"
+        message="The resource `R.string.parswow_setup_profile` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_profile&quot;>3. Apply runtime profile&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="84"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_shortcuts` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_shortcuts&quot;>4. Create launcher shortcuts&lt;/string>"
+        message="The resource `R.string.parswow_setup_shortcuts` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_shortcuts&quot;>4. Create launcher shortcuts&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="85"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_bnet` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_bnet&quot;>2. Install Battle.net&lt;/string>"
+        message="The resource `R.string.parswow_setup_bnet` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_bnet&quot;>2. Install Battle.net&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="86"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_run_all` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_run_all&quot;>1. Prepare container&lt;/string>"
+        message="The resource `R.string.parswow_setup_run_all` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_run_all&quot;>1. Prepare container&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="87"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_prepared` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_prepared&quot;>1. Container prepared ✓&lt;/string>"
+        message="The resource `R.string.parswow_setup_prepared` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_prepared&quot;>1. Container prepared ✓&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="88"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_bnet_complete` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_bnet_complete&quot;>2. Battle.net installed ✓&lt;/string>"
+        message="The resource `R.string.parswow_setup_bnet_complete` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_bnet_complete&quot;>2. Battle.net installed ✓&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="89"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_signin` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_signin&quot;>3. Sign in to Battle.net&lt;/string>"
+        message="The resource `R.string.parswow_setup_signin` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_signin&quot;>3. Sign in to Battle.net&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="90"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_signin_complete` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_signin_complete&quot;>3. Sign-in confirmed ✓&lt;/string>"
+        message="The resource `R.string.parswow_setup_signin_complete` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_signin_complete&quot;>3. Sign-in confirmed ✓&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="91"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_game` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_game&quot;>4. Install retail WoW&lt;/string>"
+        message="The resource `R.string.parswow_setup_game` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_game&quot;>4. Install retail WoW&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="92"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_game_complete` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_game_complete&quot;>4. WoW download complete ✓&lt;/string>"
+        message="The resource `R.string.parswow_setup_game_complete` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_game_complete&quot;>4. WoW download complete ✓&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="93"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_log_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_log_hint&quot;>Setup progress appears here.&lt;/string>"
+        message="The resource `R.string.parswow_setup_log_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_log_hint&quot;>Setup progress appears here.&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="99"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_steps` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_steps&quot;>Individual steps&lt;/string>"
+        message="The resource `R.string.parswow_setup_steps` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_steps&quot;>Individual steps&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="100"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_log_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_log_title&quot;>Progress&lt;/string>"
+        message="The resource `R.string.parswow_setup_log_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_log_title&quot;>Progress&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="101"
             column="13"/>
     </issue>
@@ -2024,11 +2024,11 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_setup_done` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_done&quot;>First-run setup finished.&lt;/string>"
+        message="The resource `R.string.parswow_setup_done` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_setup_done&quot;>First-run setup finished.&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="112"
             column="13"/>
     </issue>
@@ -2046,11 +2046,11 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_settings_resolution_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_settings_resolution_hint&quot;>The game starts at 1024x576 to leave memory for WoW. Higher resolutions, up to the native one of this screen, look sharper but use more memory. Applies at the next Play.&lt;/string>"
+        message="The resource `R.string.parswow_settings_resolution_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_settings_resolution_hint&quot;>The game starts at 1024x576 to leave memory for WoW. Higher resolutions, up to the native one of this screen, look sharper but use more memory. Applies at the next Play.&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="125"
             column="13"/>
     </issue>
@@ -2310,88 +2310,88 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_settings_background_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_settings_background_title&quot;>Switching apps&lt;/string>"
+        message="The resource `R.string.parswow_settings_background_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_settings_background_title&quot;>Switching apps&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="360"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_settings_keep_running_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_settings_keep_running_hint&quot;>Keeps WoW connected while another app is open or the screen is off, with a notification while it runs. In the background the game drops to 5 FPS but still uses battery and memory. When off, switching apps pauses the game and the server may disconnect you. Takes effect the next time the game starts.&lt;/string>"
+        message="The resource `R.string.parswow_settings_keep_running_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_settings_keep_running_hint&quot;>Keeps WoW connected while another app is open or the screen is off, with a notification while it runs. In the background the game drops to 5 FPS but still uses battery and memory. When off, switching apps pauses the game and the server may disconnect you. Takes effect the next time the game starts.&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="362"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_settings_diagnostics_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_settings_diagnostics_title&quot;>Diagnostics&lt;/string>"
+        message="The resource `R.string.parswow_settings_diagnostics_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_settings_diagnostics_title&quot;>Diagnostics&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="363"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_settings_performance_overlay_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_settings_performance_overlay_hint&quot;>Takes effect the next time the game starts.&lt;/string>"
+        message="The resource `R.string.parswow_settings_performance_overlay_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_settings_performance_overlay_hint&quot;>Takes effect the next time the game starts.&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="365"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.wehavephones_touch_menu_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wehavephones_touch_menu_title&quot;>Touch menu&lt;/string>"
+        message="The resource `R.string.parswow_touch_menu_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;parswow_touch_menu_title&quot;>Touch menu&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="476"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.style.WeHavePhonesButtonPlay` appears to be unused"
-        errorLine1="    &lt;style name=&quot;WeHavePhonesButtonPlay&quot; parent=&quot;WeHavePhonesButtonPrimary&quot;>"
+        message="The resource `R.style.ParsWowButtonPlay` appears to be unused"
+        errorLine1="    &lt;style name=&quot;ParsWowButtonPlay&quot; parent=&quot;ParsWowButtonPrimary&quot;>"
         errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/styles.xml"
+            file="src/parswow/res/values/styles.xml"
             line="131"
             column="12"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.drawable.wehavephones_frame_flat` appears to be unused"
+        message="The resource `R.drawable.parswow_frame_flat` appears to be unused"
         errorLine1="&lt;shape"
         errorLine2="^">
         <location
-            file="src/wehavephones/res/drawable/wehavephones_frame_flat.xml"
+            file="src/parswow/res/drawable/parswow_frame_flat.xml"
             line="2"
             column="1"/>
     </issue>
 
     <issue
         id="UnusedResources"
-        message="The resource `R.drawable.wehavephones_play_glyph` appears to be unused"
+        message="The resource `R.drawable.parswow_play_glyph` appears to be unused"
         errorLine1="&lt;shape"
         errorLine2="^">
         <location
-            file="src/wehavephones/res/drawable/wehavephones_play_glyph.xml"
+            file="src/parswow/res/drawable/parswow_play_glyph.xml"
             line="2"
             column="1"/>
     </issue>
@@ -2402,7 +2402,7 @@
         errorLine1="                    if (directory.getUsableSpace() &lt; requiredSpace) {"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/updates/AppUpdates.java"
+            file="src/parswow/java/com/parswow/mobile/updates/AppUpdates.java"
             line="147"
             column="35"/>
     </issue>
@@ -2413,7 +2413,7 @@
         errorLine1="                () -> destination.getParentFile().getUsableSpace());"
         errorLine2="                                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/WowFileImporter.java"
+            file="src/parswow/java/com/parswow/mobile/WowFileImporter.java"
             line="56"
             column="51"/>
     </issue>
@@ -2479,7 +2479,7 @@
         errorLine1="    &lt;LinearLayout"
         errorLine2="     ~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/main_menu_header.xml"
+            file="src/parswow/res/layout/main_menu_header.xml"
             line="7"
             column="6"/>
     </issue>
@@ -2586,10 +2586,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_bnet_downloading&quot;>Preparing the official Battle.net installer...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_setup_bnet_downloading&quot;>Preparing the official Battle.net installer...&lt;/string>"
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="109"
             column="56"/>
     </issue>
@@ -2597,10 +2597,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_running&quot;>Running first-run setup...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_setup_running&quot;>Running first-run setup...&lt;/string>"
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="111"
             column="47"/>
     </issue>
@@ -2608,10 +2608,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_setup_wine_downloading&quot;>Downloading Wine %1$s (%2$s) and installing it. This takes a few minutes...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_setup_wine_downloading&quot;>Downloading Wine %1$s (%2$s) and installing it. This takes a few minutes...&lt;/string>"
         errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="113"
             column="56"/>
     </issue>
@@ -2619,10 +2619,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_bnet_launching&quot;>Applying the Battle.net runtime profile and launching...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_bnet_launching&quot;>Applying the Battle.net runtime profile and launching...&lt;/string>"
         errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="117"
             column="48"/>
     </issue>
@@ -2663,10 +2663,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_diag_empty&quot;>Gathering diagnostics...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_diag_empty&quot;>Gathering diagnostics...&lt;/string>"
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="142"
             column="44"/>
     </issue>
@@ -2674,10 +2674,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_diag_device_checking&quot;>Checking for device updates...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_diag_device_checking&quot;>Checking for device updates...&lt;/string>"
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="145"
             column="54"/>
     </issue>
@@ -2685,10 +2685,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_driver_downloading&quot;>Downloading %1$s...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_driver_downloading&quot;>Downloading %1$s...&lt;/string>"
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="160"
             column="52"/>
     </issue>
@@ -2696,10 +2696,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_diag_memory_sampling&quot;>Sampling every 2 s while this screen is visible...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_diag_memory_sampling&quot;>Sampling every 2 s while this screen is visible...&lt;/string>"
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="168"
             column="54"/>
     </issue>
@@ -2707,10 +2707,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_stage_preparing&quot;>Preparing runtime...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_stage_preparing&quot;>Preparing runtime...&lt;/string>"
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="171"
             column="49"/>
     </issue>
@@ -2718,10 +2718,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_stage_consoleport&quot;>Installing ConsolePort %1$s for %2$s...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_stage_consoleport&quot;>Installing ConsolePort %1$s for %2$s...&lt;/string>"
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="172"
             column="51"/>
     </issue>
@@ -2740,10 +2740,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_addons_consoleport_checking&quot;>Checking ConsolePort...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_addons_consoleport_checking&quot;>Checking ConsolePort...&lt;/string>"
         errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="306"
             column="61"/>
     </issue>
@@ -2751,10 +2751,10 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;wehavephones_exit_returning&quot;>World of Warcraft closed. Returning to the menu...&lt;/string>"
+        errorLine1="    &lt;string name=&quot;parswow_exit_returning&quot;>World of Warcraft closed. Returning to the menu...&lt;/string>"
         errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/values/strings.xml"
+            file="src/parswow/res/values/strings.xml"
             line="369"
             column="48"/>
     </issue>
@@ -2777,7 +2777,7 @@
         id="IconDensities"
         message="Missing the following drawables in `drawable-xxhdpi`: wallpaper.png (found in drawable-hdpi)">
         <location
-            file="src/wehavephones/res/drawable-xxhdpi"/>
+            file="src/parswow/res/drawable-xxhdpi"/>
     </issue>
 
     <issue
@@ -2834,9 +2834,9 @@
 
     <issue
         id="IconMissingDensityFolder"
-        message="Missing density variation folders in `src/wehavephones/res`: drawable-mdpi, drawable-xhdpi">
+        message="Missing density variation folders in `src/parswow/res`: drawable-mdpi, drawable-xhdpi">
         <location
-            file="src/wehavephones/res"/>
+            file="src/parswow/res"/>
     </issue>
 
     <issue
@@ -2845,7 +2845,7 @@
         errorLine1="            &lt;Button"
         errorLine2="             ~~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="90"
             column="14"/>
     </issue>
@@ -2878,7 +2878,7 @@
         errorLine1="            android:textSize=&quot;10sp&quot; />"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="123"
             column="13"/>
     </issue>
@@ -2889,7 +2889,7 @@
         errorLine1="                    android:textSize=&quot;8sp&quot; />"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_first_run.xml"
+            file="src/parswow/res/layout/fragment_parswow_first_run.xml"
             line="46"
             column="21"/>
     </issue>
@@ -2900,7 +2900,7 @@
         errorLine1="                android:textSize=&quot;10sp&quot; />"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_first_run.xml"
+            file="src/parswow/res/layout/fragment_parswow_first_run.xml"
             line="56"
             column="17"/>
     </issue>
@@ -2911,7 +2911,7 @@
         errorLine1="                    android:textSize=&quot;10sp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_first_run.xml"
+            file="src/parswow/res/layout/fragment_parswow_first_run.xml"
             line="101"
             column="21"/>
     </issue>
@@ -2922,7 +2922,7 @@
         errorLine1="            android:textSize=&quot;10sp&quot; />"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/main_menu_header.xml"
+            file="src/parswow/res/layout/main_menu_header.xml"
             line="38"
             column="13"/>
     </issue>
@@ -2933,7 +2933,7 @@
         errorLine1="                        android:textSize=&quot;10.5sp&quot; />"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="113"
             column="25"/>
     </issue>
@@ -2999,7 +2999,7 @@
         errorLine1="    &lt;EditText"
         errorLine2="     ~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="45"
             column="6"/>
     </issue>
@@ -3120,7 +3120,7 @@
         errorLine1="public class LaunchOverlayView extends FrameLayout {"
         errorLine2="             ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/LaunchOverlayView.java"
+            file="src/parswow/java/com/parswow/mobile/LaunchOverlayView.java"
             line="31"
             column="14"/>
     </issue>
@@ -3131,7 +3131,7 @@
         errorLine1="public final class MobileTouchControlsView extends View implements MobileTouchInput.Sink, MobileTouchMenu.Host {"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="34"
             column="20"/>
     </issue>
@@ -3142,7 +3142,7 @@
         errorLine1="public class TouchpadView extends View {"
         errorLine2="             ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/TouchpadView.java"
+            file="src/main/java/com/parswow/widget/TouchpadView.java"
             line="23"
             column="14"/>
     </issue>
@@ -3153,7 +3153,7 @@
         errorLine1="    public boolean onTouchEvent(MotionEvent event) {"
         errorLine2="                   ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/InputControlsView.java"
+            file="src/main/java/com/parswow/widget/InputControlsView.java"
             line="348"
             column="20"/>
     </issue>
@@ -3164,7 +3164,7 @@
         errorLine1="    public boolean onTouchEvent(MotionEvent event) {"
         errorLine2="                   ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/LogView.java"
+            file="src/main/java/com/parswow/widget/LogView.java"
             line="207"
             column="20"/>
     </issue>
@@ -3175,7 +3175,7 @@
         errorLine1="        contentView.findViewById(R.id.BTMove).setOnTouchListener((v, event) -> {"
         errorLine2="                                                                 ^">
         <location
-            file="src/main/java/com/wehavephones/widget/MagnifierView.java"
+            file="src/main/java/com/parswow/widget/MagnifierView.java"
             line="52"
             column="66"/>
     </issue>
@@ -3186,7 +3186,7 @@
         errorLine1="    @Override public boolean onTouchEvent(MotionEvent event) {"
         errorLine2="                             ~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/java/com/wehavephones/mobile/MobileTouchControlsView.java"
+            file="src/parswow/java/com/parswow/mobile/MobileTouchControlsView.java"
             line="198"
             column="30"/>
     </issue>
@@ -3197,7 +3197,7 @@
         errorLine1="    public boolean performClick() {"
         errorLine2="                   ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/MultiSelectionComboBox.java"
+            file="src/main/java/com/parswow/widget/MultiSelectionComboBox.java"
             line="57"
             column="20"/>
     </issue>
@@ -3208,7 +3208,7 @@
         errorLine1="    public boolean onTouchEvent(MotionEvent event) {"
         errorLine2="                   ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/TouchpadView.java"
+            file="src/main/java/com/parswow/widget/TouchpadView.java"
             line="154"
             column="20"/>
     </issue>
@@ -3230,7 +3230,7 @@
         errorLine1="            &lt;ImageView"
         errorLine2="             ~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="56"
             column="14"/>
     </issue>
@@ -3241,7 +3241,7 @@
         errorLine1="            &lt;ImageView"
         errorLine2="             ~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="49"
             column="14"/>
     </issue>
@@ -3318,7 +3318,7 @@
         errorLine1="            &lt;ImageView"
         errorLine2="             ~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="20"
             column="14"/>
     </issue>
@@ -3637,7 +3637,7 @@
         errorLine1="        &lt;ImageView"
         errorLine2="         ~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/main_menu_header.xml"
+            file="src/parswow/res/layout/main_menu_header.xml"
             line="39"
             column="10"/>
     </issue>
@@ -3890,7 +3890,7 @@
         errorLine1="    &lt;EditText"
         errorLine2="     ~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="45"
             column="6"/>
     </issue>
@@ -4000,7 +4000,7 @@
         errorLine1="        else etName.setText(getString(R.string.container)+&quot;-&quot;+manager.getNextContainerId());"
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ContainerDetailFragment.java"
+            file="src/main/java/com/parswow/ContainerDetailFragment.java"
             line="123"
             column="29"/>
     </issue>
@@ -4011,7 +4011,7 @@
         errorLine1="                tvScale.setText(progress+&quot;%&quot;);"
         errorLine2="                                ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/ControlsEditorActivity.java"
+            file="src/main/java/com/parswow/ControlsEditorActivity.java"
             line="134"
             column="33"/>
     </issue>
@@ -4022,7 +4022,7 @@
         errorLine1="        ((TextView)dialog.findViewById(R.id.TVProgress)).setText(progress+&quot;%&quot;);"
         errorLine2="                                                                 ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/core/DownloadProgressDialog.java"
+            file="src/main/java/com/parswow/core/DownloadProgressDialog.java"
             line="68"
             column="66"/>
     </issue>
@@ -4033,7 +4033,7 @@
         errorLine1="                tvCursorSpeed.setText(progress+&quot;%&quot;);"
         errorLine2="                                      ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/InputControlsFragment.java"
+            file="src/main/java/com/parswow/InputControlsFragment.java"
             line="106"
             column="39"/>
     </issue>
@@ -4044,7 +4044,7 @@
         errorLine1="                tvUiOpacity.setText(progress+&quot;%&quot;);"
         errorLine2="                                    ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/InputControlsFragment.java"
+            file="src/main/java/com/parswow/InputControlsFragment.java"
             line="135"
             column="37"/>
     </issue>
@@ -4055,7 +4055,7 @@
         errorLine1="                ((TextView)itemView.findViewById(R.id.TVSubtitle)).setText(controllerBindingCount+&quot; &quot;+bindingsText);"
         errorLine2="                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/InputControlsFragment.java"
+            file="src/main/java/com/parswow/InputControlsFragment.java"
             line="335"
             column="76"/>
     </issue>
@@ -4066,7 +4066,7 @@
         errorLine1="        textView.setText((int)(value * 100)+&quot;%&quot;);"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/widget/MagnifierView.java"
+            file="src/main/java/com/parswow/widget/MagnifierView.java"
             line="95"
             column="26"/>
     </issue>
@@ -4077,7 +4077,7 @@
         errorLine1="            ((TextView)dialog.findViewById(R.id.TVAppVersion)).setText(getString(R.string.version)+&quot; &quot;+pInfo.versionName);"
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/MainActivity.java"
+            file="src/main/java/com/parswow/MainActivity.java"
             line="202"
             column="72"/>
     </issue>
@@ -4088,7 +4088,7 @@
         errorLine1="                tvCursorSpeed.setText(progress+&quot;%&quot;);"
         errorLine2="                                      ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/SettingsFragment.java"
+            file="src/main/java/com/parswow/SettingsFragment.java"
             line="134"
             column="39"/>
     </issue>
@@ -4099,7 +4099,7 @@
         errorLine1="        etVersion.setText(&quot;Wine &quot;+wineInfo.version+(wineInfo.subversion != null ? &quot; (&quot;+wineInfo.subversion+&quot;)&quot; : &quot;&quot;));"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/SettingsFragment.java"
+            file="src/main/java/com/parswow/SettingsFragment.java"
             line="288"
             column="27"/>
     </issue>
@@ -4110,7 +4110,7 @@
         errorLine1="        etVersion.setText(&quot;Wine &quot;+wineInfo.version+(wineInfo.subversion != null ? &quot; (&quot;+wineInfo.subversion+&quot;)&quot; : &quot;&quot;));"
         errorLine2="                          ~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/SettingsFragment.java"
+            file="src/main/java/com/parswow/SettingsFragment.java"
             line="288"
             column="27"/>
     </issue>
@@ -4121,7 +4121,7 @@
         errorLine1="            tvUsedSpace.setText(progress+&quot;%&quot;);"
         errorLine2="                                ~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/contentdialog/StorageInfoDialog.java"
+            file="src/main/java/com/parswow/contentdialog/StorageInfoDialog.java"
             line="48"
             column="33"/>
     </issue>
@@ -4132,7 +4132,7 @@
         errorLine1="                ((TextView)itemView.findViewById(R.id.TVName)).setText(processInfo.name+(processInfo.wow64Process ? &quot; *32&quot; : &quot;&quot;));"
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/winhandler/TaskManagerDialog.java"
+            file="src/main/java/com/parswow/winhandler/TaskManagerDialog.java"
             line="155"
             column="72"/>
     </issue>
@@ -4143,7 +4143,7 @@
         errorLine1="            textView.setText(clockSpeeds[i]+&quot;/&quot;+clockSpeed+&quot; MHz&quot;);"
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/winhandler/TaskManagerDialog.java"
+            file="src/main/java/com/parswow/winhandler/TaskManagerDialog.java"
             line="194"
             column="30"/>
     </issue>
@@ -4154,7 +4154,7 @@
         errorLine1="            textView.setText(clockSpeeds[i]+&quot;/&quot;+clockSpeed+&quot; MHz&quot;);"
         errorLine2="                                                           ~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/winhandler/TaskManagerDialog.java"
+            file="src/main/java/com/parswow/winhandler/TaskManagerDialog.java"
             line="194"
             column="60"/>
     </issue>
@@ -4165,7 +4165,7 @@
         errorLine1="        tvCPUTitle.setText(&quot;CPU (&quot;+cpuUsagePercent+&quot;%)&quot;);"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/winhandler/TaskManagerDialog.java"
+            file="src/main/java/com/parswow/winhandler/TaskManagerDialog.java"
             line="203"
             column="28"/>
     </issue>
@@ -4176,7 +4176,7 @@
         errorLine1="        tvCPUTitle.setText(&quot;CPU (&quot;+cpuUsagePercent+&quot;%)&quot;);"
         errorLine2="                           ~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/winhandler/TaskManagerDialog.java"
+            file="src/main/java/com/parswow/winhandler/TaskManagerDialog.java"
             line="203"
             column="28"/>
     </issue>
@@ -4187,7 +4187,7 @@
         errorLine1="        tvMemoryTitle.setText(activity.getString(R.string.memory)+&quot; (&quot;+memUsagePercent+&quot;%)&quot;);"
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/winhandler/TaskManagerDialog.java"
+            file="src/main/java/com/parswow/winhandler/TaskManagerDialog.java"
             line="214"
             column="31"/>
     </issue>
@@ -4198,7 +4198,7 @@
         errorLine1="        tvMemoryInfo.setText(StringUtils.formatBytes(usedMem, false)+&quot;/&quot;+StringUtils.formatBytes(memoryInfo.totalMem));"
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wehavephones/winhandler/TaskManagerDialog.java"
+            file="src/main/java/com/parswow/winhandler/TaskManagerDialog.java"
             line="217"
             column="30"/>
     </issue>
@@ -4319,7 +4319,7 @@
         errorLine1="                    android:paddingRight=&quot;40dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="70"
             column="21"/>
     </issue>
@@ -4330,7 +4330,7 @@
         errorLine1="                    android:paddingLeft=&quot;4dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="38"
             column="21"/>
     </issue>
@@ -4341,7 +4341,7 @@
         errorLine1="        android:paddingRight=&quot;8dp&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_addons_detail.xml"
+            file="src/parswow/res/layout/fragment_addons_detail.xml"
             line="18"
             column="9"/>
     </issue>
@@ -4407,7 +4407,7 @@
         errorLine1="    android:paddingLeft=&quot;4dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_group.xml"
+            file="src/parswow/res/layout/parswow_addon_group.xml"
             line="5"
             column="5"/>
     </issue>
@@ -4418,7 +4418,7 @@
         errorLine1="                android:paddingLeft=&quot;4dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="28"
             column="17"/>
     </issue>
@@ -4429,7 +4429,7 @@
         errorLine1="                android:paddingRight=&quot;10dp&quot;>"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="29"
             column="17"/>
     </issue>
@@ -4440,7 +4440,7 @@
         errorLine1="                    android:paddingRight=&quot;40dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="70"
             column="21"/>
     </issue>
@@ -4451,7 +4451,7 @@
         errorLine1="                    android:layout_marginRight=&quot;20dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="78"
             column="21"/>
     </issue>
@@ -4462,7 +4462,7 @@
         errorLine1="                android:paddingLeft=&quot;14dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="123"
             column="17"/>
     </issue>
@@ -4473,7 +4473,7 @@
         errorLine1="                android:paddingRight=&quot;12dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_addons.xml"
+            file="src/parswow/res/layout/activity_addons.xml"
             line="124"
             column="17"/>
     </issue>
@@ -4484,7 +4484,7 @@
         errorLine1="                    android:paddingLeft=&quot;4dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/activity_wehavephones.xml"
+            file="src/parswow/res/layout/activity_parswow.xml"
             line="38"
             column="21"/>
     </issue>
@@ -4517,7 +4517,7 @@
         errorLine1="                android:layout_marginRight=&quot;8dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="25"
             column="17"/>
     </issue>
@@ -4539,7 +4539,7 @@
         errorLine1="            android:gravity=&quot;right&quot;>"
         errorLine2="                             ~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="74"
             column="30"/>
     </issue>
@@ -4561,7 +4561,7 @@
         errorLine1="                android:layout_marginLeft=&quot;8dp&quot; />"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/content_dialog.xml"
+            file="src/parswow/res/layout/content_dialog.xml"
             line="98"
             column="17"/>
     </issue>
@@ -4660,7 +4660,7 @@
         errorLine1="        android:paddingRight=&quot;8dp&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_addons_detail.xml"
+            file="src/parswow/res/layout/fragment_addons_detail.xml"
             line="18"
             column="9"/>
     </issue>
@@ -4671,7 +4671,7 @@
         errorLine1="            android:layout_marginLeft=&quot;8dp&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_diagnostics.xml"
+            file="src/parswow/res/layout/fragment_parswow_diagnostics.xml"
             line="28"
             column="13"/>
     </issue>
@@ -4682,7 +4682,7 @@
         errorLine1="            android:layout_marginLeft=&quot;8dp&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_diagnostics.xml"
+            file="src/parswow/res/layout/fragment_parswow_diagnostics.xml"
             line="36"
             column="13"/>
     </issue>
@@ -4693,7 +4693,7 @@
         errorLine1="            android:layout_marginLeft=&quot;8dp&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_diagnostics.xml"
+            file="src/parswow/res/layout/fragment_parswow_diagnostics.xml"
             line="44"
             column="13"/>
     </issue>
@@ -4704,7 +4704,7 @@
         errorLine1="            android:layout_marginLeft=&quot;8dp&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_diagnostics.xml"
+            file="src/parswow/res/layout/fragment_parswow_diagnostics.xml"
             line="52"
             column="13"/>
     </issue>
@@ -4715,7 +4715,7 @@
         errorLine1="            android:layout_marginRight=&quot;9dp&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_diagnostics.xml"
+            file="src/parswow/res/layout/fragment_parswow_diagnostics.xml"
             line="67"
             column="13"/>
     </issue>
@@ -4726,7 +4726,7 @@
         errorLine1="            android:layout_marginLeft=&quot;9dp&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_diagnostics.xml"
+            file="src/parswow/res/layout/fragment_parswow_diagnostics.xml"
             line="96"
             column="13"/>
     </issue>
@@ -4737,7 +4737,7 @@
         errorLine1="                android:layout_marginRight=&quot;12dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_first_run.xml"
+            file="src/parswow/res/layout/fragment_parswow_first_run.xml"
             line="25"
             column="17"/>
     </issue>
@@ -4748,7 +4748,7 @@
         errorLine1="                android:layout_marginRight=&quot;16dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_first_run.xml"
+            file="src/parswow/res/layout/fragment_parswow_first_run.xml"
             line="82"
             column="17"/>
     </issue>
@@ -4759,7 +4759,7 @@
         errorLine1="                android:layout_marginLeft=&quot;16dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_first_run.xml"
+            file="src/parswow/res/layout/fragment_parswow_first_run.xml"
             line="125"
             column="17"/>
     </issue>
@@ -4770,7 +4770,7 @@
         errorLine1="                android:layout_marginLeft=&quot;14dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="58"
             column="17"/>
     </issue>
@@ -4781,7 +4781,7 @@
         errorLine1="                android:layout_marginLeft=&quot;10dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="83"
             column="17"/>
     </issue>
@@ -4792,7 +4792,7 @@
         errorLine1="                android:layout_marginRight=&quot;10dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="105"
             column="17"/>
     </issue>
@@ -4803,7 +4803,7 @@
         errorLine1="                    android:layout_marginLeft=&quot;12dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="122"
             column="21"/>
     </issue>
@@ -4814,7 +4814,7 @@
         errorLine1="                android:layout_marginLeft=&quot;12dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="155"
             column="17"/>
     </issue>
@@ -4825,7 +4825,7 @@
         errorLine1="                    android:layout_marginLeft=&quot;14dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="190"
             column="21"/>
     </issue>
@@ -4836,7 +4836,7 @@
         errorLine1="                    android:paddingLeft=&quot;12dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="193"
             column="21"/>
     </issue>
@@ -4847,7 +4847,7 @@
         errorLine1="                    android:paddingRight=&quot;8dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="194"
             column="21"/>
     </issue>
@@ -4858,7 +4858,7 @@
         errorLine1="                        android:layout_marginLeft=&quot;6dp&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_home.xml"
+            file="src/parswow/res/layout/fragment_parswow_home.xml"
             line="215"
             column="25"/>
     </issue>
@@ -4869,7 +4869,7 @@
         errorLine1="                android:layout_marginRight=&quot;12dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_settings.xml"
+            file="src/parswow/res/layout/fragment_parswow_settings.xml"
             line="36"
             column="17"/>
     </issue>
@@ -4880,7 +4880,7 @@
         errorLine1="                android:layout_marginLeft=&quot;12dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_settings.xml"
+            file="src/parswow/res/layout/fragment_parswow_settings.xml"
             line="75"
             column="17"/>
     </issue>
@@ -4891,7 +4891,7 @@
         errorLine1="                    android:layout_marginLeft=&quot;24dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_settings.xml"
+            file="src/parswow/res/layout/fragment_parswow_settings.xml"
             line="112"
             column="21"/>
     </issue>
@@ -4902,7 +4902,7 @@
         errorLine1="                    android:layout_marginLeft=&quot;56dp&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_settings.xml"
+            file="src/parswow/res/layout/fragment_parswow_settings.xml"
             line="116"
             column="21"/>
     </issue>
@@ -4913,7 +4913,7 @@
         errorLine1="                        android:layout_marginLeft=&quot;10dp&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_setup.xml"
+            file="src/parswow/res/layout/fragment_parswow_setup.xml"
             line="119"
             column="25"/>
     </issue>
@@ -4924,7 +4924,7 @@
         errorLine1="                android:layout_marginLeft=&quot;24dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_setup.xml"
+            file="src/parswow/res/layout/fragment_parswow_setup.xml"
             line="129"
             column="17"/>
     </issue>
@@ -4935,7 +4935,7 @@
         errorLine1="                android:layout_marginLeft=&quot;24dp&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/fragment_wehavephones_setup.xml"
+            file="src/parswow/res/layout/fragment_parswow_setup.xml"
             line="178"
             column="17"/>
     </issue>
@@ -5210,7 +5210,7 @@
         errorLine1="    android:paddingLeft=&quot;12dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_app_row.xml"
+            file="src/parswow/res/layout/parswow_addon_app_row.xml"
             line="11"
             column="5"/>
     </issue>
@@ -5221,7 +5221,7 @@
         errorLine1="    android:paddingRight=&quot;10dp&quot;>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_app_row.xml"
+            file="src/parswow/res/layout/parswow_addon_app_row.xml"
             line="12"
             column="5"/>
     </issue>
@@ -5232,7 +5232,7 @@
         errorLine1="    android:paddingLeft=&quot;4dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_group.xml"
+            file="src/parswow/res/layout/parswow_addon_group.xml"
             line="5"
             column="5"/>
     </issue>
@@ -5243,7 +5243,7 @@
         errorLine1="    android:paddingLeft=&quot;12dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_product_item.xml"
+            file="src/parswow/res/layout/parswow_addon_product_item.xml"
             line="9"
             column="5"/>
     </issue>
@@ -5254,7 +5254,7 @@
         errorLine1="    android:paddingRight=&quot;30dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_product_item.xml"
+            file="src/parswow/res/layout/parswow_addon_product_item.xml"
             line="10"
             column="5"/>
     </issue>
@@ -5265,7 +5265,7 @@
         errorLine1="    android:paddingLeft=&quot;4dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_row.xml"
+            file="src/parswow/res/layout/parswow_addon_row.xml"
             line="14"
             column="5"/>
     </issue>
@@ -5276,7 +5276,7 @@
         errorLine1="    android:paddingRight=&quot;8dp&quot;>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_row.xml"
+            file="src/parswow/res/layout/parswow_addon_row.xml"
             line="15"
             column="5"/>
     </issue>
@@ -5287,7 +5287,7 @@
         errorLine1="    android:paddingLeft=&quot;12dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_search_row.xml"
+            file="src/parswow/res/layout/parswow_addon_search_row.xml"
             line="14"
             column="5"/>
     </issue>
@@ -5298,7 +5298,7 @@
         errorLine1="    android:paddingRight=&quot;8dp&quot;>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_addon_search_row.xml"
+            file="src/parswow/res/layout/parswow_addon_search_row.xml"
             line="15"
             column="5"/>
     </issue>
@@ -5309,7 +5309,7 @@
         errorLine1="    android:paddingLeft=&quot;12dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_game_version_item.xml"
+            file="src/parswow/res/layout/parswow_game_version_item.xml"
             line="9"
             column="5"/>
     </issue>
@@ -5320,7 +5320,7 @@
         errorLine1="    android:paddingRight=&quot;36dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_game_version_item.xml"
+            file="src/parswow/res/layout/parswow_game_version_item.xml"
             line="10"
             column="5"/>
     </issue>
@@ -5331,7 +5331,7 @@
         errorLine1="        android:layout_marginLeft=&quot;12dp&quot;"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_game_version_item.xml"
+            file="src/parswow/res/layout/parswow_game_version_item.xml"
             line="21"
             column="9"/>
     </issue>
@@ -5342,7 +5342,7 @@
         errorLine1="    android:layout_marginLeft=&quot;14dp&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_note.xml"
+            file="src/parswow/res/layout/parswow_launch_note.xml"
             line="6"
             column="5"/>
     </issue>
@@ -5353,7 +5353,7 @@
         errorLine1="            android:layout_marginLeft=&quot;10dp&quot;"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_note.xml"
+            file="src/parswow/res/layout/parswow_launch_note.xml"
             line="31"
             column="13"/>
     </issue>
@@ -5364,7 +5364,7 @@
         errorLine1="                        android:layout_marginLeft=&quot;12dp&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="54"
             column="25"/>
     </issue>
@@ -5375,7 +5375,7 @@
         errorLine1="                        android:layout_marginLeft=&quot;10dp&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="83"
             column="25"/>
     </issue>
@@ -5386,7 +5386,7 @@
         errorLine1="                        android:layout_marginLeft=&quot;16dp&quot;"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/wehavephones/res/layout/wehavephones_launch_overlay.xml"
+            file="src/parswow/res/layout/parswow_launch_overlay.xml"
             line="156"
             column="25"/>
     </issue>

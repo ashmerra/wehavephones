@@ -20,7 +20,7 @@ Set `REQUIRED_CLIENT_FILE` in `ServerConfig.java` to a file only your client has
 `Data/patch-P.MPQ`). Empty = any 4.3.4 client with Data + Wow.exe is accepted.
 
 ## Tuning without a rebuild
-`files/wehavephones/server-config.json` in the app's private storage may hold only
+`files/parswow/server-config.json` in the app's private storage may hold only
 `{"gxApi":"d3d9|d3d11|opengl","autoLoginDelaySeconds":25}`.
 
 ## Limits (be honest with yourself)
