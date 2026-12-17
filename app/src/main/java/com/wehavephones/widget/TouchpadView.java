@@ -48,6 +48,9 @@ public class TouchpadView extends View {
     private final Finger[] fingers = new Finger[MAX_FINGERS];
     private byte numFingers = 0;
     private float sensitivity = 1.0f;
+    private int capturedMouseButtons = 0;
+    private float capturedMouseRemainderX = 0;
+    private float capturedMouseRemainderY = 0;
     private boolean pointerButtonLeftEnabled = true;
     private boolean pointerButtonRightEnabled = true;
     private Finger fingerPointerButtonLeft;
@@ -711,20 +714,82 @@ public class TouchpadView extends View {
                     handled = true;
                     break;
                 case MotionEvent.ACTION_SCROLL:
-                    float scrollY = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
-                    if (scrollY <= -1.0f) {
-                        xServer.injectPointerButtonPress(Pointer.Button.BUTTON_SCROLL_DOWN);
-                        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_SCROLL_DOWN);
-                    }
-                    else if (scrollY >= 1.0f) {
-                        xServer.injectPointerButtonPress(Pointer.Button.BUTTON_SCROLL_UP);
-                        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_SCROLL_UP);
-                    }
+                    injectScroll(event.getAxisValue(MotionEvent.AXIS_VSCROLL));
                     handled = true;
                     break;
             }
         }
         return handled;
+    }
+
+    /**
+     * A raw event from a mouse held by pointer capture: its X and Y are movement
+     * deltas, so the guest cursor and camera turns are not limited by the screen edge.
+     */
+    public boolean onCapturedMouseEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_SCROLL) {
+            injectScroll(event.getAxisValue(MotionEvent.AXIS_VSCROLL));
+            return true;
+        }
+        if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_HOVER_MOVE
+                || action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP) {
+            float dx = event.getX();
+            float dy = event.getY();
+            for (int i = 0; i < event.getHistorySize(); i++) {
+                dx += event.getHistoricalX(i);
+                dy += event.getHistoricalY(i);
+            }
+            moveCapturedMouse(dx, dy);
+        }
+        updateCapturedMouseButtons(event.getButtonState());
+        return true;
+    }
+
+    private void moveCapturedMouse(float dx, float dy) {
+        capturedMouseRemainderX += dx * sensitivity;
+        capturedMouseRemainderY += dy * sensitivity;
+        int moveX = (int)capturedMouseRemainderX;
+        int moveY = (int)capturedMouseRemainderY;
+        if (moveX == 0 && moveY == 0) return;
+        capturedMouseRemainderX -= moveX;
+        capturedMouseRemainderY -= moveY;
+        if (xServer.isRelativeMouseMovement()) {
+            xServer.getWinHandler().mouseEvent(MouseEventFlags.MOVE, moveX, moveY, 0);
+        }
+        else xServer.injectPointerMoveDelta(moveX, moveY);
+    }
+
+    private void updateCapturedMouseButtons(int buttonState) {
+        updateCapturedMouseButton(buttonState, MotionEvent.BUTTON_PRIMARY, Pointer.Button.BUTTON_LEFT);
+        updateCapturedMouseButton(buttonState, MotionEvent.BUTTON_SECONDARY, Pointer.Button.BUTTON_RIGHT);
+        updateCapturedMouseButton(buttonState, MotionEvent.BUTTON_TERTIARY, Pointer.Button.BUTTON_MIDDLE);
+        capturedMouseButtons = buttonState;
+    }
+
+    private void updateCapturedMouseButton(int buttonState, int androidButton, Pointer.Button button) {
+        boolean down = (buttonState & androidButton) != 0;
+        boolean wasDown = (capturedMouseButtons & androidButton) != 0;
+        if (down && !wasDown) xServer.injectPointerButtonPress(button);
+        else if (!down && wasDown) xServer.injectPointerButtonRelease(button);
+    }
+
+    /** Releases buttons held through the capture, so a drag does not stay pressed when it ends. */
+    public void releaseCapturedMouseButtons() {
+        updateCapturedMouseButtons(0);
+        capturedMouseRemainderX = 0;
+        capturedMouseRemainderY = 0;
+    }
+
+    private void injectScroll(float scrollY) {
+        if (scrollY <= -1.0f) {
+            xServer.injectPointerButtonPress(Pointer.Button.BUTTON_SCROLL_DOWN);
+            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_SCROLL_DOWN);
+        }
+        else if (scrollY >= 1.0f) {
+            xServer.injectPointerButtonPress(Pointer.Button.BUTTON_SCROLL_UP);
+            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_SCROLL_UP);
+        }
     }
 
     public float[] computeDeltaPoint(float lastX, float lastY, float x, float y) {

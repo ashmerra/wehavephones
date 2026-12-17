@@ -76,6 +76,7 @@ import com.wehavephones.inputcontrols.GamepadState;
 import com.wehavephones.math.Mathf;
 import com.wehavephones.renderer.GLRenderer;
 import com.wehavephones.renderer.GPUImage;
+import com.wehavephones.widget.ExternalMouseCapture;
 import com.wehavephones.widget.FrameRating;
 import com.wehavephones.widget.ImeBridgeEditText;
 import com.wehavephones.widget.InputControlsView;
@@ -160,6 +161,7 @@ import java.util.concurrent.Executors;
     private boolean sessionHidden;
     private InputControlsView inputControlsView;
     private TouchpadView touchpadView;
+    private ExternalMouseCapture externalMouseCapture;
     private XEnvironment environment;
     private DrawerLayout drawerLayout;
     private ContainerManager containerManager;
@@ -1051,6 +1053,10 @@ import java.util.concurrent.Executors;
         boolean icpTapDragMouseGestureEnabled = container != null &&
                 "1".equals(container.getExtra(Container.EXTRA_ICP_TAP_DRAG_MOUSE_GESTURE, "0"));
         touchpadView.setTapDragMouseModeEnabled(icpTapDragMouseGestureEnabled);
+        if (!(this instanceof XrActivity)) {
+            externalMouseCapture = new ExternalMouseCapture(getWindow(), drawerLayout, xServerView, touchpadView,
+                    preferences.getBoolean("capture_external_mouse", true));
+        }
         touchpadView.setFourFingersTapCallback(() -> {
             if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
         });
@@ -1312,6 +1318,13 @@ import java.util.concurrent.Executors;
             if (battleNetSignInShown && !wowImeFocused) showSoftKeyboard("battle_net_sign_in");
         }
         if (hasFocus && imeBridgeView != null && imeBridgeView.hasFocus()) requestImeKeyboard(imeBridgeView);
+        if (externalMouseCapture != null) externalMouseCapture.onWindowFocusChanged(hasFocus);
+    }
+
+    @Override
+    public void onPointerCaptureChanged(boolean hasCapture) {
+        super.onPointerCaptureChanged(hasCapture);
+        if (externalMouseCapture != null) externalMouseCapture.onPointerCaptureChanged(hasCapture);
     }
 
     @Override
@@ -1858,6 +1871,7 @@ import java.util.concurrent.Executors;
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (externalMouseCapture != null) externalMouseCapture.onPointerEvent(event);
         boolean handledByWinHandler = winHandler.onGenericMotionEvent(event);
         if (handledByWinHandler) SessionInputExtras.onControllerInput(this);
         return WinHandler.dispatchGenericMotion(handledByWinHandler,
