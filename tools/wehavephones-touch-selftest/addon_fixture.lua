@@ -1382,6 +1382,24 @@ do
 end
 assert(objects.WeHavePhonesTouchPointerRest.visible and objects.WeHavePhonesTouchPointerRest.mouse
     and objects.WeHavePhonesTouchPointerRest.point[1]=="TOPLEFT","a blank frame catches the pointer after camera drags")
+do
+    local home=objects.WeHavePhonesTouchPointerHome
+    home.scripts.OnUpdate(home)
+    assert(home.point[1]=="CENTER" and not home.mouse,"the middle of the screen takes touches outside camera drags")
+    local clicks
+    home.SetMouseClickEnabled=function(_,on) clicks=on end
+    MouselookStart()
+    home.scripts.OnUpdate(home)
+    assert(clicks==false,"clicks pass through the blank frame to the world")
+    assert(home.mouse,"a blank frame waits for the pointer in the middle during a camera drag")
+    MouselookStop()
+    clock=clock+.2
+    home.scripts.OnUpdate(home)
+    assert(home.mouse,"the blank frame catches the pointer when the drag ends")
+    clock=clock+.2
+    home.scripts.OnUpdate(home)
+    assert(not home.mouse,"the middle takes touches again after the drag")
+end
 edit(ActionButton1)
 assert(objects.WeHavePhonesTouchEditor.visible and actions[1][2]==101)
 assert(objects.WeHavePhonesTouchChoice1.entry.name:find("Spell 1"))

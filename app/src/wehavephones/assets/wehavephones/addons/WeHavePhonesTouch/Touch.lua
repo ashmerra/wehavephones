@@ -833,10 +833,31 @@ local function ShowPointerRest(show)
         pointerRest:SetFrameStrata("TOOLTIP")
         pointerRest:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
         pointerRest:EnableMouse(true)
+        -- Mouselook starts with the pointer near the middle of the screen, which leaves it room to
+        -- move every way, and WoW puts it back there when it ends. The first movement can arrive
+        -- before mouselook starts, so the spot varies. A second blank frame covers that area until
+        -- the app moves the pointer to the corner. It only stops hovering: clicks pass through, so
+        -- a tap that ends the drag still reaches the world.
+        local home = CreateFrame("Frame", "WeHavePhonesTouchPointerHome", pointerRest)
+        home:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        home:EnableMouse(false)
+        local catching, lastLook = false, 0
+        home:SetScript("OnUpdate", function()
+            if IsMouselooking() then lastLook = GetTime() end
+            local catch = lastLook > 0 and GetTime() - lastLook < .3
+            if catch ~= catching then
+                catching = catch
+                home:EnableMouse(catch)
+                if catch and home.SetMouseClickEnabled then home:SetMouseClickEnabled(false) end
+            end
+        end)
+        pointerRest.home = home
     end
     if not pointerRest then return end
     -- At least 8 game pixels at any interface size.
-    pointerRest:SetSize(8/pointerRest:GetEffectiveScale(), 8/pointerRest:GetEffectiveScale())
+    local size = 8/pointerRest:GetEffectiveScale()
+    pointerRest:SetSize(size, size)
+    pointerRest.home:SetSize(size*40, size*40)
     pointerRest:SetShown(show)
 end
 

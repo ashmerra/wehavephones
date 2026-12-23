@@ -424,8 +424,9 @@ one, so a short drag never right-clicks an NPC in the middle of the screen and
 opens its dialog. Tapping a spell releases an active camera grab so WoW can
 receive an absolute click.
 Moving the camera finger again resumes looking. A camera drag starts with the
-pointer on a small blank frame in the top-left corner, and WoW returns it there
-when the drag ends. Lifting the finger near an NPC shows no tooltip, and nothing
+pointer in the middle of the screen, so it can move every way, and WoW returns
+it there when the drag ends. A blank frame keeps it off the world there for a moment without blocking taps,
+then it rests on another one in the top-left corner. Lifting the finger near an NPC shows no tooltip, and nothing
 walking through the middle of the screen later shows one or takes a click. A pinch or scroll never
 produces a leftover click when its fingers lift.
 

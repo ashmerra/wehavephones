@@ -1765,10 +1765,10 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         if (down) {
             cameraScale = .65f * (WeHavePhonesConfig.getMobileTouchCameraSensitivity(getContext()) / 100f);
             cameraRemainderX = cameraRemainderY = 0;
-            // WoW puts the pointer back where mouselook began when it ends. Starting on the
-            // touch addon's blank frame keeps it off the world, so nothing near the middle of
-            // the screen shows a tooltip when the finger lifts.
-            xServer.injectPointerMove(POINTER_REST, POINTER_REST);
+            // WoW turns by how far the pointer moves from here each frame, so it needs room every
+            // way. Near an edge, turns toward that edge are lost. WoW puts the pointer back here
+            // at the end, where the touch addon's blank frame keeps tooltips away.
+            xServer.injectPointerMove(xServer.screenInfo.width / 2, xServer.screenInfo.height / 2);
             xServer.injectKeyPress(MOUSELOOK_KEY);
         } else {
             xServer.injectKeyRelease(MOUSELOOK_KEY);
@@ -1780,8 +1780,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     /**
      * A pointer left over the world shows the tooltip of anything that walks under it, and a later
      * click lands on it. The touch addon keeps a small blank frame in the top-left corner for the
-     * pointer to rest on, and a camera drag returns it there in case WoW put it elsewhere. The
-     * wait lets WoW finish ending its mouselook first. A touch that placed the pointer since the
+     * pointer to rest on, and a camera drag moves it there when it ends. The wait lets WoW finish ending its mouselook first. A touch that placed the pointer since the
      * drag ended keeps it.
      */
     private final Runnable restPointer = this::restPointer;
