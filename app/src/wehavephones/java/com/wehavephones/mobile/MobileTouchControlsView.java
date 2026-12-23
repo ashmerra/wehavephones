@@ -98,6 +98,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private int stickPointer = -1;
     private XKeycode nextModifier, heldModifier;
     private final Runnable holdCheck;
+    private boolean runLockArmed;
     private boolean diving;
     private boolean toolbarCollapsed;
     private int handlePointer = -1;
@@ -165,6 +166,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         menu = new MobileTouchMenu(activity, this);
         setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentDescription(activity.getString(R.string.wehavephones_settings_mobile_touch));
+        // Android drops every performHapticFeedback call on this view while this is off.
+        setHapticFeedbackEnabled(WeHavePhonesConfig.isMobileTouchHaptics(activity));
         setVisibility(GONE);
     }
 
@@ -504,6 +507,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                     grabY = editDownY - bounds.centerY();
                 }
             }
+            if (editTarget != -1) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         } else if (action == MotionEvent.ACTION_MOVE && editTarget >= 0 && editTarget <= WHEEL_CONTROL) {
             int pointer = event.findPointerIndex(editPointer);
             if (pointer != -1) dragControl(event.getX(pointer), event.getY(pointer));
@@ -575,6 +579,19 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         return MobileTouchInput.Zone.UI;
     }
 
+    /** Native keys vibrate when pressed. Taps on the game vibrate when they click. */
+    private static boolean isKey(MobileTouchInput.Zone zone) {
+        return zone != MobileTouchInput.Zone.STICK && zone != MobileTouchInput.Zone.CAMERA
+                && zone != MobileTouchInput.Zone.UI && zone != MobileTouchInput.Zone.WHEEL;
+    }
+
+    /** Vibrates once when the auto run target turns blue, so the thumb knows it can let go. */
+    private void checkRunLock() {
+        boolean armed = input.isRunLockArmed();
+        if (armed && !runLockArmed) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        runLockArmed = armed;
+    }
+
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (event.isFromSource(InputDevice.SOURCE_MOUSE)) return false;
         if (editing) return editTouch(event);
@@ -617,6 +634,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                         stickY = knobY = event.getY(index);
                     }
                 }
+                if (isKey(zone)) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 input.down(id, zone, event.getX(index), event.getY(index), SystemClock.uptimeMillis());
                 postDelayed(holdCheck, MobileTouchInput.HOLD_MS);
                 break;
@@ -661,6 +679,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 cancelTouches();
                 break;
         }
+        checkRunLock();
         invalidate();
         return true;
     }
@@ -673,6 +692,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         }
         long now = SystemClock.uptimeMillis();
         input.advanceTime(now);
+        checkRunLock();
         boolean animating = input.isRunLockPending();
         boolean menus = input.isUiMode();
         if (menus && !toolbarCollapsed) drawModeBadge(canvas);
@@ -1276,6 +1296,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 if (down) {
                     RectF target = buttons[MobileTouchLayout.TARGET];
                     pulse(target.centerX(), target.centerY());
+                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 }
                 break;
             case RING_NEXT:
@@ -1320,6 +1341,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         rippleX = x;
         rippleY = y;
         rippleAt = SystemClock.uptimeMillis();
+        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         pressModifier();
         xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
         xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
@@ -1357,6 +1379,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     @Override public void contextClick(float x, float y) {
         if (!position(x, y)) return;
         pulse(x, y);
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         pressModifier();
         xServer.injectPointerButtonPress(Pointer.Button.BUTTON_RIGHT);
         xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
@@ -1458,6 +1481,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     }
 
     @Override public void run(MobileTouchMenu.Action action) {
+        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         // Let the game window regain focus before the bindings arrive.
         postDelayed(() -> runAction(action), 180);
     }
@@ -1468,6 +1492,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 return WeHavePhonesConfig.getMobileTouchScale(getContext()) == action.arg / 100f;
             case WHEEL: return WeHavePhonesConfig.isMobileTouchWheel(getContext());
             case FLOATING_STICK: return WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
+            case HAPTICS: return WeHavePhonesConfig.isMobileTouchHaptics(getContext());
             case EXTRA_BAR: return WeHavePhonesConfig.isMobileTouchExtraBar(getContext());
             case DIVE: return diving;
             case SHIFT: return nextModifier == XKeycode.KEY_SHIFT_L;
@@ -1594,6 +1619,16 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                         getContext().getString(floating ? R.string.wehavephones_touch_floating_stick_on
                                 : R.string.wehavephones_touch_floating_stick_off),
                         floating ? getContext().getString(R.string.wehavephones_touch_floating_stick_hint) : null);
+                break;
+            }
+            case HAPTICS: {
+                boolean haptics = !WeHavePhonesConfig.isMobileTouchHaptics(getContext());
+                WeHavePhonesConfig.setMobileTouchHaptics(getContext(), haptics);
+                setHapticFeedbackEnabled(haptics);
+                performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                banner(activity.getDrawable(R.drawable.wehavephones_touch_ic_vibrate).mutate(),
+                        getContext().getString(haptics ? R.string.wehavephones_touch_haptics_on
+                                : R.string.wehavephones_touch_haptics_off), null);
                 break;
             }
         }

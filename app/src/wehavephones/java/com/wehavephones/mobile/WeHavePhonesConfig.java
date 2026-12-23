@@ -37,6 +37,7 @@ public final class WeHavePhonesConfig {
     static final int MIN_CAMERA_SENSITIVITY = 50, DEFAULT_CAMERA_SENSITIVITY = 100, MAX_CAMERA_SENSITIVITY = 200;
     private static final String KEY_MOBILE_TOUCH_WHEEL = "wehavephones_mobile_touch_wheel";
     private static final String KEY_MOBILE_TOUCH_FLOATING_STICK = "wehavephones_mobile_touch_floating_stick";
+    private static final String KEY_MOBILE_TOUCH_HAPTICS = "wehavephones_mobile_touch_haptics";
     private static final String KEY_MOBILE_TOUCH_EXTRA_BAR = "wehavephones_mobile_touch_extra_bar";
     private static final String KEY_MOBILE_TOUCH_WHEEL_POSITION = "wehavephones_mobile_touch_position_wheel";
     private static final String KEY_MOBILE_TOUCH_GUIDE = "wehavephones_mobile_touch_guide_";
@@ -277,6 +278,15 @@ public final class WeHavePhonesConfig {
 
     public static void setMobileTouchFloatingStick(Context context, boolean floating) {
         prefs(context).edit().putBoolean(KEY_MOBILE_TOUCH_FLOATING_STICK, floating).apply();
+    }
+
+    /** Short vibrations from the touch controls. Android's own touch vibration setting still applies. */
+    public static boolean isMobileTouchHaptics(Context context) {
+        return prefs(context).getBoolean(KEY_MOBILE_TOUCH_HAPTICS, true);
+    }
+
+    public static void setMobileTouchHaptics(Context context, boolean haptics) {
+        prefs(context).edit().putBoolean(KEY_MOBILE_TOUCH_HAPTICS, haptics).apply();
     }
 
     /** Wheel hub as fractions of the game's viewport, measured from the top left. */

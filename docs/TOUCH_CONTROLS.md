@@ -58,6 +58,11 @@ session. The touch guide remains available from the menu.
   and then selects a nearby corpse.
 - Jump turns blue and shows a down arrow while it is switched to Dive.
 - An armed Shift, Ctrl or Alt turns the Menu key blue and shows its name.
+- The phone vibrates briefly when you press a native key, tap the game or
+  change the wheel's ring. It vibrates more strongly when a hold completes and
+  when the auto run target turns blue. **Menu → Touch controls → Haptic
+  feedback** turns this off. It is on by default. Android's own touch
+  vibration setting must be on too.
 
 ## Moving and auto run
 
@@ -98,7 +103,7 @@ items in Menus.
 | Targeting | Self, Party 1–4, Next friend, Assist, Previous enemy, Nearby corpse, Enemy nameplates |
 | Movement | Auto run, Follow target, Walk or run, Sit or stand, Dive key |
 | Typing and items | Chat, Reply, Keyboard, Inspect, Shift, Ctrl, Alt, No modifier |
-| Touch controls | Touch camera sensitivity, Interface size 75%, 90%, 110%, 125%, 150% or 175%, Move controls, Touch guide, Hide controls, Undo hotbar edit, Next action page, Action wheel, Floating stick, Extra action bar |
+| Touch controls | Touch camera sensitivity, Interface size 75%, 90%, 110%, 125%, 150% or 175%, Move controls, Touch guide, Hide controls, Undo hotbar edit, Next action page, Action wheel, Floating stick, Haptic feedback, Extra action bar |
 
 **Touch camera sensitivity** adjusts Play-mode camera swipes from 50% to 200%.
 The app saves the slider on this device. WoW applies its own Mouse Look
