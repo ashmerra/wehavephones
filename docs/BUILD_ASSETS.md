@@ -43,8 +43,8 @@ saved container or shortcut settings.
 
 The default DXVK's aarch64 DLLs (its `system32/`) were built with per-frame
 `SWAPTRACE` debug logging. The app extracts
-`dxwrapper/aarch64/dxvk-2.3.1.tzst` over them: a clean DXVK v2.3.1 build,
-tracked in git and made with
+`dxwrapper/aarch64/dxvk-2.3.1.tzst` over them: DXVK v2.3.1 with
+[one patch](WEHAVEPHONES_RUNTIME.md#dxvk-memory), tracked in git and made with
 `scripts/build-arm-graphics-dlls-docker.sh --skip-vkd3d --package-dxvk`.
 
 ## Commands

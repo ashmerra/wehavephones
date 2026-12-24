@@ -50,6 +50,16 @@ public final class MemoryTransforms {
     public static final String DXVK_CHUNK_MB = "16";
 
     /**
+     * WoW uploads geometry through 2 MB buffers and never gives one back. A
+     * camera turn in Orgrimmar took it from 32 to 174 buffers, or 460 MB of
+     * GPU memory, and Android then closed the game. The app's DXVK releases
+     * the memory of buffers idle for this many frames. DXVK builds
+     * without {@code patches/dxvk} ignore the option.
+     */
+    public static final String DXVK_EVICT_OPTION = "d3d11.evictIdleDynamicBuffers";
+    public static final String DXVK_EVICT_FRAMES = "30";
+
+    /**
      * Game settings the Save memory switch in Settings enforces: the name,
      * the enforced value and the game's own default. The game leaves a
      * setting out of {@code Config.wtf} while it has its default, so a
@@ -106,6 +116,7 @@ public final class MemoryTransforms {
             if (updated != null) result = updated;
         }
         String dxvkConfig = withDxvkOption(parseEnv(result).get(ENV_DXVK_CONFIG), DXVK_CHUNK_OPTION, DXVK_CHUNK_MB);
+        dxvkConfig = withDxvkOption(dxvkConfig, DXVK_EVICT_OPTION, DXVK_EVICT_FRAMES);
         String updated = setEnvVar(result, ENV_DXVK_CONFIG, dxvkConfig);
         return updated != null ? updated : result;
     }
@@ -128,10 +139,11 @@ public final class MemoryTransforms {
         return builder.append(option).append('=').append(value).toString();
     }
 
-    /** True when {@code envVars} carries the DXVK chunk size in {@code DXVK_CONFIG}. */
-    public static boolean hasDxvkChunkSize(String envVars) {
+    /** True when {@code envVars} carries both DXVK memory options in {@code DXVK_CONFIG}. */
+    public static boolean hasDxvkMemoryOptions(String envVars) {
         String config = parseEnv(envVars).get(ENV_DXVK_CONFIG);
-        return config != null && Arrays.asList(config.split(";")).contains(DXVK_CHUNK_OPTION + "=" + DXVK_CHUNK_MB);
+        return config != null && Arrays.asList(config.split(";")).containsAll(Arrays.asList(
+                DXVK_CHUNK_OPTION + "=" + DXVK_CHUNK_MB, DXVK_EVICT_OPTION + "=" + DXVK_EVICT_FRAMES));
     }
 
     /** A {@code WIDTHxHEIGHT} screen size, or {@link #DEFAULT_SCREEN_SIZE} when unset or malformed. */

@@ -601,6 +601,12 @@ if [[ "${SKIP_DXVK}" != "1" ]]; then
       "${DXVK_SRC}/src/d3d9/d3d9_device.cpp"
   fi
 
+  # WoW's upload pages: see the note at the top of the patch.
+  if [[ "${DXVK_VERSION}" == "v2.3.1" ]]; then
+    git config --global --add safe.directory "${DXVK_SRC}"
+    git -C "${DXVK_SRC}" apply /work/patches/dxvk/evict-idle-dynamic-buffers.patch
+  fi
+
   meson setup --cross-file /tmp/build-winaarch64.txt \
     --buildtype release \
     --prefix "${DXVK_STAGE}" \

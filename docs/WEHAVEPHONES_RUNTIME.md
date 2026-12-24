@@ -190,6 +190,32 @@ available for an explicit rollback trial.
   every Wine version in the container. The applier writes the patched DLL there
   on every apply, next to the copy in the layer.
 
+### DXVK memory
+
+The app adds two options to `DXVK_CONFIG` at each Play and keeps any others
+(`MemoryTransforms.composeEnv`):
+
+- `dxvk.maxChunkSize=16` makes DXVK reserve GPU memory in smaller blocks.
+- `d3d11.evictIdleDynamicBuffers=30` releases the memory of upload buffers
+  that WoW has not used for 30 frames, or for 3 frames while more than 32 of
+  them hold memory. It counts frames because low memory can make a frame take
+  seconds. It needs
+  [`evict-idle-dynamic-buffers.patch`](../patches/dxvk/evict-idle-dynamic-buffers.patch),
+  which is in the bundled aarch64 DXVK 2.3.1. Other DXVK builds ignore it.
+
+WoW sends geometry and constants through pairs of 2 MiB dynamic buffers and
+never frees one. A camera turn in Orgrimmar on the Galaxy S23+ took Forever from
+32 to 174 of them and added about 460 MB of GPU memory, which stayed allocated.
+GPU memory of the game in use cannot be swapped out, so Android closed other
+apps and then the game. In a test that sweeps the camera across Orgrimmar, the
+unpatched build reached 2.35 GB of GPU memory and Android closed the game after
+about 30 seconds. The patched build stayed near 1.5 GB, with peaks of up to
+2 GB that lasted about a second, and ran the full five minutes in both tests.
+
+The option drops the contents of a buffer it releases. WoW rewrites these
+buffers before it uses them again. In a Forever test with about two million
+buffer binds, none read a released buffer or a part that had not been rewritten.
+
 ### Observed timings
 
 Measured on a Galaxy S23+ with an earlier host harness:
