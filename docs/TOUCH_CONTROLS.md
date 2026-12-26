@@ -58,10 +58,9 @@ session. The touch guide remains available from the menu.
   and then selects a nearby corpse.
 - Jump turns blue and shows a down arrow while it is switched to Dive.
 - An armed Shift, Ctrl or Alt turns the Menu key blue and shows its name.
-- The phone vibrates when a hold completes and when the auto run target turns
-  blue. It gives a lighter tick when you change the wheel's ring or pick up a
-  control in **Move controls**. Ordinary presses such as Jump and taps on the
-  game stay silent. **Menu → Touch controls → Haptic feedback** turns
+- The phone vibrates when the auto run target turns blue. It gives a lighter
+  tick when you change the wheel's ring or pick up a control in **Move
+  controls**. Presses, taps and holds stay silent. **Menu → Touch controls → Haptic feedback** turns
   vibration off. It is on by default. Android's own touch vibration setting
   must be on too.
 

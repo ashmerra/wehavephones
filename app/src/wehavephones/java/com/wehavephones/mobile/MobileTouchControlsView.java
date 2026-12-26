@@ -167,7 +167,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentDescription(activity.getString(R.string.wehavephones_settings_mobile_touch));
         // Android drops every performHapticFeedback call on this view while this is off.
-        // Only holds, locks and ring changes vibrate. Routine presses such as Jump stay silent.
+        // Only the auto run lock, ring changes and the editor vibrate. Presses and holds stay silent.
         setHapticFeedbackEnabled(WeHavePhonesConfig.isMobileTouchHaptics(activity));
         setVisibility(GONE);
     }
@@ -1291,7 +1291,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 if (down) {
                     RectF target = buttons[MobileTouchLayout.TARGET];
                     pulse(target.centerX(), target.centerY());
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 }
                 break;
             case RING_NEXT:
@@ -1376,7 +1375,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     @Override public void contextClick(float x, float y) {
         if (!position(x, y)) return;
         pulse(x, y);
-        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         pressModifier();
         xServer.injectPointerButtonPress(Pointer.Button.BUTTON_RIGHT);
         xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
