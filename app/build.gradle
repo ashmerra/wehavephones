@@ -7,8 +7,8 @@ android {
         applicationId 'com.wehavephones'
         minSdkVersion 26
         targetSdkVersion 28
-        versionCode 16
-        versionName "0.0.16"
+        versionCode 17
+        versionName "0.0.17"
 
         ndk {
             // Ludashi/vanilla-aligned native stack (adrenotools, etc.) is arm64-only.
