@@ -167,6 +167,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentDescription(activity.getString(R.string.wehavephones_settings_mobile_touch));
         // Android drops every performHapticFeedback call on this view while this is off.
+        // Only holds, locks and ring changes vibrate. Routine presses such as Jump stay silent.
         setHapticFeedbackEnabled(WeHavePhonesConfig.isMobileTouchHaptics(activity));
         setVisibility(GONE);
     }
@@ -579,12 +580,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         return MobileTouchInput.Zone.UI;
     }
 
-    /** Native keys vibrate when pressed. Taps on the game vibrate when they click. */
-    private static boolean isKey(MobileTouchInput.Zone zone) {
-        return zone != MobileTouchInput.Zone.STICK && zone != MobileTouchInput.Zone.CAMERA
-                && zone != MobileTouchInput.Zone.UI && zone != MobileTouchInput.Zone.WHEEL;
-    }
-
     /** Vibrates once when the auto run target turns blue, so the thumb knows it can let go. */
     private void checkRunLock() {
         boolean armed = input.isRunLockArmed();
@@ -634,7 +629,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                         stickY = knobY = event.getY(index);
                     }
                 }
-                if (isKey(zone)) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 input.down(id, zone, event.getX(index), event.getY(index), SystemClock.uptimeMillis());
                 postDelayed(holdCheck, MobileTouchInput.HOLD_MS);
                 break;
@@ -1341,7 +1335,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         rippleX = x;
         rippleY = y;
         rippleAt = SystemClock.uptimeMillis();
-        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         pressModifier();
         xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
         xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
@@ -1481,7 +1474,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     }
 
     @Override public void run(MobileTouchMenu.Action action) {
-        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         // Let the game window regain focus before the bindings arrive.
         postDelayed(() -> runAction(action), 180);
     }
