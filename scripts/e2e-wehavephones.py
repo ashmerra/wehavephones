@@ -641,6 +641,7 @@ def touch_layout(phone):
 def enter_world(phone, scenario, evidence, seconds):
     started = time.time()
     pressed_at = 0
+    presses = 0
     charselect_saved = False
     # A press during "Connecting" cancels the login, so a detection must hold for two shots.
     seen = 0
@@ -663,6 +664,12 @@ def enter_world(phone, scenario, evidence, seconds):
                 phone.tap(*button)
                 say('tapped Enter World at %d,%d' % button)
             else:
+                presses += 1
+                if presses % 3 == 0 and scenario.game == '_retail_':
+                    # Retail can open its Mode menu at character select, which swallows Enter.
+                    phone.key('KEYCODE_ESCAPE')
+                    say('pressed Escape to close a menu')
+                    time.sleep(2)
                 phone.key('KEYCODE_ENTER')
                 say('pressed Enter')
             pressed_at = time.time()
