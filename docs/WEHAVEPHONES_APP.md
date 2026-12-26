@@ -815,6 +815,13 @@ Keep running in the background (2026-09-28):
     skips the SIGSTOP. `shutdownRuntimeOnce` stops the service. Swiping the
     app out of Recents calls `onTaskRemoved`, which ends the session and
     exits the process as the old Recents kill did.
+    `SessionCleanupJob` kills Wine processes that outlive the session. It is
+    an Android job, so it runs even after the app is swiped away or killed for
+    memory: about 10 s after a session ends, and about every 5 minutes while
+    one runs. `ProcessScanner.reapOrphanedProcesses`
+    finds the processes by their cgroup (`uid_X/pid_Y`), which names the app
+    process that started them. A force stop from Android's settings cancels
+    the job, and the next app start cleans up instead.
     While hidden, `PresentExtension.setHidden(true)` spaces Present
     Idle/Complete notifications 200 ms apart (`PresentPacer`, in order),
     which holds the swapchain to 5 FPS. Host test:

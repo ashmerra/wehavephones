@@ -14,6 +14,9 @@
         <service android:name="com.wehavephones.mobile.WowImportService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service android:name="com.wehavephones.mobile.SessionCleanupJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity android:name="com.wehavephones.mobile.WeHavePhonesActivity"
             android:theme="@style/WeHavePhonesTheme"
             android:exported="true"

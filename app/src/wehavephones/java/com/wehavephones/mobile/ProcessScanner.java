@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class ProcessScanner {
     public static final class Entry {
@@ -31,6 +33,8 @@ public final class ProcessScanner {
             this.argv0 = argv0 != null ? argv0 : "";
         }
     }
+
+    private static final Pattern OWNER_GROUP = Pattern.compile("/uid_\\d+/pid_(\\d+)");
 
     private ProcessScanner() {}
 
@@ -149,6 +153,42 @@ public final class ProcessScanner {
             killed++;
         }
         return killed;
+    }
+
+    /**
+     * SIGKILL for guest processes whose app process is gone. Their session
+     * cannot come back, because its X server lived in that process, so this is
+     * safe at any time, even while a new session runs.
+     */
+    public static int reapOrphanedProcesses() {
+        int killed = 0;
+        for (Entry entry : sameUidProcesses()) {
+            int owner = ownerPid(readText("/proc/" + entry.pid + "/cgroup"));
+            if (owner <= 0 || owner == entry.pid || owner == Process.myPid()) continue;
+            if (isSameUid(owner, Process.myUid()) && processState(owner) != 'Z') continue;
+            char state = processState(entry.pid);
+            if (!isWineSessionProcess(entry)
+                    && !isLeftoverProcess(entry, state, state == 'Z' ? liveThreadCommand(entry.pid) : "")) continue;
+            Process.sendSignal(entry.pid, Process.SIGNAL_KILL);
+            killed++;
+        }
+        return killed;
+    }
+
+    /**
+     * The app process that started this process, from /proc/[pid]/cgroup, or
+     * -1. Android puts each app process in a group named uid_X/pid_Y, and the
+     * Wine processes it starts stay in that group after it dies.
+     */
+    static int ownerPid(String cgroup) {
+        Matcher matcher = OWNER_GROUP.matcher(cgroup);
+        if (!matcher.find()) return -1;
+        try {
+            return Integer.parseInt(matcher.group(1));
+        }
+        catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /**

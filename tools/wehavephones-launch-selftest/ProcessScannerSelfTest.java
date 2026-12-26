@@ -35,6 +35,7 @@ public final class ProcessScannerSelfTest {
         check("reapNow refuses without a game", WeHavePhonesLauncherReaper.reapNow() == 0);
         checkClassification();
         checkLeftovers();
+        checkOwner();
         check("zombie WoW leader is not a running game", !ProcessScanner.isWowProcess(
                 new ProcessScanner.Entry(1, "", "Wow-arm64.exe", "")));
         check("zombie wineserver does not lock switching", !ProcessScanner.isWineSessionProcess(
@@ -45,6 +46,16 @@ public final class ProcessScannerSelfTest {
                 new ProcessScanner.Entry(1, "sh -c Wow.exe", "sh", "/system/bin/sh")));
         System.out.println("[process-scanner-selftest] " + failures + " failure(s)");
         System.exit(failures == 0 ? 0 : 1);
+    }
+
+    /** The /proc/[pid]/cgroup shapes that name the app process a Wine process belongs to. */
+    private static void checkOwner() {
+        check("owner from the S23's cgroup v2 path", ProcessScanner.ownerPid(
+                "5:freezer:/\n2:cpu:/background\n0::/apps/uid_10314/pid_10644\n") == 10644);
+        check("owner from a path without a parent group", ProcessScanner.ownerPid("0::/uid_10314/pid_77\n") == 77);
+        check("owner from a cgroup v1 path", ProcessScanner.ownerPid("3:cpuacct:/uid_10314/pid_88\n") == 88);
+        check("no owner outside an app group", ProcessScanner.ownerPid("0::/user.slice/session-1.scope\n") == -1);
+        check("no owner when unreadable", ProcessScanner.ownerPid("") == -1);
     }
 
     /**

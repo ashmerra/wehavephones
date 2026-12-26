@@ -9,6 +9,7 @@ import com.wehavephones.container.Container;
 import com.wehavephones.mobile.BattleNetAgentJobs;
 import com.wehavephones.mobile.InputBridgeCompanion;
 import com.wehavephones.mobile.LaunchOverlayController;
+import com.wehavephones.mobile.SessionCleanupJob;
 import com.wehavephones.mobile.WeHavePhonesConfig;
 import com.wehavephones.mobile.WeHavePhonesLaunchPlan;
 import com.wehavephones.mobile.devices.DeviceProfileSelector;
@@ -112,6 +113,7 @@ public final class SessionLaunchExtras {
 
     /** The session's views exist: Play's launch overlay goes on top of them. */
     public static void onSessionViewsCreated(XServerDisplayActivity activity, ViewGroup root) {
+        SessionCleanupJob.onSessionStarted(activity);
         LaunchOverlayController.attach(activity, root);
         BattleNetAgentJobs.attach(activity, root);
     }
@@ -122,6 +124,7 @@ public final class SessionLaunchExtras {
         WeHavePhonesConfig.clearLastStageStatusForSessionExit(activity);
         LaunchOverlayController.onSessionEnded();
         BattleNetAgentJobs.onSessionEnded();
+        SessionCleanupJob.onSessionEnded(activity);
     }
 
     /** The first application window was mapped (any thread). */

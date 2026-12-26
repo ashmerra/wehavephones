@@ -29,6 +29,7 @@ public final class WeHavePhonesSessionLauncher {
         if (container == null || WowImportService.isRunning()) return false;
         // Found on the Pixel 8a: leftovers from earlier sessions pile up as
         // phantom processes and crashed Android 17's system_server.
+        ProcessScanner.reapOrphanedProcesses();
         if (noSession()) ProcessScanner.reapLeftoverProcesses();
         try {
             Intent intent = buildIntent(context, container, shortcutFile);
@@ -45,11 +46,20 @@ public final class WeHavePhonesSessionLauncher {
      * Reaps leftovers between sessions. The winebus thread left in a leftover
      * winedevice keeps polling input about 1000 times a second, so a set from
      * an ended session used a few percent of a core for hours on the S23.
-     * Skipped while Play is staging, a WoW import runs or any Wine program is live.
+     * Skipped while Play is staging, a WoW import runs or any Wine program is live,
+     * except for processes whose app process Android killed.
      */
     public static int reapLeftoversWhenIdle() {
+        int orphans = ProcessScanner.reapOrphanedProcesses();
+        // Killed orphans stay listed for a moment, so a second pass now would count them twice.
+        if (orphans > 0) return orphans;
         if (RuntimeStageController.isRunning() || WowImportService.isRunning() || !noSession()) return 0;
         return ProcessScanner.reapLeftoverProcesses();
+    }
+
+    /** True while this app process runs a session or Play is staging one. */
+    static boolean isSessionActive() {
+        return XServerDisplayActivity.getActiveInstance() != null || RuntimeStageController.isRunning();
     }
 
     private static boolean noSession() {
