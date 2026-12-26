@@ -388,7 +388,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         MobileTouchLayout.Bounds area = safeArea;
         if (control == STICK) {
             // The auto-run target needs to stay reachable above the movement stick.
-            float runRoom = radius * (MobileTouchInput.RUN_LOCK_OFFSET + MobileTouchInput.RUN_LOCK_RADIUS - 1.2f);
+            float runRoom = radius * (MobileTouchInput.RUN_LOCK_MIN_OFFSET + MobileTouchInput.RUN_LOCK_RADIUS - 1.2f);
             area = new MobileTouchLayout.Bounds(area.left, area.top + runRoom, area.right, area.bottom);
         }
         MobileTouchLayout.Bounds placed = new MobileTouchLayout.Bounds(bounds.left, bounds.top, bounds.right, bounds.bottom)
@@ -628,6 +628,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                         stickX = knobX = event.getX(index);
                         stickY = knobY = event.getY(index);
                     }
+                    input.setRunLockRoom((stickY - safeArea.top) / radius);
                 }
                 input.down(id, zone, event.getX(index), event.getY(index), SystemClock.uptimeMillis());
                 postDelayed(holdCheck, MobileTouchInput.HOLD_MS);
@@ -687,7 +688,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         long now = SystemClock.uptimeMillis();
         input.advanceTime(now);
         checkRunLock();
-        boolean animating = input.isRunLockPending();
+        boolean animating = false;
         boolean menus = input.isUiMode();
         if (menus && !toolbarCollapsed) drawModeBadge(canvas);
         drawControls(canvas);
@@ -993,8 +994,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             canvas.drawPath(path, paint);
         }
         if (input.isRunLockShown()) {
-            // Hold on the runner until it turns blue, then release to keep running.
-            float cx = stickX, cy = stickY - radius * MobileTouchInput.RUN_LOCK_OFFSET, r = radius * MobileTouchInput.RUN_LOCK_RADIUS;
+            // Slide up to the runner until it turns blue, then release to keep running.
+            float cx = stickX, cy = stickY - radius * input.getRunLockOffset(), r = radius * MobileTouchInput.RUN_LOCK_RADIUS;
             boolean armed = input.isRunLockArmed();
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(2 * density);
@@ -1302,8 +1303,11 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 }
                 return;
             case AUTORUN:
-                if (!down) post(() -> banner(runner, getContext().getString(R.string.wehavephones_touch_auto_run),
-                        getContext().getString(R.string.wehavephones_touch_auto_run_hint)));
+                // Tapping the stick sends the same key to stop, which needs no banner.
+                if (!down) post(() -> {
+                    if (input.isAutoRunning()) banner(runner, getContext().getString(R.string.wehavephones_touch_auto_run),
+                            getContext().getString(R.string.wehavephones_touch_auto_run_hint));
+                });
                 break;
             default:
                 break;

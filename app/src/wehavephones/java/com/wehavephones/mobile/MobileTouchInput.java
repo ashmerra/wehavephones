@@ -54,11 +54,17 @@ public final class MobileTouchInput {
     private static final int MULTI_PENDING = 0, MULTI_PINCH = 1, MULTI_SCROLL = 2, MULTI_MIXED = 3;
     private int multiMode;
     private boolean runReach, runArmed, autoRun;
-    private long runTargetSince = -1;
-    public static final long RUN_LOCK_HOLD_MS = 450;
+    private float runLockOffset = RUN_LOCK_OFFSET;
+    /** The latest time seen, so lifting the stick finger can tell a tap from a hold. */
+    private long time;
     public static final long HOLD_MS = 550;
-    /** Auto run target above the stick, in stick radii. Hold on it briefly, then release to lock running. */
-    public static final float RUN_LOCK_OFFSET = 2.4f, RUN_LOCK_RADIUS = .45f;
+    /**
+     * Auto run target above the stick, in stick radii. It comes down to the minimum when a large or
+     * high stick leaves less room. Release anywhere around or above it to lock running.
+     */
+    public static final float RUN_LOCK_OFFSET = 3.6f, RUN_LOCK_MIN_OFFSET = 2.4f, RUN_LOCK_RADIUS = .45f;
+    /** The lock starts this far below the target, but never closer to the stick than the floor. */
+    private static final float RUN_LOCK_REACH = .9f, RUN_LOCK_FLOOR = 2, RUN_LOCK_SIDE = 1.5f;
     /**
      * Degrees of travel around the wheel's hub before a swipe changes ring. Toward the top is the
      * next ring. One swipe changes one ring, however far it goes.
@@ -158,7 +164,7 @@ public final class MobileTouchInput {
     }
 
     public void advanceTime(long now) {
-        if (runTargetSince >= 0) runArmed = now - runTargetSince >= RUN_LOCK_HOLD_MS;
+        time = now;
         if (drag != -1 || multiA != -1) return;
         for (Finger finger : fingers.values()) {
             if (finger.zone == Zone.TARGET && !finger.dragged && !finger.consumed && now - finger.downAt >= HOLD_MS) {
@@ -202,7 +208,11 @@ public final class MobileTouchInput {
     public boolean isRunLockShown() { return runReach || runArmed; }
     /** Releasing now locks auto run. */
     public boolean isRunLockArmed() { return runArmed; }
-    public boolean isRunLockPending() { return runTargetSince >= 0 && !runArmed; }
+    /** Fits the target into {@code room}, the space above the stick's center in stick radii. */
+    public void setRunLockRoom(float room) {
+        runLockOffset = Math.max(RUN_LOCK_MIN_OFFSET, Math.min(RUN_LOCK_OFFSET, room - RUN_LOCK_RADIUS));
+    }
+    public float getRunLockOffset() { return runLockOffset; }
     /** Auto run started here and no forward or backward input has cancelled it since. */
     public boolean isAutoRunning() { return autoRun; }
     /** Auto run was toggled from a menu. WoW ends it on forward or backward movement. */
@@ -267,15 +277,15 @@ public final class MobileTouchInput {
             return;
         }
         if (id == stick) {
+            time = now;
             setKey(Key.LEFT, x - stickX < -radius * .24f);
             setKey(Key.RIGHT, x - stickX > radius * .24f);
             setKey(Key.FORWARD, y - stickY < -radius * .24f);
             setKey(Key.BACK, y - stickY > radius * .24f);
-            runReach = y - stickY < -radius * .9f && Math.abs(x - stickX) < radius;
-            boolean onTarget = Math.hypot(x - stickX, y - (stickY - radius * RUN_LOCK_OFFSET)) <= radius * RUN_LOCK_RADIUS;
-            if (!onTarget) runTargetSince = -1;
-            else if (runTargetSince < 0) runTargetSince = now;
-            runArmed = onTarget && now - runTargetSince >= RUN_LOCK_HOLD_MS;
+            float up = (stickY - y) / radius;
+            boolean above = Math.abs(x - stickX) <= radius * RUN_LOCK_SIDE;
+            runReach = above && up > .9f;
+            runArmed = above && up >= Math.max(RUN_LOCK_FLOOR, runLockOffset - RUN_LOCK_REACH);
         } else if (finger.zone == Zone.WHEEL) {
             // A swipe around the hub changes ring. It never clicks, drags or turns the camera.
             // A finger whose hold already fired stays on its slot.
@@ -342,13 +352,16 @@ public final class MobileTouchInput {
             setKey(Key.BACK, false);
             setKey(Key.LEFT, false);
             setKey(Key.RIGHT, false);
-            // Like a sprint lock: release on the runner above the stick to keep running.
+            // Like a sprint lock: release at the runner above the stick to keep running. Tap the stick to stop.
+            boolean tapped = !finger.dragged && time - finger.downAt < HOLD_MS;
             if (runArmed) {
                 pulse(Key.AUTORUN);
                 autoRun = true;
+            } else if (autoRun && tapped) {
+                pulse(Key.AUTORUN);
+                autoRun = false;
             }
             runReach = runArmed = false;
-            runTargetSince = -1;
         } else if (id == camera) {
             camera = -1;
             setCamera(false);
@@ -412,7 +425,6 @@ public final class MobileTouchInput {
         fingers.clear();
         stick = camera = drag = multiA = multiB = -1;
         runReach = runArmed = false;
-        runTargetSince = -1;
         setCamera(false);
         for (Key key : Key.values()) setKey(key, false);
     }

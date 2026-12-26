@@ -465,12 +465,12 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_modifier_cleared">Modifier cleared</string>
     <string name="wehavephones_touch_dive_hint">Hold Dive to swim down. Switch back in Menu, Movement.</string>
     <string name="wehavephones_touch_jump_hint">Hold Jump to swim up</string>
-    <string name="wehavephones_touch_auto_run_hint">Strafe or drag the world to steer. Push forward or back to stop.</string>
+    <string name="wehavephones_touch_auto_run_hint">Strafe or drag the world to steer. Tap the stick to stop.</string>
     <string name="wehavephones_touch_handle_hint">Tap to open the controls. Drag to move this tab aside.</string>
     <string name="wehavephones_touch_size_hint">Interface size %1$d%%</string>
     <string name="wehavephones_touch_guide_dismiss">Tap anywhere to continue</string>
     <string name="wehavephones_touch_guide_camera">Drag to look · Pinch to zoom</string>
-    <string name="wehavephones_touch_guide_stick">Move · Hold on the runner, then release to auto run</string>
+    <string name="wehavephones_touch_guide_stick">Move · Slide up to the runner to auto run</string>
     <string name="wehavephones_touch_guide_target">Tap: next enemy · Hold: nearby corpse</string>
     <string name="wehavephones_touch_guide_use">Talk, loot or interact with your target</string>
     <string name="wehavephones_touch_guide_jump">Hold to swim up</string>
@@ -492,7 +492,7 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_cat_touch">Touch controls</string>
     <string name="wehavephones_touch_cat_windows_hint">Opening a window switches to Menus for tapping, dragging and scrolling.</string>
     <string name="wehavephones_touch_cat_targeting_hint">These use WoW\'s own bindings and work in combat. You can also tap unit frames.</string>
-    <string name="wehavephones_touch_cat_movement_hint">Slide the stick up to the runner. Hold until it turns blue, then release to auto run.</string>
+    <string name="wehavephones_touch_cat_movement_hint">Slide the stick up until the runner turns blue, then let go to auto run. Tap the stick to stop.</string>
     <string name="wehavephones_touch_cat_typing_hint">Shift, Ctrl and Alt apply to the next tap, hold or drag, for example to split a stack.</string>
     <string name="wehavephones_touch_cat_touch_hint">Interface size applies to every character. Hold a hotbar slot to change its action.</string>
     <string name="wehavephones_touch_camera_sensitivity">Touch camera sensitivity</string>

@@ -74,12 +74,14 @@ in Menus is a normal mouse drag. Over the world it turns only the camera, so
 WoW swings the camera back behind the character on the next step, as it does
 on a PC.
 
-Push the stick past its ring toward the top and a runner appears above it.
-Slide farther up onto the runner, hold for just under half a second until
-it turns blue, then let go to lock auto run. A quick slide past it will not
-lock running. The runner is an icon only, with no label. The knob then shows the runner. Strafe with the stick or
-drag the world to steer. Pushing forward or backward ends auto run, as it
-does in WoW. **Menu → Movement → Auto run** toggles it as well.
+Push the stick past its ring toward the top and a runner appears high above
+it. Slide up toward the runner until it turns blue, then let go to lock auto
+run. There is no wait, and your thumb can stop a little short of the runner,
+beside it or above it. Slide back down before letting go to cancel. The knob
+then shows the runner. Strafe with the stick or drag the world to steer. Tap
+the stick to stop. Pushing forward or backward also ends auto run, as it does
+in WoW. **Menu → Movement → Auto run** toggles it as well. The runner sits
+lower when a large or high stick leaves less room above it.
 
 The stick stays where you placed it. **Menu → Touch controls → Floating stick**
 expands the area where you can start a touch. With the default placement, you
@@ -382,7 +384,7 @@ Action Bar 2 when that bar is turned on there.
 | Read a tooltip or compare equipment without using it | Menus → Inspect |
 | Change a hotbar action | Hold the slot, then use the picker |
 | Movement | Left stick, including diagonal movement and strafing |
-| Auto run | Hold the stick on the runner until blue and release, or Menu → Movement |
+| Auto run | Slide the stick up until the runner turns blue and let go. Tap the stick to stop. Also in Menu → Movement |
 | Camera turn | Drag anywhere in the game in Play, away from the native keys and the stick |
 | Camera zoom | In Play, bring two fingers together to zoom out or spread them to zoom in |
 | Drag a window, slider, spellbook entry or bag item | Menus, then drag |
