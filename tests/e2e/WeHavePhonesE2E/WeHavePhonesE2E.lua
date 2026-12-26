@@ -5,7 +5,7 @@
 -- ships with the app. The addon draws a strip of colored squares near the top of
 -- the screen that the runner reads from an Android screenshot:
 --
---   magenta | in world | jumped | moved | turned | wheel | ring | slot | clean | cyan
+--   magenta | in world | jumped | moved | turned | wheel | ring | slot | clean | facing | cursor x | cursor y | cyan
 --
 -- In world, moved and turned are black until their event happens and then stay
 -- green. Jumped is a pulse instead: green for five seconds after the character
@@ -19,6 +19,11 @@
 -- the previous ring. Slot pulses green after a wheel slot was clicked. Clean is green
 -- until the touch addon raises a Lua error or WoW blocks one of its actions, then
 -- black, and the first such message is written under the strip.
+-- Facing is grey, from black at 0 to white just below a full turn, so the runner can
+-- measure how far a camera drag turned the character. It is red when the facing
+-- cannot be read. Cursor x and y are grey too, from black at the left or top edge
+-- of the screen to white at the right or bottom edge, so the runner can put a
+-- mouse cursor on a known spot.
 -- The magenta and cyan ends let the runner find the strip at any resolution.
 -- Works on every client from Classic Era to Retail: it uses only APIs that all
 -- of them share.
@@ -41,7 +46,7 @@ local PULSE = 5
 
 local strip = CreateFrame("Frame", "WeHavePhonesE2EMarker", UIParent)
 strip:SetFrameStrata("TOOLTIP")
-strip:SetSize((#ORDER + 2) * (SIZE + GAP) + GAP, SIZE + 2 * GAP)
+strip:SetSize((#ORDER + 5) * (SIZE + GAP) + GAP, SIZE + 2 * GAP)
 strip:SetPoint("TOP", UIParent, "TOP", 0, -150)
 strip:Hide()
 
@@ -62,7 +67,10 @@ square(1, 1, 0, 1)
 for i, name in ipairs(ORDER) do
     squares[name] = square(i + 1, 0, 0, 0)
 end
-square(#ORDER + 2, 0, 1, 1)
+local facingSquare = square(#ORDER + 2, 1, 0, 0)
+local cursorXSquare = square(#ORDER + 3, 1, 0, 0)
+local cursorYSquare = square(#ORDER + 4, 1, 0, 0)
+square(#ORDER + 5, 0, 1, 1)
 squares.clean:SetColorTexture(0, 1, 0, 1)
 
 local problem = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -178,6 +186,25 @@ local function checkTurn()
     if math.min(turn, 2 * math.pi - turn) > 0.25 then set("turned", "on") end
 end
 
+local function showFacing()
+    local facing = GetPlayerFacing and GetPlayerFacing()
+    if type(facing) ~= "number" or (type(issecretvalue) == "function" and issecretvalue(facing)) then
+        facingSquare:SetColorTexture(1, 0, 0, 1)
+        return
+    end
+    local grey = (facing % (2 * math.pi)) / (2 * math.pi)
+    facingSquare:SetColorTexture(grey, grey, grey, 1)
+end
+
+local function showCursor()
+    local x, y = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale()
+    local fx = math.min(1, math.max(0, x / (GetScreenWidth() * scale)))
+    local fy = math.min(1, math.max(0, 1 - y / (GetScreenHeight() * scale)))
+    cursorXSquare:SetColorTexture(fx, fx, fx, 1)
+    cursorYSquare:SetColorTexture(fy, fy, fy, 1)
+end
+
 strip:SetScript("OnUpdate", function()
     local since = GetTime() - (enteredAt or GetTime())
     if since < 8 then closeChat() end
@@ -189,6 +216,11 @@ strip:SetScript("OnUpdate", function()
     local ok, moving = pcall(function() return GetUnitSpeed("player") > 0 end)
     if ok and moving and not IsFalling() then set("moved", "on") end
     if state.turned ~= "on" and not pcall(checkTurn) then set("turned", "pressed") end
+    if not pcall(showFacing) then facingSquare:SetColorTexture(1, 0, 0, 1) end
+    if not pcall(showCursor) then
+        cursorXSquare:SetColorTexture(1, 0, 0, 1)
+        cursorYSquare:SetColorTexture(1, 0, 0, 1)
+    end
     watchWheel()
 end)
 

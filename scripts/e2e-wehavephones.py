@@ -45,6 +45,7 @@ import datetime
 import importlib.util
 import io
 import json
+import math
 import os
 import pathlib
 import re
@@ -130,6 +131,7 @@ SCENARIOS += [Scenario(name + '-touch', game, title, jump='touch', touch=True, e
 SCENARIOS += [Scenario(name + '-wheel', game, title, jump='touch', touch=True, wheel=True, extra=('wheel', 'move'),
                        boot=boot) for name, game, title, boot in GAMES]
 SCENARIOS.append(Scenario('classic-era-gamepad', '_classic_era_', 'Classic Era', jump='gamepad'))
+SCENARIOS.append(Scenario('forever-mouse', '_forever_', 'Forever', extra=('mouse',), boot=600))
 
 
 class AppScenario:
@@ -166,7 +168,7 @@ GROUPS = {
     'versions': [name for name, _, _, _ in GAMES],
     'touch': [name + '-touch' for name, _, _, _ in GAMES],
     'wheel': [name + '-wheel' for name, _, _, _ in GAMES],
-    'extra': ['classic-era-gamepad'],
+    'extra': ['classic-era-gamepad', 'forever-mouse'],
     'apps': [scenario.name for scenario in APP_SCENARIOS],
 }
 GROUPS['all'] = GROUPS['versions'] + GROUPS['touch'] + GROUPS['wheel'] + GROUPS['extra'] + GROUPS['apps']
@@ -461,9 +463,9 @@ def read_marker(image):
     cx = (left + right) / 2
     # Filtering can narrow the visible magenta square. Use the nominal
     # 26-unit squares and 4-unit gaps to locate cyan, then measure the pitch.
-    intervals = len(MARKER) + 1
+    intervals = len(MARKER) + len(GREYS) + 1
     expected_end = int(cx + intervals * size * 30 / 26)
-    search_radius = size * 3 // 2
+    search_radius = size * 2
     cyan = [x for x in range(max(0, expected_end - search_radius), min(width, expected_end + search_radius + 1))
             if CYAN(pixels[x, mid_y])]
     if len(cyan) < size / 2:
@@ -477,7 +479,29 @@ def read_marker(image):
             else 'off' if r < 60 and g < 60 and b < 60 else '?'
     if '?' in flags.values():
         return None
+    # Magenta's red is the screen's white and its green the screen's black. Some phones lift
+    # black (to 41 on the Galaxy S23), which would shorten every grey reading.
+    levels = pixels[int(cx), mid_y][1], pixels[int(cx), mid_y][0]
+    for index, (name, scale) in enumerate(GREYS, len(MARKER) + 1):
+        grey = read_grey(pixels, int(cx + index * pitch), mid_y, pitch, levels)
+        flags[name] = None if grey is None else grey * scale
     return flags
+
+
+# Grey squares after the flags: facing in radians, then the cursor as fractions of the screen
+# from the left and top edges.
+GREYS = (('facing', 2 * math.pi), ('cursorX', 1), ('cursorY', 1))
+
+
+def read_grey(pixels, x, y, pitch, levels=(0, 255)):
+    """A grey square from 0 to 1, or None when it is red (the client hides the value)."""
+    reach = max(1, int(pitch / 8))
+    samples = [pixels[x + dx, y + dy] for dx in (-reach, 0, reach) for dy in (-reach, 0, reach)]
+    r, g, b = (sorted(sample[i] for sample in samples)[4] for i in range(3))
+    if max(r, g, b) - min(r, g, b) > 24:
+        return None
+    black, white = levels
+    return min(1, max(0, ((r + g + b) / 3 - black) / max(1, white - black)))
 
 
 def launch_overlay(image):
@@ -823,7 +847,198 @@ def wheel(phone, scenario):
     say('wheel: a slot tap reached its button')
 
 
-EXTRA = {'move': move, 'turn': turn, 'wheel': wheel}
+class VirtualMouse:
+    """A Bluetooth mouse made with Android's hid tool (uhid). Android lists it as an external
+    mouse, not a virtual device, so the app treats it like a player's own mouse."""
+
+    NAME = 'WeHavePhones E2E Mouse'
+    # A boot mouse: three buttons, then X, Y and wheel as signed bytes.
+    DESCRIPTOR = [0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x09, 0x01, 0xA1, 0x00, 0x05, 0x09, 0x19, 0x01, 0x29, 0x03,
+                  0x15, 0x00, 0x25, 0x01, 0x95, 0x03, 0x75, 0x01, 0x81, 0x02, 0x95, 0x01, 0x75, 0x05, 0x81, 0x03,
+                  0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x03,
+                  0x81, 0x06, 0xC0, 0xC0]
+    RIGHT = 2
+    STEP, STEP_MS = 20, 8
+
+    def __init__(self, phone):
+        self.phone = phone
+        self.buttons = 0
+        self.process = subprocess.Popen([dev.adb_bin(), '-s', phone.serial, 'shell', 'hid', '-'],
+                                        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL)
+        self.send([{'id': 1, 'command': 'register', 'name': self.NAME, 'vid': 0x1209, 'pid': 0x0002,
+                    'bus': 'bluetooth', 'descriptor': self.DESCRIPTOR}])
+        deadline = time.time() + 15
+        while self.NAME not in phone.sh('dumpsys input'):
+            if time.time() > deadline:
+                self.close()
+                raise Failure('Android did not add the virtual Bluetooth mouse')
+            time.sleep(1)
+
+    def send(self, commands):
+        self.process.stdin.write(''.join(json.dumps(c) + '\n' for c in commands).encode())
+        self.process.stdin.flush()
+
+    def report(self, dx=0, dy=0):
+        return {'id': 1, 'command': 'report', 'report': [self.buttons, dx & 0xff, dy & 0xff, 0]}
+
+    def move(self, dx, dy=0):
+        """Moves in small steps like a real mouse, and waits until the phone has sent them."""
+        steps = max(1, int(max(abs(dx), abs(dy)) / self.STEP))
+        commands, sent_x, sent_y = [], 0, 0
+        for i in range(1, steps + 1):
+            x, y = round(dx * i / steps), round(dy * i / steps)
+            commands += [self.report(x - sent_x, y - sent_y), {'id': 1, 'command': 'delay', 'duration': self.STEP_MS}]
+            sent_x, sent_y = x, y
+        self.send(commands)
+        time.sleep(steps * self.STEP_MS / 1000 + .3)
+
+    def press(self, buttons):
+        self.buttons = buttons
+        self.send([self.report()])
+        time.sleep(.3)
+
+    def close(self):
+        if self.process.poll() is None:
+            try:
+                if self.buttons:
+                    self.press(0)
+                self.process.stdin.close()
+            except OSError:
+                pass
+            self.process.terminate()
+            try:
+                self.process.wait(10)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+
+
+def capture_window(phone):
+    """The window that holds Android's pointer capture, or None."""
+    for line in phone.sh('dumpsys input').splitlines():
+        if 'Current Window with Pointer Capture:' in line:
+            window = line.split(':', 1)[1].strip()
+            return None if window == 'None' else window
+    return None
+
+
+def wait_capture(phone, captured, seconds=8):
+    deadline = time.time() + seconds
+    while True:
+        window = capture_window(phone)
+        if bool(window and 'XServerDisplayActivity' in window) == captured or time.time() > deadline:
+            return window
+        time.sleep(.5)
+
+
+def facing_turn(before, after):
+    """Signed turn between two facings, -pi to pi."""
+    return (after - before + math.pi) % (2 * math.pi) - math.pi
+
+
+def read_grey_now(phone, name):
+    flags = None
+    for _ in range(6):
+        flags = read_marker(phone.screenshot()) or flags
+        if flags and flags.get(name) is not None:
+            return flags[name]
+        time.sleep(.5)
+    raise Failure('the %s square is not readable (marker: %s)' % (name, flags))
+
+
+def read_facing_now(phone):
+    return read_grey_now(phone, 'facing')
+
+
+def place_cursor(phone, pointer, x, y):
+    """Moves the game cursor to x, y in fractions of the screen, measuring counts per screen."""
+    pointer.move(-6000, -6000)
+    start = read_grey_now(phone, 'cursorX'), read_grey_now(phone, 'cursorY')
+    pointer.move(200, 200)
+    now = read_grey_now(phone, 'cursorX'), read_grey_now(phone, 'cursorY')
+    if min(now[0] - start[0], now[1] - start[1]) < .02:
+        raise Failure('the mouse did not move the game cursor (cursor %.2f,%.2f then %.2f,%.2f)' % (start + now))
+    per = 200 / (now[0] - start[0]), 200 / (now[1] - start[1])
+    for _ in range(3):
+        if abs(now[0] - x) < .03 and abs(now[1] - y) < .03:
+            return
+        pointer.move(round((x - now[0]) * per[0]), round((y - now[1]) * per[1]))
+        now = read_grey_now(phone, 'cursorX'), read_grey_now(phone, 'cursorY')
+    raise Failure('could not put the game cursor at %.2f,%.2f (it is at %.2f,%.2f)' % (x, y, now[0], now[1]))
+
+
+# A camera drag with an external mouse, in mouse counts per step and steps. The steps add up to
+# about three screen widths, far past where Android's own cursor would stop at the edge. On the
+# Galaxy S23 a step turns Forever's character about 0.8 rad.
+MOUSE_TURN_STEP, MOUSE_TURN_STEPS = 200, 30
+# Where the drag may start, in fractions of the screen: open world in the upper middle, left of
+# the test strip's center. The second spot is for interfaces with a frame on the first. WoW does
+# not turn when the right button goes down on a frame or on the screen edge.
+MOUSE_TURN_SPOTS = ((.4, .3), (.3, .45))
+
+
+def mouse(phone, scenario):
+    """An external mouse is captured: no Android cursor and camera turns that do not stop at the edge."""
+    pointer = VirtualMouse(phone)
+    try:
+        pointer.move(40, 0)
+        window = wait_capture(phone, True)
+        if not window or 'XServerDisplayActivity' not in window:
+            raise Failure('the game did not capture the external mouse (capture: %s)' % window)
+        say('the game captured the external mouse')
+        phone.key('KEYCODE_BACK')
+        window = wait_capture(phone, False)
+        if window:
+            raise Failure('opening the side menu did not release the mouse (capture: %s)' % window)
+        phone.key('KEYCODE_BACK')
+        time.sleep(1)
+        pointer.move(40, 0)
+        window = wait_capture(phone, True)
+        if not window or 'XServerDisplayActivity' not in window:
+            raise Failure('closing the side menu did not capture the mouse again (capture: %s)' % window)
+        say('the side menu released the mouse and closing it captured it again')
+        # Put the game cursor over the world, then turn right with the right button held.
+        for x, y in MOUSE_TURN_SPOTS:
+            place_cursor(phone, pointer, x, y)
+            facing = read_facing_now(phone)
+            pointer.press(VirtualMouse.RIGHT)
+            pointer.move(MOUSE_TURN_STEP, 0)
+            now = read_facing_now(phone)
+            turns = [facing_turn(facing, now)]
+            facing = now
+            if abs(turns[0]) >= .02:
+                break
+            pointer.press(0)
+            say('no turn from the cursor at %.2f,%.2f, trying the next spot' % (x, y))
+        for _ in range(MOUSE_TURN_STEPS - 1):
+            pointer.move(MOUSE_TURN_STEP, 0)
+            now = read_facing_now(phone)
+            turns.append(facing_turn(facing, now))
+            facing = now
+        pointer.press(0)
+        say('mouse turn per step (rad): %s' % ' '.join('%.2f' % t for t in turns))
+        check_mouse_turns(turns)
+        say('a right-button drag of %d mouse counts kept turning the character' % (MOUSE_TURN_STEP * MOUSE_TURN_STEPS))
+    finally:
+        pointer.close()
+
+
+def check_mouse_turns(turns):
+    """Every step turns the same way, and the last third turns about as much as the first third."""
+    third = len(turns) // 3
+    first = sorted(abs(t) for t in turns[:third])[third // 2]
+    last = sorted(abs(t) for t in turns[-third:])[third // 2]
+    if max(abs(t) for t in turns[:third]) < .02:
+        raise Failure('a right-button drag with the mouse did not turn the character (%s)' % turns)
+    if first > 2.5:
+        raise Failure('each mouse step turned too far to measure (%.2f rad), lower MOUSE_TURN_STEP' % first)
+    # Without capture Android's cursor reaches the edge after a step or two and the rest turn nothing.
+    if last < max(first, .02) * .5 or any(t * turns[0] <= 0 for t in turns):
+        raise Failure('the mouse turn stopped part way, as at a screen edge (turn per step: %s)'
+                      % ' '.join('%.2f' % t for t in turns))
+
+
+EXTRA = {'move': move, 'turn': turn, 'wheel': wheel, 'mouse': mouse}
 
 
 def crash_lines(phone):
@@ -1042,13 +1257,13 @@ def selftest():
     """Host checks of the screen readers and the settings round trip, on synthetic data."""
     from PIL import Image, ImageDraw
 
-    def strip(scale, flags):
+    def strip(scale, flags, facing=(128, 128, 128), cursor=((51, 51, 51), (204, 204, 204))):
         image = Image.new('RGB', (2340, 1080), (40, 70, 110))
         draw = ImageDraw.Draw(image)
         size, gap = 26 * scale, 4 * scale
         x, y = 1000, 200
         colors = [(255, 0, 255)] + [{'on': (0, 255, 0), 'off': (0, 0, 0), 'pressed': (255, 255, 0)}[f] for f in flags]
-        for color in colors + [(0, 255, 255)]:
+        for color in colors + [facing, *cursor, (0, 255, 255)]:
             draw.rectangle([x, y, x + size - 1, y + size - 1], fill=color)
             x += size + gap
         return image
@@ -1056,12 +1271,36 @@ def selftest():
     flags = ['on', 'pressed', 'off', 'on', 'on', 'pressed', 'off', 'on']
     for scale in (1, 1.4, 2):
         read = read_marker(strip(scale, flags))
+        facing, cursor = read.pop('facing'), (read.pop('cursorX'), read.pop('cursorY'))
         assert read == dict(zip(MARKER, flags)), (scale, read)
+        assert abs(facing - math.pi) < .03, (scale, facing)
+        assert abs(cursor[0] - .2) < .01 and abs(cursor[1] - .8) < .01, (scale, cursor)
+    assert read_marker(strip(1.4, flags, (255, 0, 0)))['facing'] is None, 'hidden facing'
+    lifted = strip(1.4, flags, (128, 128, 128), ((0, 0, 0), (255, 255, 255))).point(lambda c: 41 + c * 214 // 255)
+    read = read_marker(lifted)
+    assert read and {k: read[k] for k in MARKER} == dict(zip(MARKER, flags)), 'lifted black'
+    assert abs(read['facing'] - math.pi) < .03 and read['cursorX'] < .01 and read['cursorY'] > .99, read
+    assert abs(read_marker(strip(1.4, flags, (13, 13, 13)))['facing'] - .32) < .03
+    assert abs(facing_turn(6.1, .2) - (.2 + 2 * math.pi - 6.1)) < 1e-9 and facing_turn(.2, 6.1) < 0
+    check_mouse_turns([.3] * 30)
+    # Galaxy S23 with capture.
+    check_mouse_turns([-.85] + [-.79, -.79, -.76, -.79, -.76] * 5 + [-.79] * 4)
+    # Galaxy S23 without capture: Android's cursor reached the edge after two steps.
+    edge = [-1.26, -2.27] + [0.0] * 28
+    for stopped, reason in ((edge, 'stopped part way'), ([.3] * 12 + [.05] * 18, 'stopped part way'),
+                            ([0.0] * 30, 'did not turn'), ([.3, -.3] * 15, 'stopped part way')):
+        try:
+            check_mouse_turns(stopped)
+        except Failure as error:
+            assert reason in str(error), (stopped, error)
+            continue
+        raise AssertionError('a stopped mouse turn passed: %s' % stopped)
     inset_edges = strip(1.5, flags)
     draw = ImageDraw.Draw(inset_edges)
     draw.rectangle([1000, 200, 1001, 238], fill=(140, 70, 150))
     draw.rectangle([1037, 200, 1038, 238], fill=(140, 70, 150))
-    assert read_marker(inset_edges) == dict(zip(MARKER, flags)), 'filtered marker edges'
+    read = read_marker(inset_edges)
+    assert read and {k: read[k] for k in MARKER} == dict(zip(MARKER, flags)), 'filtered edges'
     assert read_marker(Image.new('RGB', (2340, 1080), (90, 10, 15))) is None
 
     charselect = Image.new('RGB', (2340, 1080), (30, 60, 90))

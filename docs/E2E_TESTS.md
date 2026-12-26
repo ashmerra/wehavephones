@@ -81,6 +81,7 @@ new automated run.
 | `classic-era-touch`, `anniversary-touch`, `mop-touch`, `titan-touch`, `retail-touch`, `forever-touch` | Each game above | Mobile touch controls on | Tap Enter World, switch to Play, jump with the Jump key, move with the stick, turn with a camera drag |
 | `classic-era-wheel`, `anniversary-wheel`, `mop-wheel`, `titan-wheel`, `retail-wheel`, `forever-wheel` | Each game above | Touch controls and the action wheel on | Tap Enter World, jump with the Jump key, check the wheel is shown, swipe to the next and previous ring, tap the hub for the next ring, tap a slot, move with the stick |
 | `classic-era-gamepad` | Classic Era | App defaults | Enter world, jump with the on-screen gamepad's A |
+| `forever-mouse` | Forever | App defaults | Enter world, jump with Space, then with a virtual Bluetooth mouse: the game captures it, the side menu releases it and closing the menu captures it again, and a right-button drag of about three screen widths keeps turning the character |
 
 | `wowup` | WowUp | App defaults | Logs `Tray created true`, `Checking for addon updates` and `[scan] wowup scan of` |
 | `curseforge` | CurseForge | App defaults | Logs `Connected to Mods Agent` and `Scan complete for game 1`, then stays open 30 s |
@@ -143,7 +144,7 @@ choice, region, setup state and touch guide flags.
 The test addon draws a strip of squares near the top of the screen:
 
 ```
-magenta | in world | jumped | moved | turned | wheel | ring | slot | clean | cyan
+magenta | in world | jumped | moved | turned | wheel | ring | slot | clean | facing | cursor x | cursor y | cyan
 ```
 
 In world, moved and turned are black until their event happens and then stay
@@ -167,9 +168,34 @@ WoW blocks one of its protected actions. It then turns black and the first
 message appears under the strip. A touch or wheel scenario fails when clean
 is black at the end of its checks. Errors from other addons do not count.
 
+Facing is grey, from black at 0 to white just below a full turn, so the
+runner can measure a turn in radians. It is red when the client hides the
+facing. Cursor x and y are grey from black at the left or top edge to white
+at the right or bottom edge, so the runner can steer a mouse cursor.
+
 For its first eight seconds in the world the addon also closes the chat box,
 so a late Enter press cannot swallow the jump key. The magenta and cyan ends
 let the runner find the strip at any resolution.
+
+## The external mouse scenario
+
+`forever-mouse` adds a Bluetooth mouse with Android's `hid` tool (uhid), fed
+from the runner over adb. Android lists it as an external mouse, so the app
+handles it like a player's own. The runner reads `dumpsys input` for the
+window that holds pointer capture. It must be the game's
+`XServerDisplayActivity` after the first movement, none while the side menu
+(Back) is open, and the game again after the menu closes and the mouse moves.
+
+It then steers the game cursor to open world in the upper middle of the
+screen, 40% from the left and 30% from the top, using the cursor squares.
+It holds the right button and moves right in 30 steps of 200 counts, about
+three screen widths on the Galaxy S23. WoW does not turn when the button goes
+down on a frame or on the screen edge. If the first step does not turn, the
+runner tries a second spot, 30% from the left and 45% from the top. The facing
+square is read after each step. Every step must turn the same way, and the
+last third of the steps must turn at least half as much as the first third.
+Without capture, Android's cursor stops at the screen edge and the later steps
+turn nothing. The mouse is removed when the check ends, also after a failure.
 
 Debuggable builds write the touch controls' mode, key bounds and the action
 wheel's hub to `files/wehavephones/touch-layout.json`, so touch checks press
