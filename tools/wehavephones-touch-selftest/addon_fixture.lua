@@ -2213,4 +2213,20 @@ boot(true)
 values.uiScale="0.9"
 boot(false)
 assert(values.uiScale=="0.9" and values.useUiScale=="1","the player's own size stays after opt-out")
+-- Touch turned off between sessions: at login Edit Mode has no layout yet, and anchoring a frame errors.
+do
+    local frames={ObjectiveTrackerFrame,PlayerCastingBarFrame}
+    local saved={}
+    boot(true)
+    WeHavePhonesTouchDB.hud=WeHavePhonesTouchDB.hud or {}
+    for i,object in ipairs(frames) do
+        saved[i]={object.IsInitialized,object.ApplySystemAnchor}
+        WeHavePhonesTouchDB.hud[object==ObjectiveTrackerFrame and "ObjectiveTrackerFrame" or "PlayerCastingBarFrame"]={points={},detached=true}
+        object.IsInitialized=function() return false end
+        object.ApplySystemAnchor=function() error("Edit Mode has no systemInfo at login") end
+    end
+    boot(false)
+    assert(not next(WeHavePhonesTouchDB.hud),"opting out before login forgets the touch places")
+    for i,object in ipairs(frames) do object.IsInitialized,object.ApplySystemAnchor=saved[i][1],saved[i][2] end
+end
 print("Touch addon PASS ("..workspaceScenarios.." window and inventory scenarios, paged actions, editing, combat and restoration)")

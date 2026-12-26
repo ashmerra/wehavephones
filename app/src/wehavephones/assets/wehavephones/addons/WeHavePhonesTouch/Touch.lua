@@ -2579,7 +2579,8 @@ local function Apply()
                 -- Let Edit Mode return the frame to its configured anchor or managed container.
                 if state.scale then Rescale(object, state.scale) end
                 db.hud[name] = nil
-                object:ApplySystemAnchor()
+                -- At login Edit Mode has not read its layout yet and anchors the frame itself later.
+                if not object.IsInitialized or object:IsInitialized() then object:ApplySystemAnchor() end
             end
         end
         RestoreHud()
