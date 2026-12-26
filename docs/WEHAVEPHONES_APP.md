@@ -524,6 +524,11 @@ saved or entered password into it. That path is gone.)
      **and** `playable=1`, stable for `settleSeconds` (5 s). `Update`/`Install`
      or a missing `playable=1` shows *Updating…* (timeout 60 min). No sign-in
      within 420 s fails with a hint to sign in.
+     Battle.net can also queue an update and never begin it: its status stays
+     `New` and the log goes silent for `updateRetry.stallSeconds` (150). If the
+     game is `playable=1`, Play is pressed anyway, since Battle.net's own page
+     offers it. If that click begins the update, the gate waits for it again.
+     Otherwise Battle.net is restarted, up to twice.
      The launch table uses Battle.net's UID, which can differ from the TACT
      product code in `.build.info`: Anniversary is `wow_classic_anniversary`
      in `InstallState` and Agent `product.db`, while its file product code is

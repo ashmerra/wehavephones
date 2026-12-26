@@ -281,6 +281,10 @@ public final class LaunchSelfTest {
         check("update stall wait", 150, plan.updateStallSeconds);
         check("stalled update: waits for the stall time", false, plan.updateStalled(status, 149_000));
         check("stalled update: restarts after it", true, plan.updateStalled(status, 150_000));
+        check("stalled update of a playable game: Play", true,
+                WeHavePhonesLaunchPlan.playStalledUpdate(stalled.currentOperation("wowf"), stalled.isPlayable("wowf")));
+        check("stalled update of an unplayable game: no Play", false, WeHavePhonesLaunchPlan.playStalledUpdate("Update", false));
+        check("stalled install: no Play", false, WeHavePhonesLaunchPlan.playStalledUpdate("Install", true));
         check("running update is never stalled", false, plan.updateStalled("Initializing", 600_000));
         check("queued behind a busy log is never stalled", false, plan.updateStalled(status, 0));
         // A healthy update leaves New at once.

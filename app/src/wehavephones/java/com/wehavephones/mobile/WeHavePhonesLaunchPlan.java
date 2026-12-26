@@ -377,6 +377,16 @@ public final class WeHavePhonesLaunchPlan {
     }
 
     /**
+     * True when a stalled update need not hold up Play: the game is installed
+     * and Battle.net calls it playable, so its page offers Play. Restarting
+     * Battle.net can queue the same update again and never run it. A stalled
+     * install still waits.
+     */
+    public static boolean playStalledUpdate(String operation, boolean playable) {
+        return playable && "Update".equalsIgnoreCase(operation);
+    }
+
+    /**
      * Launch attempts: Play clicks on the game's page ({@code playAttempts}),
      * so Battle.net starts the game, hands it the sign-in and, with
      * {@code GameLaunchWindowBehavior}, closes itself. The page is opened by

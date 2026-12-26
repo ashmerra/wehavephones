@@ -135,6 +135,8 @@ public final class OneButtonLauncher {
     private long retryClickedAt;
     private boolean updateStalled;
     private int stalledUpdateRestarts;
+    /** Play is pressed although Battle.net still lists an update it never began. */
+    private boolean playingStalledUpdate;
 
     private final boolean useDefaultDxvk;
 
@@ -333,7 +335,12 @@ public final class OneButtonLauncher {
                     sleep(plan.playSettleMs);
                 }
             }
+            int updatesBefore = tail != null ? tail.log.updateStarts(product.uid) : 0;
             if (runLadder(ladder, tried, start < plan.launcherRestarts) || !running) return;
+            if (playingStalledUpdate) {
+                playingStalledUpdate = false;
+                if (start < plan.launcherRestarts && updateBegan(updatesBefore)) continue;
+            }
             if (start >= plan.launcherRestarts || ladder.isEmpty() || ladder.get(0).path != WeHavePhonesLaunchPlan.Path.PLAY) break;
             // Battle.net sometimes hangs before its page renders (spinner, log silent).
             event("Battle.net did not start the game; restarting it (" + (start + 1) + "/" + plan.launcherRestarts + ")");
@@ -354,6 +361,7 @@ public final class OneButtonLauncher {
      * painted and a restart is left ({@code restartLeft}).
      */
     private boolean runLadder(ArrayList<WeHavePhonesLaunchPlan.Attempt> ladder, Set<String> tried, boolean restartLeft) {
+        int updatesBefore = tail != null ? tail.log.updateStarts(product.uid) : 0;
         for (WeHavePhonesLaunchPlan.Attempt attempt : ladder) {
             if (!running) return true;
             tried.add(attempt.describe());
@@ -380,9 +388,21 @@ public final class OneButtonLauncher {
             }
             event("attempt " + attempt.describe() + (sent ? " did not start the game" : " could not be sent"));
             if (launchStopped) return true;
+            // The button read Update: the click began the stalled update, so wait for it again.
+            if (playingStalledUpdate && updateBegan(updatesBefore)) {
+                event("Battle.net began the " + product.uid + " update; waiting for it");
+                return false;
+            }
             if (attempt.path == WeHavePhonesLaunchPlan.Path.PLAY && unpaintedTooLong(restartLeft)) return false;
         }
         return false;
+    }
+
+    /** Whether Battle.net started an update of the game since it had logged {@code before} of them. */
+    private boolean updateBegan(int before) {
+        if (tail == null) return false;
+        tail.poll();
+        return tail.log.updateStarts(product.uid) > before;
     }
 
     /** Closes Battle.net and starts it again in the live session. False when it could not be started. */
@@ -457,6 +477,14 @@ public final class OneButtonLauncher {
                         put("updateStalls", stalledUpdateRestarts + 1);
                         event("the " + product.uid + " update never began (status " + status + ", Battle.net log silent "
                                 + (now - logActiveAt) / 1000 + " s)");
+                        if (WeHavePhonesLaunchPlan.playStalledUpdate(log.currentOperation(product.uid), log.isPlayable(product.uid))) {
+                            playingStalledUpdate = true;
+                            readyAt = now;
+                            put("readyAfterMs", now - startedAt);
+                            put("updateGate", "playable with an update that never began");
+                            event("Battle.net calls " + product.uid + " playable; pressing Play");
+                            return true;
+                        }
                         if (stalledUpdateRestarts >= plan.launcherRestarts) {
                             bringSessionToFront();
                             fail(appContext.getString(R.string.wehavephones_launch_update_stalled));
