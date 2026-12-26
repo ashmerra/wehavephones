@@ -226,10 +226,26 @@ public final class MemoryTransforms {
         return settings;
     }
 
-    /** WoW memory settings enforced for every client and device at launch. */
+    /**
+     * WoW memory settings enforced for every client and device at launch.
+     *
+     * <p>The game paints the skin and armor of each nearby player into
+     * uncompressed textures in its own memory and compresses them afterwards.
+     * It starts up to 4 players per frame. In Orgrimmar on the S23 that
+     * outran the compression and held about 1 GB more until it caught up. One
+     * per frame keeps the queue short. Players can take a little longer to
+     * appear.</p>
+     *
+     * <p>With {@code UseSlug} on, the game converts a whole font the first
+     * time text needs it, such as a player name in another script. On the
+     * S23 the game stood still for over a minute, used about 570 MB more and
+     * lost its connection. Off, it draws text from textures as it used to.</p>
+     */
     public static LinkedHashMap<String, String> memoryCvars() {
         LinkedHashMap<String, String> settings = new LinkedHashMap<>();
         settings.put("preloadPlayerModels", "0");
+        settings.put("MaxCharacterComponentLoadStartsPerFrame", "1");
+        settings.put("UseSlug", "0");
         return settings;
     }
 

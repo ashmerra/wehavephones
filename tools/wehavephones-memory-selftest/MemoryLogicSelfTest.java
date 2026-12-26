@@ -97,6 +97,9 @@ public final class MemoryLogicSelfTest {
                 && edited.contains("SET GxWindowedResolution \"1024x576\""), edited);
         check("wtf_maximized", edited.contains("SET GxMaximize \"1\"") && !edited.contains("GxMaximize \"0\""), edited);
         check("wtf_model_preload_disabled", "0".equals(MemoryTransforms.parseWtfSettings(edited).get("preloadplayermodels")), edited);
+        check("wtf_player_outfits_one_per_frame",
+                "1".equals(MemoryTransforms.parseWtfSettings(edited).get("maxcharactercomponentloadstartsperframe")), edited);
+        check("wtf_slug_text_off", "0".equals(MemoryTransforms.parseWtfSettings(edited).get("useslug")), edited);
         check("wtf_model_preload_duplicates_removed", edited.toLowerCase(java.util.Locale.ROOT).split("preloadplayermodels", -1).length == 2, edited);
         check("wtf_contains_all", MemoryTransforms.configWtfContains(edited, settings), edited);
         check("wtf_idempotent", edited.equals(MemoryTransforms.editConfigWtf(edited, settings)), "");

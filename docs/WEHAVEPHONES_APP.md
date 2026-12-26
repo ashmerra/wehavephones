@@ -954,8 +954,9 @@ The opt-in LOW memory mode is gone. What remains is default behavior:
   at the next Play. With the switch off, the next Play writes the recorded
   values back, leaves alone any setting that was changed since, and deletes
   the record. Only Forever was measured.
-- `MemoryTransforms.memoryCvars()` enforces `preloadPlayerModels=0` for every
-  game edition and device. Profile apply updates existing product configs, and
+- `MemoryTransforms.memoryCvars()` enforces `preloadPlayerModels=0`,
+  `MaxCharacterComponentLoadStartsPerFrame=1` and `UseSlug=0` for every game
+  edition and device. Profile apply updates existing product configs, and
   `WowFirstBoot` applies the same policy to new and selected clients on launch,
   replacing a saved value of 1. Player models load on demand with the same
   graphics settings, which can defer work until a model is first encountered.
@@ -972,6 +973,22 @@ The opt-in LOW memory mode is gone. What remains is default behavior:
   threads report.
 - `WeHavePhonesLauncherReaper` closes Battle.net/Agent/CEF on every launch path
   when Battle.net has not closed itself within 60 s of the game starting.
+- `MaxCharacterComponentLoadStartsPerFrame` limits how many nearby players the
+  game starts to dress per frame. The game's default is 4. It paints each
+  player's skin and armor into uncompressed textures in its own memory, then
+  compresses them. In Orgrimmar on a Galaxy S23+ the default outran the
+  compression: Forever's own memory reached 3.2 GB after entering the world
+  instead of settling near 2.2 GB. With 1 the peak was 2.4 to 2.6 GB for about
+  10 seconds. Players can take a little longer to appear. Only Forever was
+  measured.
+- `UseSlug=0` makes the game draw text from textures instead of font outlines.
+  With outlines on, the game converts a whole font the first time some text
+  needs it, for example a player name in another script, and stands still while
+  it does. On a Galaxy S23+ in Orgrimmar that took over a minute and about
+  570 MB, and the game lost its connection. The converted fonts are the
+  `Fonts/*.slug` files, up to 54 MB each. The game reads the setting but does
+  not save it to `Config.wtf`, so the app writes it at every Play. Only Forever
+  was measured.
   `WeHavePhonesMemoryDiagnostics` feeds the diagnostics panel and the JSONL report.
 - `scripts/profile-wehavephones-memory.py` samples a session's memory from the
   host, and `scripts/test-wehavephones-memory.sh` with

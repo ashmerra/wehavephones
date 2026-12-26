@@ -69,6 +69,9 @@ public final class WowClientFilesSelfTest {
                         String configured = WowFirstBoot.configure(existing, "us", retailClient, "1024x576", false, api, gamepadUi);
                         String scope = " retail=" + retailClient + " api=" + api + " gamepad=" + gamepadUi + " existing=" + !prior.isEmpty();
                         check("model preloading disabled" + scope, "0".equals(WowClientFiles.cvarValue(configured, "preloadPlayerModels")));
+                        check("player outfits load one per frame" + scope, "1".equals(
+                                WowClientFiles.cvarValue(configured, "MaxCharacterComponentLoadStartsPerFrame")));
+                        check("Slug text off" + scope, "0".equals(WowClientFiles.cvarValue(configured, "UseSlug")));
                         check("model preload duplicates removed" + scope, configured.toLowerCase(java.util.Locale.ROOT).split("preloadplayermodels", -1).length == 2);
                         check("memory policy preserves graphics and language" + scope,
                                 "1600x900".equals(WowClientFiles.cvarValue(configured, "GxWindowedResolution"))
@@ -94,11 +97,13 @@ public final class WowClientFilesSelfTest {
                 if (flavor.directoryName.isEmpty()) continue;
                 File config = new File(root, flavor.directoryName + "/WTF/Config.wtf");
                 String data = new String(Files.readAllBytes(config.toPath()), StandardCharsets.UTF_8);
-                check("Battle.net memory-only seed " + flavor, data.equals("SET preloadPlayerModels \"0\"\n"));
+                check("Battle.net memory-only seed " + flavor, data.equals(
+                        "SET preloadPlayerModels \"0\"\nSET MaxCharacterComponentLoadStartsPerFrame \"1\"\nSET UseSlug \"0\"\n"));
             }
             check("Battle.net memory seed is idempotent", !WowFirstBoot.prepareBattleNetMemory(root));
             check("unknown product memory seed keeps other settings", new String(Files.readAllBytes(unknown.toPath()), StandardCharsets.UTF_8)
-                    .equals("SET graphicsQuality \"7\"\r\nSET preloadPlayerModels \"0\"\r\n"));
+                    .equals("SET graphicsQuality \"7\"\r\nSET preloadPlayerModels \"0\"\r\n"
+                            + "SET MaxCharacterComponentLoadStartsPerFrame \"1\"\r\nSET UseSlug \"0\"\r\n"));
             check("Battle.net memory seed preserves original backup", previous.equals(new String(Files.readAllBytes(
                     new File(unknown.getPath() + ".wehavephones-firstboot-backup").toPath()), StandardCharsets.UTF_8)));
         }
