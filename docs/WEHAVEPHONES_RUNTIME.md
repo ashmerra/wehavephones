@@ -192,29 +192,38 @@ available for an explicit rollback trial.
 
 ### DXVK memory
 
-The app adds two options to `DXVK_CONFIG` at each Play and keeps any others
+The app adds three options to `DXVK_CONFIG` at each Play and keeps any others
 (`MemoryTransforms.composeEnv`):
 
 - `dxvk.maxChunkSize=16` makes DXVK reserve GPU memory in smaller blocks.
-- `d3d11.evictIdleDynamicBuffers=30` releases the memory of upload buffers
-  that WoW has not used for 30 frames, or for 3 frames while more than 32 of
-  them hold memory. It counts frames because low memory can make a frame take
-  seconds. It needs
+- `d3d11.evictIdleDynamicBuffers=30` turns on the shared memory for upload
+  buffers described below. It needs
   [`evict-idle-dynamic-buffers.patch`](../patches/dxvk/evict-idle-dynamic-buffers.patch),
   which is in the bundled aarch64 DXVK 2.3.1. Other DXVK builds ignore it.
+- `dxgi.maxFrameLatency=1` lets the CPU prepare one frame ahead of the GPU
+  instead of three. Each waiting frame holds its own upload memory. WoW's own
+  setting (`GxMaxFrameLatency`) cannot go below 2.
 
-WoW sends geometry and constants through pairs of 2 MiB dynamic buffers and
-never frees one. A camera turn in Orgrimmar on the Galaxy S23+ took Forever from
-32 to 174 of them and added about 460 MB of GPU memory, which stayed allocated.
-GPU memory of the game in use cannot be swapped out, so Android closed other
-apps and then the game. In a test that sweeps the camera across Orgrimmar, the
-unpatched build reached 2.35 GB of GPU memory and Android closed the game after
-about 30 seconds. The patched build stayed near 1.5 GB, with peaks of up to
-2 GB that lasted about a second, and ran the full five minutes in both tests.
+WoW sends geometry to the GPU through 2 MiB dynamic buffers. It fills one,
+copies it whole into a second buffer, draws from that, and never frees either.
+It uses a different set in each of three frames. A crowd in Orgrimmar on the
+Galaxy S23+ took Forever to 307 of them, or 614 MB. GPU memory of the game in
+use cannot be swapped out, so Android closed other apps and then the game.
 
-The option drops the contents of a buffer it releases. WoW rewrites these
-buffers before it uses them again. In a Forever test with about two million
-buffer binds, none read a released buffer or a part that had not been rewritten.
+The patch changes three things:
+
+- The second buffer uses the memory of the first instead of a copy of it.
+- All of these buffers take their memory from one pool. Once more than 32 hold
+  memory, a buffer gives its memory back at the end of the frame, and the next
+  frame reuses it. With fewer, that happens after 30 idle frames.
+- Pool memory that stays unused goes back to the driver.
+
+A released buffer loses its contents. WoW rewrites these buffers before it uses
+them again. If a game ever reads one it has not rewritten, the patch waits 3
+frames before it releases any buffer from then on.
+
+In the same walk through the Orgrimmar crowd on the Galaxy S23+, GPU memory
+peaked at about 2.0 GB before these changes and at about 1.5 GB after them.
 
 ### Observed timings
 

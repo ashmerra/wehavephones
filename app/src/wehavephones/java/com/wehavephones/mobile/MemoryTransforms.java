@@ -51,13 +51,22 @@ public final class MemoryTransforms {
 
     /**
      * WoW uploads geometry through 2 MB buffers and never gives one back. A
-     * camera turn in Orgrimmar took it from 32 to 174 buffers, or 460 MB of
-     * GPU memory, and Android then closed the game. The app's DXVK releases
-     * the memory of buffers idle for this many frames. DXVK builds
+     * crowd in Orgrimmar took it to 307 buffers, or 614 MB of GPU memory, and
+     * Android then closed the game. The app's DXVK shares one pool of memory
+     * between them: a buffer returns its memory after this many idle frames,
+     * or at the end of the frame while more than 32 hold some. DXVK builds
      * without {@code patches/dxvk} ignore the option.
      */
     public static final String DXVK_EVICT_OPTION = "d3d11.evictIdleDynamicBuffers";
     public static final String DXVK_EVICT_FRAMES = "30";
+
+    /**
+     * WoW lets the CPU run 3 frames ahead of the GPU, and each queued frame
+     * holds its own upload memory, up to 200 MB in a crowd. WoW's own
+     * setting stops at 2, so DXVK caps the queue at 1.
+     */
+    public static final String DXVK_LATENCY_OPTION = "dxgi.maxFrameLatency";
+    public static final String DXVK_LATENCY_FRAMES = "1";
 
     /**
      * Game settings the Save memory switch in Settings enforces: the name,
@@ -101,7 +110,7 @@ public final class MemoryTransforms {
     /**
      * Compose the effective container env: remove the debug-only DXVK HUD and
      * the old low-memory DXVK config, then replace the override keys and set
-     * the DXVK chunk size inside {@code DXVK_CONFIG} (any other token or DXVK
+     * the DXVK memory options inside {@code DXVK_CONFIG} (any other token or DXVK
      * option, including a profile's own {@code DXVK_CONFIG_FILE}, is
      * preserved). The result is byte-stable when applied repeatedly.
      */
@@ -117,6 +126,7 @@ public final class MemoryTransforms {
         }
         String dxvkConfig = withDxvkOption(parseEnv(result).get(ENV_DXVK_CONFIG), DXVK_CHUNK_OPTION, DXVK_CHUNK_MB);
         dxvkConfig = withDxvkOption(dxvkConfig, DXVK_EVICT_OPTION, DXVK_EVICT_FRAMES);
+        dxvkConfig = withDxvkOption(dxvkConfig, DXVK_LATENCY_OPTION, DXVK_LATENCY_FRAMES);
         String updated = setEnvVar(result, ENV_DXVK_CONFIG, dxvkConfig);
         return updated != null ? updated : result;
     }
@@ -139,11 +149,12 @@ public final class MemoryTransforms {
         return builder.append(option).append('=').append(value).toString();
     }
 
-    /** True when {@code envVars} carries both DXVK memory options in {@code DXVK_CONFIG}. */
+    /** True when {@code envVars} carries every DXVK memory option in {@code DXVK_CONFIG}. */
     public static boolean hasDxvkMemoryOptions(String envVars) {
         String config = parseEnv(envVars).get(ENV_DXVK_CONFIG);
         return config != null && Arrays.asList(config.split(";")).containsAll(Arrays.asList(
-                DXVK_CHUNK_OPTION + "=" + DXVK_CHUNK_MB, DXVK_EVICT_OPTION + "=" + DXVK_EVICT_FRAMES));
+                DXVK_CHUNK_OPTION + "=" + DXVK_CHUNK_MB, DXVK_EVICT_OPTION + "=" + DXVK_EVICT_FRAMES,
+                DXVK_LATENCY_OPTION + "=" + DXVK_LATENCY_FRAMES));
     }
 
     /** A {@code WIDTHxHEIGHT} screen size, or {@link #DEFAULT_SCREEN_SIZE} when unset or malformed. */

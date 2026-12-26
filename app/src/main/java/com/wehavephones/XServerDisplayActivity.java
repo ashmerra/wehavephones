@@ -1996,7 +1996,7 @@ import java.util.concurrent.Executors;
         if (dxwrapper.startsWith("dxvk")) {
             String ver = resolveDxvkVersion();
             // A new cache id makes existing containers extract the overlay.
-            if (getDxvkAarch64Overlay(ver) != null) ver += "+aarch64-evict2";
+            if (getDxvkAarch64Overlay(ver) != null) ver += "+aarch64-evict3";
             if (dxwrapper.equals("dxvk+vkd3d")) {
                 // Vanilla default: dxvk enabled, vkd3d not installed (vkd3dVersion=None).
                 return "dxvk-" + ver + ";vkd3d-None";
