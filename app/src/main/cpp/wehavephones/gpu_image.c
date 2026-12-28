@@ -65,6 +65,7 @@ EGLImageKHR createImageKHR(AHardwareBuffer* hardwareBuffer, int textureId) {
     }
 
     glBindTexture(GL_TEXTURE_2D, 0);
+    AHardwareBuffer_release(hardwareBuffer);
 
     return imageKHR;
 }
