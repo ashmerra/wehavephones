@@ -872,6 +872,16 @@ Picture-in-picture (2026-11-18):
     WoW's UI mode. Play's launch overlay is tagged
     `R.id.keep_in_picture_in_picture` and stays.
 
+FPS overlay (2026-12-29):
+
+14. The FPS overlay counts the frames the game presents
+    (`PresentExtension.setOnFramePresented`), averaged over one second, so it
+    follows WoW's own counter. The host's frames are not used for that. The
+    host also draws for the pointer and other windows, and it merges game
+    frames it has not drawn yet. Host frames only stand in while no window
+    presents, as with Battle.net's pages. `FrameCounter` holds the logic. Host
+    test: `scripts/test-wehavephones-runtime.sh` §3.
+
 Everything else reuses existing public APIs: `ImageFs`, `ContainerManager`,
 `Container`, `Shortcut`, `WinHandler`, `ProcessHelper`, `HttpUtils`.
 

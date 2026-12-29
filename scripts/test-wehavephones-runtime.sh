@@ -13,6 +13,8 @@
 #   3. Java check (tools/wehavephones-runtime-selftest/PresentPacerSelfTest):
 #      the X server's frame pacing while the session is hidden (keep-alive):
 #      200 ms spacing, presentation order, inline again once drained.
+#      FrameCounterSelfTest: the overlay's FPS follows the frames the game
+#      presents, not the host's.
 #   4. Java check (tools/wehavephones-runtime-selftest/WineLayerInstallerSelfTest):
 #      the in-app Wine layer download: sha256 check, staged install, cached
 #      archive reuse, and no half-installed layer on any failure.
@@ -104,14 +106,17 @@ else
 fi
 
 echo
-echo "[test-wehavephones-runtime] == 3. hidden-session frame pacing =="
+echo "[test-wehavephones-runtime] == 3. hidden-session frame pacing and the FPS overlay =="
 if [[ -n "$JAVAC" && -n "$JAVA" ]]; then
   rm -rf "$WORK_DIR"
   mkdir -p "$WORK_DIR"
   if "$JAVAC" -encoding UTF-8 -d "$WORK_DIR" \
       "$ROOT_DIR/app/src/main/java/com/wehavephones/xserver/extensions/PresentPacer.java" \
+      "$ROOT_DIR/app/src/main/java/com/wehavephones/widget/FrameCounter.java" \
+      "$SELF_TEST_DIR/FrameCounterSelfTest.java" \
       "$SELF_TEST_DIR/PresentPacerSelfTest.java"; then
     "$JAVA" -cp "$WORK_DIR" com.wehavephones.xserver.extensions.PresentPacerSelfTest || fail "PresentPacerSelfTest"
+    "$JAVA" -cp "$WORK_DIR" com.wehavephones.widget.FrameCounterSelfTest || fail "FrameCounterSelfTest"
   else
     fail "javac failed for PresentPacerSelfTest"
   fi

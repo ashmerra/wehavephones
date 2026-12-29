@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
-import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,18 +11,15 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.wehavephones.R;
+import com.wehavephones.xserver.Window;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.util.Locale;
 
 public class FrameRating extends FrameLayout implements Runnable {
-    private long lastTime = 0;
-    private int frameCount = 0;
-    private float lastFPS = 0;
-    private long lastFrameTime = 0;
-    private long maxFrameInterval = 0;
-    private long lastMaxFrameInterval = 0;
+    private static final long SAMPLE_INTERVAL_MS = 1000;
+    private final FrameCounter counter = new FrameCounter();
     private boolean showDetails = false;
     private final TextView textView;
     private final TextView detailsView;
@@ -51,34 +47,55 @@ public class FrameRating extends FrameLayout implements Runnable {
         detailsView.setVisibility(showDetails ? View.VISIBLE : View.GONE);
     }
 
-    public void update() {
-        if (lastTime == 0) lastTime = SystemClock.elapsedRealtime();
-        long time = SystemClock.elapsedRealtime();
-        if (lastFrameTime != 0) maxFrameInterval = Math.max(maxFrameInterval, time - lastFrameTime);
-        lastFrameTime = time;
-        if (time >= lastTime + 500) {
-            lastFPS = ((float)(frameCount * 1000) / (time - lastTime));
-            lastMaxFrameInterval = maxFrameInterval;
-            post(this);
-            lastTime = time;
-            frameCount = 0;
-            maxFrameInterval = 0;
-        }
+    /** A window presented a frame. Any thread. */
+    public void onWindowFrame(Window window) {
+        counter.onWindowFrame(window, System.nanoTime());
+    }
 
-        frameCount++;
+    /** The host drew a frame. Any thread. */
+    public void onHostFrame() {
+        counter.onHostFrame(System.nanoTime());
+    }
+
+    /** Stops counting the frames of this window and the windows inside it. Any thread. */
+    public void onWindowUnmapped(Window unmapped) {
+        counter.removeWindows((source) -> {
+            for (Window window = (Window)source; window != null; window = window.getParent()) {
+                if (window == unmapped) return true;
+            }
+            return false;
+        });
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        removeCallbacks(this);
+        if (visibility == VISIBLE) {
+            counter.sample();
+            postDelayed(this, SAMPLE_INTERVAL_MS);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(this);
+        super.onDetachedFromWindow();
     }
 
     @Override
     public void run() {
-        if (getVisibility() == GONE) setVisibility(View.VISIBLE);
-        textView.setText(String.format(Locale.ENGLISH, "%.1f", lastFPS));
+        counter.sample();
+        textView.setText(String.format(Locale.ENGLISH, "%.1f", counter.getFps()));
         if (showDetails) detailsView.setText(formatDetails());
+        postDelayed(this, SAMPLE_INTERVAL_MS);
     }
 
     private String formatDetails() {
         StringBuilder sb = new StringBuilder();
-        if (lastFPS > 0) {
-            sb.append(String.format(Locale.ENGLISH, "%.1f ms (max %d)", 1000f / lastFPS, lastMaxFrameInterval));
+        float fps = counter.getFps();
+        if (fps > 0) {
+            sb.append(String.format(Locale.ENGLISH, "%.1f ms (max %d)", 1000f / fps, counter.getMaxIntervalMs()));
         }
         long availableMB = readMemAvailableMB();
         if (availableMB >= 0) {

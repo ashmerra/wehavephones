@@ -95,7 +95,6 @@ import com.wehavephones.xenvironment.components.PulseAudioComponent;
 import com.wehavephones.xenvironment.components.SysVSharedMemoryComponent;
 import com.wehavephones.xenvironment.components.VirGLRendererComponent;
 import com.wehavephones.xenvironment.components.XServerComponent;
-import com.wehavephones.xserver.Property;
 import com.wehavephones.xserver.ScreenInfo;
 import com.wehavephones.xserver.Window;
 import com.wehavephones.xserver.WindowManager;
@@ -169,7 +168,7 @@ import java.util.concurrent.Executors;
     private XServer xServer;
     private InputControlsManager inputControlsManager;
     private ImageFs imageFs;
-    private FrameRating frameRating;
+    private volatile FrameRating frameRating;
     private Runnable editInputControlsCallback;
     private Shortcut shortcut;
     private String graphicsDriver = Container.DEFAULT_GRAPHICS_DRIVER;
@@ -189,7 +188,6 @@ import java.util.concurrent.Executors;
     private DebugDialog debugDialog;
     private short taskAffinityMask = 0;
     private short taskAffinityMaskWoW64 = 0;
-    private int frameRatingWindowId = -1;
     private SessionLogWriter sessionLogWriter;
     private volatile boolean shutdownCompleted = false;
     private volatile boolean externalShutdownRequested = false;
@@ -350,11 +348,6 @@ import java.util.concurrent.Executors;
             }
 
             @Override
-            public void onModifyWindowProperty(Window window, Property property) {
-                changeFrameRatingVisibility(window, property);
-            }
-
-            @Override
             public void onMapWindow(Window window) {
                 // Some apps (incl. wfm/winhandler flow) may map a visible window before it starts
                 // producing content updates or before WM_HINTS/WM_NAME are fully set. If we only
@@ -377,7 +370,7 @@ import java.util.concurrent.Executors;
 
             @Override
             public void onUnmapWindow(Window window) {
-                changeFrameRatingVisibility(window, null);
+                if (frameRating != null) frameRating.onWindowUnmapped(window);
             }
         });
 
@@ -1073,11 +1066,10 @@ import java.util.concurrent.Executors;
         if ((container != null && container.isShowFPS()) || performanceOverlay) {
             frameRating = new FrameRating(this);
             frameRating.setShowDetails(performanceOverlay);
-            frameRating.setVisibility(View.GONE);
             rootView.addView(frameRating);
-            // Measure actual host render FPS (not X11 content updates), otherwise Vulkan/WSI apps can
-            // report misleadingly low or spiky values depending on which window gets tracked.
-            renderer.setOnFrameRendered(frameRating::update);
+            renderer.setOnFrameRendered(frameRating::onHostFrame);
+            PresentExtension presentExtension = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
+            if (presentExtension != null) presentExtension.setOnFramePresented(frameRating::onWindowFrame);
         }
         SessionLaunchExtras.onSessionViewsCreated(this, rootView);
 
@@ -2434,21 +2426,6 @@ import java.util.concurrent.Executors;
         }
         else if (!className.isEmpty()) {
             winHandler.setProcessAffinity(window.getClassName(), processAffinity);
-        }
-    }
-
-    private void changeFrameRatingVisibility(Window window, Property property) {
-        if (frameRating == null) return;
-        if (property != null) {
-            // Atom.getName() can return null for unknown atoms. Avoid NPEs when apps set custom properties.
-            String propertyName = property.nameAsString();
-            if (frameRatingWindowId == -1 && window.attributes.isMapped() && "_MESA_DRV".equals(propertyName)) {
-                frameRatingWindowId = window.id;
-            }
-        }
-        else if (window.id == frameRatingWindowId) {
-            frameRatingWindowId = -1;
-            runOnUiThread(() -> frameRating.setVisibility(View.GONE));
         }
     }
 }

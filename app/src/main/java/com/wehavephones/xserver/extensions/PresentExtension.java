@@ -5,6 +5,7 @@ import static com.wehavephones.xserver.XClientRequestHandler.RESPONSE_CODE_SUCCE
 import android.os.SystemClock;
 import android.util.SparseArray;
 
+import com.wehavephones.core.Callback;
 import com.wehavephones.renderer.GPUImage;
 import com.wehavephones.renderer.Texture;
 import com.wehavephones.xconnector.XInputStream;
@@ -47,6 +48,7 @@ public class PresentExtension implements Extension {
     private boolean bootFrameCap;
     private boolean smallWindowFrameCap;
     private volatile boolean uploadWindowTexture;
+    private volatile Callback<Window> onFramePresented;
 
     private static abstract class ClientOpcodes {
         private static final byte QUERY_VERSION = 0;
@@ -68,6 +70,11 @@ public class PresentExtension implements Extension {
      */
     public void setUploadWindowTexture(boolean enabled) {
         uploadWindowTexture = enabled;
+    }
+
+    /** Called for every frame a window presents, on the X server's thread. */
+    public void setOnFramePresented(Callback<Window> onFramePresented) {
+        this.onFramePresented = onFramePresented;
     }
 
     /** While the session is hidden, holds presenting clients to 5 FPS; nothing is on screen. */
@@ -171,6 +178,9 @@ public class PresentExtension implements Extension {
 
         Drawable content = window.getContent();
         if (content.visual.depth != pixmap.drawable.visual.depth) throw new BadMatch();
+
+        Callback<Window> framePresented = onFramePresented;
+        if (framePresented != null) framePresented.call(window);
 
         synchronized (content.renderLock) {
             content.copyArea((short)0, (short)0, xOff, yOff, pixmap.drawable.width, pixmap.drawable.height, pixmap.drawable);

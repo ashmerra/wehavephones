@@ -372,7 +372,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
         xServerView.requestRender();
     }
 
-    // Compatibility API used by FrameRating (host-side FPS overlay).
+    // Used by FrameRating while no window presents frames.
     public void setOnFrameRendered(Runnable onFrameRendered) {
         this.onFrameRendered = onFrameRendered;
     }
