@@ -500,6 +500,7 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_act_character">Character</string>
     <string name="wehavephones_touch_act_spellbook">Spellbook</string>
     <string name="wehavephones_touch_act_talents">Talents</string>
+    <string name="wehavephones_touch_act_legacy">Legacy</string>
     <string name="wehavephones_touch_act_quests">Quest log</string>
     <string name="wehavephones_touch_act_social">Social</string>
     <string name="wehavephones_touch_act_guild">Guild</string>

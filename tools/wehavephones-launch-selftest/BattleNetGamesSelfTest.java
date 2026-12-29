@@ -223,6 +223,11 @@ public final class BattleNetGamesSelfTest {
     private static void foreverStressTest() {
         check("wowf is a game product code", true, WowFlavor.isGameProductCode("wowf"));
         check("wowf resolves to the Forever product", WowFlavor.FOREVER, WowFlavor.forProductCode("wowf"));
+        check("a running Forever is known by its folder", WowFlavor.FOREVER,
+                WowFlavor.forExecutable("C:\\Program Files (x86)\\World of Warcraft\\_forever_\\Wow-arm64.exe"));
+        check("a running Retail is not Forever", WowFlavor.RETAIL,
+                WowFlavor.forExecutable("D:\\World of Warcraft\\_retail_\\Wow.exe"));
+        check("a bare program name has no folder", WowFlavor.UNKNOWN, WowFlavor.forExecutable("Wow.exe"));
         check("wowf directory", "_forever_", WowFlavor.forProductCode("wowf").directoryName);
         check("wowdev is still not a game product code", false, WowFlavor.isGameProductCode("wowdev"));
 

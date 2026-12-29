@@ -130,6 +130,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private boolean guide, swallowing;
     private final MobileTouchMenu menu;
     private final PointF[] positions = new PointF[STICK + 1];
+    /** Whether the running game is Forever, which has windows the other games lack. */
+    private volatile boolean forever;
     /** Controls hidden in the layout editor. Play and Menus share the switch's entry. */
     private final boolean[] hidden = new boolean[STICK + 1];
     private final RectF editDone = new RectF(), editReset = new RectF();
@@ -187,6 +189,12 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         if (show) {
             sessionHints.clear();
             bannerAt = -BANNER_MS;
+            forever = false;
+            // Reading every process is too slow for the UI thread. The menu opens much later.
+            new Thread(() -> {
+                ProcessScanner.Entry wow = ProcessScanner.findWowProcess();
+                forever = wow != null && WowFlavor.forExecutable(wow.argv0).family == WowFlavor.Family.FOREVER;
+            }, "wehavephones-touch-game").start();
             input.setUiMode(true);
             chord(XKeycode.KEY_SHIFT_L, XKeycode.KEY_F9);
             toolbarCollapsed = true;
@@ -1575,6 +1583,10 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case REPUTATION: chord(ctrl, shift, XKeycode.KEY_F7); setWindows(true); break;
             case HONOR: chord(ctrl, shift, XKeycode.KEY_F8); setWindows(true); break;
             case GROUP_FINDER: chord(ctrl, shift, XKeycode.KEY_INSERT); setWindows(true); break;
+    @Override public boolean isShown(MobileTouchMenu.Action action) {
+        return action != MobileTouchMenu.Action.LEGACY || forever;
+    }
+
             case PET_SPELLS: chord(ctrl, shift, XKeycode.KEY_F9); setWindows(true); break;
             case GAME_MENU: chord(ctrl, shift, XKeycode.KEY_F10); setWindows(true); break;
             case MACROS: chord(shift, XKeycode.KEY_F1); setWindows(true); break;
@@ -1585,6 +1597,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case PARTY1: tap(XKeycode.KEY_F2); break;
             case PARTY2: tap(XKeycode.KEY_F3); break;
             case PARTY3: tap(XKeycode.KEY_F4); break;
+            case LEGACY: chord(ctrl, shift, XKeycode.KEY_UP); setWindows(true); break;
             case PARTY4: tap(XKeycode.KEY_F5); break;
             case FRIEND: tap(XKeycode.KEY_F6); break;
             case ASSIST: tap(XKeycode.KEY_G); break;

@@ -42,6 +42,7 @@ final class MobileTouchMenu {
         CHARACTER(Category.WINDOWS, R.drawable.wehavephones_touch_ic_user, R.string.wehavephones_touch_act_character),
         SPELLBOOK(Category.WINDOWS, R.drawable.wehavephones_touch_ic_book_open, R.string.wehavephones_touch_act_spellbook),
         TALENTS(Category.WINDOWS, R.drawable.wehavephones_touch_ic_tree_structure, R.string.wehavephones_touch_act_talents),
+        LEGACY(Category.WINDOWS, R.drawable.wehavephones_touch_ic_medal, R.string.wehavephones_touch_act_legacy),
         QUESTS(Category.WINDOWS, R.drawable.wehavephones_touch_ic_scroll, R.string.wehavephones_touch_act_quests),
         MAP(Category.WINDOWS, R.drawable.wehavephones_touch_ic_map_trifold, R.string.wehavephones_touch_map),
         BAGS(Category.WINDOWS, R.drawable.wehavephones_touch_ic_backpack, R.string.wehavephones_touch_bags),
@@ -120,6 +121,8 @@ final class MobileTouchMenu {
         boolean isActive(Action action);
         /** Options that depend on another one, greyed out while it is off. */
         default boolean isAvailable(Action action) { return true; }
+        /** Entries for something only some games have. */
+        default boolean isShown(Action action) { return true; }
         String modeName();
     }
 
@@ -272,7 +275,7 @@ final class MobileTouchMenu {
         LinearLayout row = null;
         int index = 0;
         for (Action action : Action.values()) {
-            if (action.category != selected) continue;
+            if (action.category != selected || !host.isShown(action)) continue;
             if (index % columns == 0) {
                 row = new LinearLayout(activity);
                 grid.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

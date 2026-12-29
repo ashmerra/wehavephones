@@ -1679,7 +1679,7 @@ C_Container.GetContainerNumSlots=function(bag) return (bag==0 or bag==5) and 1 o
 C_Container.GetContainerItemInfo=function(bag) if bag==5 then return {itemID=501,iconFileID=56} end end
 C_Container.PickupContainerItem=function(bag,slot) assert(bag==5 and slot==1) cursor={"item",501} end
 for i=1,12 do _G["ActionButton"..i]:SetSize(45,45) end
-for name,size in pairs({PlayerSpellsFrame={1200,650},ProfessionsBookFrame={550,550},ProfessionsFrame={1000,650}}) do
+for name,size in pairs({PlayerSpellsFrame={1200,650},LegacySystemFrame={1150,720},ProfessionsBookFrame={550,550},ProfessionsFrame={1000,650}}) do
     local object=CreateFrame("Frame",name,UIParent)
     object:SetSize(unpack(size))
     object:SetPoint("TOPLEFT",UIParent,"TOPLEFT",10,-10)
@@ -1704,6 +1704,7 @@ assert(ObjectiveTrackerFrame.point[3]=="CENTER" and PlayerFrame.point[3]=="TOPLE
 close(ActionButton1:GetScale()*45,36*1.35,"Retail actions have the same physical size as Classic actions")
 assert(ActionButton1.scripts.OnMouseUp,"Retail hotbars can be edited by holding")
 assert(held["CTRL-SHIFT-F6"]=="TOGGLEPROFESSIONBOOK","Retail opens its profession book instead of the removed Skills binding")
+assert(held["CTRL-SHIFT-UP"]==nil,"Retail has no Legacies to open")
 if GEOMETRY_PATH then geometry=assert(io.open(GEOMETRY_PATH,"a")) end
 for _,scale in ipairs(TOUCH_SCALES) do
     WeHavePhonesTouchDB.touchScale=scale
@@ -1719,7 +1720,7 @@ for _,scale in ipairs(TOUCH_SCALES) do
         local left,_,w=topRect(TargetFrame)
         local zone=aspect<1.59 and select(1,topRect(MinimapCluster)) or width-(.312+math.max(.42,math.min(.75,aspect-1.1)))*height
         assert(left+w<=zone,"Retail unit frames cannot reach the toolbar or minimap")
-        for _,name in ipairs({"PlayerSpellsFrame","ProfessionsBookFrame","ProfessionsFrame","WorldMapFrame"}) do
+        for _,name in ipairs({"PlayerSpellsFrame","LegacySystemFrame","ProfessionsBookFrame","ProfessionsFrame","WorldMapFrame"}) do
             checkWorkspace({name},0)
             workspaceScenarios=workspaceScenarios+1
         end
@@ -2109,6 +2110,7 @@ do
     boot(true)
 end
 assert(held["CTRL-SHIFT-F6"]=="TOGGLEPROFESSIONBOOK","Forever opens its profession book")
+assert(held["CTRL-SHIFT-UP"]=="TOGGLELEGACYSYSTEM","Forever opens its Legacies")
 -- Forever keeps Classic's keyring, as bag -1, beside Retail's reagent bag.
 KEYRING_CONTAINER=-1
 local stockSlots,stockItem=C_Container.GetContainerNumSlots,C_Container.GetContainerItemInfo

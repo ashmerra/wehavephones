@@ -66,6 +66,8 @@ local bindings = {
     ["CTRL-SHIFT-INSERT"] = retail and "TOGGLEGROUPFINDER" or nil,
     -- Guild & Communities. Checked on Forever.
     ["CTRL-SHIFT-HOME"] = retail and "TOGGLEGUILDTAB" or nil,
+    -- Only Forever has Legacies.
+    ["CTRL-SHIFT-UP"] = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT and "TOGGLELEGACYSYSTEM" or nil,
 }
 
 local function Notice(text)
@@ -866,7 +868,7 @@ end
 -- decisions remain Blizzard's own buttons and confirmation dialogs.
 local workspaceNames = {
     "CharacterFrame", "SpellBookFrame", "QuestLogFrame", "QuestLogDetailFrame", "QuestLogPopupDetailFrame",
-    "PlayerSpellsFrame", "ProfessionsBookFrame", "ProfessionsFrame",
+    "PlayerSpellsFrame", "LegacySystemFrame", "ProfessionsBookFrame", "ProfessionsFrame",
     "PlayerTalentFrame", "FriendsFrame", "SocialUIFrame", "PVPFrame", "PVPParentFrame", "MacroFrame", "InspectFrame", "DressUpFrame",
     "GossipFrame", "QuestFrame", "MerchantFrame", "BankFrame", "MailFrame", "TradeFrame",
     "ClassTrainerFrame", "TradeSkillFrame", "CraftFrame", "AuctionFrame", "AuctionHouseFrame",

@@ -189,6 +189,13 @@ public enum WowFlavor {
         return UNKNOWN;
     }
 
+    /** The flavor whose folder holds a running game, from its Windows path. */
+    public static WowFlavor forExecutable(String path) {
+        if (path == null) return UNKNOWN;
+        String[] parts = path.split("[\\\\/]");
+        return parts.length < 2 ? UNKNOWN : forDirectory(parts[parts.length - 2]);
+    }
+
     public static WowFlavor forProductCode(String productCode) {
         if (productCode == null) return UNKNOWN;
         String key = productCode.trim().toLowerCase(Locale.US);
