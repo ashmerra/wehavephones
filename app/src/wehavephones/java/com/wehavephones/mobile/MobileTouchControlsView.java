@@ -123,6 +123,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     // A UI drag whose button press still waits at its start, and where the finger is now.
     private boolean dragPressPending;
     private float dragX, dragY;
+    // Where the finger last was on the game's screen while a UI drag holds the button, or null.
+    private int[] draggedTo;
     /** Guest pixel inside the touch addon's pointer rest frame in the top-left corner. */
     private static final int POINTER_REST = 2;
     private boolean guide, swallowing;
@@ -1367,16 +1369,23 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     }
 
     private boolean position(float x, float y) {
+        int[] guest = guestPoint(x, y);
+        if (guest == null) return false;
+        xServer.injectPointerMove(guest[0], guest[1]);
+        pointerPlacedAt = SystemClock.uptimeMillis();
+        return true;
+    }
+
+    /** Where a touch lands on the game's screen, or null outside it. */
+    private int[] guestPoint(float x, float y) {
         MobileTouchLayout.Bounds viewport = viewport();
-        if (!viewport.contains(x, y)) return false;
+        if (!viewport.contains(x, y)) return null;
         int guestX = Math.min(xServer.screenInfo.width - 1,
                 (int)((x - viewport.left) * xServer.screenInfo.width / viewport.width()));
         int guestY = Math.min(xServer.screenInfo.height - 1,
                 (int)((y - viewport.top) * xServer.screenInfo.height / viewport.height()) + gesturePan);
-        if (guestX < 0 || guestY < 0 || guestX >= xServer.screenInfo.width || guestY >= xServer.screenInfo.height) return false;
-        xServer.injectPointerMove(guestX, guestY);
-        pointerPlacedAt = SystemClock.uptimeMillis();
-        return true;
+        if (guestX < 0 || guestY < 0 || guestX >= xServer.screenInfo.width || guestY >= xServer.screenInfo.height) return null;
+        return new int[] {guestX, guestY};
     }
 
     private MobileTouchLayout.Bounds viewport() {
@@ -1391,7 +1400,23 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             dragY = y;
             return;
         }
-        position(x, y);
+        if (draggedTo != null) moveDrag(x, y);
+        else position(x, y);
+    }
+
+    /**
+     * Moves the pointer by as much as the finger moved. That is the finger's own spot while
+     * windows, items and sliders are dragged. A drag in the world turns the camera, and when it
+     * comes near an edge WoW moves the pointer to the middle and goes on from there. Placing it
+     * under the finger again would then add that whole distance to every small move.
+     */
+    private void moveDrag(float x, float y) {
+        int[] guest = guestPoint(x, y);
+        if (guest == null) return;
+        int moveX = guest[0] - draggedTo[0], moveY = guest[1] - draggedTo[1];
+        draggedTo = guest;
+        if (moveX != 0 || moveY != 0) xServer.injectPointerMoveDelta(moveX, moveY);
+        pointerPlacedAt = SystemClock.uptimeMillis();
     }
 
     @Override public void contextClick(float x, float y) {
@@ -1429,7 +1454,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             removeCallbacks(pressDrag);
             pressDrag();
         }
-        position(x, y);
+        if (draggedTo != null) moveDrag(x, y);
+        draggedTo = null;
         xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
         releaseModifier();
     }
@@ -1440,8 +1466,9 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         if (!dragPressPending) return;
         dragPressPending = false;
         pressModifier();
+        draggedTo = new int[] {xServer.pointer.getX(), xServer.pointer.getY()};
         xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
-        position(dragX, dragY);
+        moveDrag(dragX, dragY);
     }
 
     @Override public void scroll(float x, float y, int clicks) {

@@ -444,6 +444,12 @@ then it rests on another one in the top-left corner. Lifting the finger near an 
 walking through the middle of the screen later shows one or takes a click. A pinch or scroll never
 produces a leftover click when its fingers lift.
 
+A drag in Menus holds the left button and moves the pointer by as much as the
+finger moves. On windows and items that keeps it under the finger. When a
+camera drag comes near an edge of the screen, WoW moves the pointer to the
+middle and goes on from there, so the pointer must not be put back under the
+finger.
+
 The existing session side menu provides Exit.
 
 ## Preservation and compatibility
