@@ -264,6 +264,7 @@ public final class TouchSelfTest {
         checkStickScroll();
         checkAutoRunAndFeedback();
         checkLayouts();
+        checkToolbarBottom();
         checkMovedBounds();
         checkWheel();
         if (args.length > 0) checkAddonGeometry(Path.of(args[0]));
@@ -308,6 +309,13 @@ public final class TouchSelfTest {
             check(positionedMode.contains("addon.wheelLaunch = 1234\n") && positionedMode.contains("addon.wheelX = 0.48\n")
                     && positionedMode.contains("addon.wheelY = 0.62\n"), "a new launch sends the saved wheel position");
             check(positionedMode.contains("addon.extraBar = true\n"), "a launch sends the extra action bar choice");
+            float[] bottoms = {0, .05f, .1f, .11f, .12f, .13f};
+            MobileTouchSetup.prepare(root.toFile(), true, 1.5f, true, false, Float.NaN, Float.NaN, bottoms, 1234, 11509, script);
+            check(Files.readString(mode).contains("addon.toolbarBottom = {[75] = 0.0000, [90] = 0.0500, [110] = 0.1000, "
+                    + "[125] = 0.1100, [150] = 0.1200, [175] = 0.1300, }\n"), "a launch sends where the toolbar ends at every size");
+            bottoms[2] = Float.NaN;
+            MobileTouchSetup.prepare(root.toFile(), true, 1.5f, true, false, Float.NaN, Float.NaN, bottoms, 1234, 11509, script);
+            check(!Files.readString(mode).contains("toolbarBottom"), "a toolbar column keeps the addon's own band");
             MobileTouchSetup.prepare(root.toFile(), true, 11509, script);
             check(!Files.readString(mode).contains("addon.wheelX"), "the default wheel position clears any previous override");
             check(Files.readString(mode).contains("addon.extraBar = false\n"), "the extra action bar is off by default");
@@ -343,14 +351,6 @@ public final class TouchSelfTest {
         return held.toString();
     }
 
-    private static void checkStickDirections() {
-        Sink sink = new Sink();
-        MobileTouchInput input = new MobileTouchInput(sink, 8);
-        String[] directions = {"R", "FR", "F", "FL", "L", "BL", "B", "BR"};
-        for (float distance : new float[]{20, 60, 200}) {
-            for (int angle = 0; angle < 360; angle++) {
-                double border = Math.abs((angle + 22.5) % 45);
-                if (Math.min(border, 45 - border) < .1) continue;
     /** Two fingers land {@code gap} pixels and {@code late} ms apart, then both move down. */
     private static MobileTouchInput land(Sink sink, Zone first, Zone second, float gap, long late) {
         MobileTouchInput input = new MobileTouchInput(sink, 8);
@@ -413,6 +413,14 @@ public final class TouchSelfTest {
         check(trail.scrolls >= 2, "a close scroll whose upper finger trails is not a pinch, got " + trail.scrolls);
     }
 
+    private static void checkStickDirections() {
+        Sink sink = new Sink();
+        MobileTouchInput input = new MobileTouchInput(sink, 8);
+        String[] directions = {"R", "FR", "F", "FL", "L", "BL", "B", "BR"};
+        for (float distance : new float[]{20, 60, 200}) {
+            for (int angle = 0; angle < 360; angle++) {
+                double border = Math.abs((angle + 22.5) % 45);
+                if (Math.min(border, 45 - border) < .1) continue;
                 input.down(1, Zone.STICK, 200, 300, 0);
                 String expected = directions[(int) Math.round(angle / 45.0) % 8];
                 check(push(input, sink, angle, distance).equals(expected),
@@ -603,6 +611,23 @@ public final class TouchSelfTest {
         check(viewport.width() == 1600 && viewport.height() == 1200, "stretched guests use independent axis scaling");
     }
 
+    private static void checkToolbarBottom() {
+        for (float size : MobileTouchSetup.SCALES) {
+            float controls = MobileTouchLayout.controlScale(size);
+            // The S23+, where the toolbar all but fills the band.
+            float phone = MobileTouchLayout.toolbarBottom(2340, 1080, 2.8125f, 0, 0, 0, 0, 2340, 1080, controls);
+            check(phone <= MobileTouchLayout.TOOLBAR_BAND * controls + .0001f && phone > MobileTouchLayout.TOOLBAR_BAND * controls - .03f,
+                    "scores barely move on phones");
+            // A 16:9 game on a 4:3 tablet has black bars that hold the toolbar.
+            float barred = MobileTouchLayout.toolbarBottom(2048, 1536, 2, 0, 0, 0, 0, 1920, 1080, controls);
+            check(barred >= 0 && barred < .02f, "scores start at the top when the toolbar sits in the black bar");
+            float wide = MobileTouchLayout.toolbarBottom(2560, 1600, 2, 0, 0, 0, 0, 1920, 1080, controls);
+            check(wide > 0 && wide < MobileTouchLayout.TOOLBAR_BAND * controls * .7f, "a black bar that holds part of the toolbar counts");
+            check(Float.isNaN(MobileTouchLayout.toolbarBottom(2048, 1536, 2, 0, 0, 0, 0, 2048, 1536, controls)),
+                    "a toolbar column has no row to clear");
+        }
+    }
+
     private static void checkMovedBounds() {
         check(!MobileTouchLayout.canHide(MobileTouchLayout.MORE) && !MobileTouchLayout.canHide(MobileTouchLayout.HANDLE),
                 "the editor never hides the Menu key or the Controls tab");
@@ -642,6 +667,7 @@ public final class TouchSelfTest {
                         "native controls never overlap one another");
             }
         }
+        check(layout.buttons[MobileTouchLayout.SHIFT] != null, "both modes have a place for the Shift key");
         int toolbar = layout.overflow ? 4 : 6;
         check(count == toolbar + (windows ? 0 : 3), "Menus removes the movement and combat controls");
         check(layout.buttons[MobileTouchLayout.HANDLE] == null, "the collapsed handle is separate from the toolbar");
@@ -667,7 +693,6 @@ public final class TouchSelfTest {
                 if (target != null) check(b.bottom <= target.top + .01f, "the column stays above Target, Use and Jump");
             }
         }
-        check(layout.buttons[MobileTouchLayout.SHIFT] != null, "both modes have a place for the Shift key");
         check(layout.stickX - layout.radius * 1.2f >= inset && layout.stickY + layout.radius * 1.2f < height - inset,
                 "the entire stick hit region stays reachable");
         for (float edge : new float[]{-1000, .5f, 1000}) {

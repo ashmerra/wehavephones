@@ -1529,11 +1529,15 @@ local function PositionTopHud()
         HookTop(MinimapCluster)
     end
     if not compact and UIWidgetTopCenterContainerFrame then
-        -- Battleground scores and other top-center widgets start below the toolbar band.
+        -- Battleground scores and other top-center widgets start right below the toolbar. The app
+        -- knows where it ends, also when part of it sits in a black bar above the game. For a
+        -- toolbar the player moved there is no such spot, and the whole band stays free.
+        local percent = math.floor((tonumber(WeHavePhonesTouchDB.touchScale) or 1.5)*100+.5)
+        local bottom = addon.toolbarBottom and addon.toolbarBottom[percent] or TOOLBAR_BAND*controlScale
         RememberHud("UIWidgetTopCenterContainerFrame")
         Unanchor(UIWidgetTopCenterContainerFrame)
         Anchor(UIWidgetTopCenterContainerFrame, "TOP", UIParent, "TOP", 0,
-            -(TOOLBAR_BAND*controlScale*height+4)/RelativeScale(UIWidgetTopCenterContainerFrame))
+            -(bottom*height+4)/RelativeScale(UIWidgetTopCenterContainerFrame))
         HookTop(UIWidgetTopCenterContainerFrame)
     end
     -- Player and target frames keep their own anchors. They shrink toward those anchors only

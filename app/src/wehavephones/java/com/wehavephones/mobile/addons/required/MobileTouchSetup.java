@@ -48,6 +48,15 @@ public final class MobileTouchSetup {
      */
     public static void prepare(File product, boolean enabled, float scale, boolean wheel, boolean extraBar, float wheelX, float wheelY,
                                long launch, int interfaceVersion, byte[] script) throws IOException {
+        prepare(product, enabled, scale, wheel, extraBar, wheelX, wheelY, null, launch, interfaceVersion, script);
+    }
+
+    /**
+     * {@code toolbarBottoms} has one entry for each of {@link #SCALES}: where the native toolbar ends, in
+     * game heights from the top. Null keeps the addon's own band, for a toolbar the player moved.
+     */
+    public static void prepare(File product, boolean enabled, float scale, boolean wheel, boolean extraBar, float wheelX, float wheelY,
+                               float[] toolbarBottoms, long launch, int interfaceVersion, byte[] script) throws IOException {
         File state = new File(product, STATE);
         File folder = new File(product, "Interface/AddOns/" + FOLDER);
         // Default-off installs never acquire a touch addon or have their addons changed.
@@ -99,7 +108,17 @@ public final class MobileTouchSetup {
         write(new File(folder, "Mode.lua"), ("local _, addon = ...\naddon.enabled = " + enabled
                 + "\naddon.scale = " + size + "\naddon.wheel = " + wheel + "\naddon.extraBar = " + extraBar
                 + "\naddon.wheelLaunch = " + launch + "\n"
-                + placement).getBytes(StandardCharsets.UTF_8));
+                + placement + toolbarBottoms(toolbarBottoms)).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String toolbarBottoms(float[] bottoms) {
+        if (bottoms == null) return "";
+        StringBuilder table = new StringBuilder("addon.toolbarBottom = {");
+        for (int i = 0; i < SCALES.length; i++) {
+            if (!(bottoms[i] >= 0 && bottoms[i] <= 1)) return "";
+            table.append(String.format(java.util.Locale.US, "[%d] = %.4f, ", Math.round(SCALES[i] * 100), bottoms[i]));
+        }
+        return table.append("}\n").toString();
     }
 
     /** Journals the player's controller CVars once, turns them off, and restores them on opt-out. */

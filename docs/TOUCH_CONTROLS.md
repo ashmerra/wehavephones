@@ -162,10 +162,12 @@ apart from compact chat, which shares the movement corner.
 - **Wide games** (aspect ratio 1.59 or more, which includes 16:10 and every
   phone): the toolbar is a row in the upper right, just left of a minimap
   square of 0.30 game heights. It stays within the top 0.14 of the game.
-  The minimap fits its square. Buffs, debuffs and top-center widgets such as
-  battleground scores start below the toolbar. Player and target frames keep
-  their own anchors and shrink toward them only if the target frame would
-  reach the toolbar.
+  The minimap fits its square. Buffs and debuffs start below that band.
+  Top-center widgets such as battleground scores start right below the toolbar
+  itself, so they move up when the toolbar sits in a black bar above the game.
+  A toolbar moved with Move controls keeps the whole band free. Player and
+  target frames keep their own anchors and shrink toward them only if the
+  target frame would reach the toolbar.
 - **Narrower games** (tablets and foldables): the toolbar is a column in the
   right rail above Target, Use and Jump, using two columns when the rail is
   wide enough. The minimap moves out of the rail. Buffs and debuffs sit under
@@ -400,9 +402,9 @@ Action Bar 2 when that bar is turned on there.
 | Camera zoom | In Play, bring two fingers together to zoom out or spread them to zoom in |
 | Drag a window, slider, spellbook entry or bag item | Menus, then drag |
 | Scroll a list | Two fingers in Menus, at any distance apart. Over windows and chat they always scroll |
+| Scroll chat while playing | Two fingers close together on chat, also where chat lies under the stick |
 | Jump, nearest enemy, interact with the selected target | Jump, Target and Use |
 | Select a nearby corpse for looting | Face it, hold Target, then tap Use |
-| Scroll chat while playing | Two fingers close together on chat, also where chat lies under the stick |
 | Previous enemy, follow, sit or stand, walk or run | Menu → Targeting or Movement |
 | Select yourself or a party member, cycle friends, assist | Menu → Targeting, or tap the stock unit frame |
 | Ascend in water | Hold Jump |
@@ -418,8 +420,6 @@ consumed. It applies to one tap, hold or drag, then releases. Held mouse
 buttons and modifiers also release on cancellation or loss of window focus.
 Cancelling a menu touch cannot open a popup afterward.
 
-A short Target tap cycles living enemies. Holding Target for half a second
-selects the dead unit highlighted by WoW's nearby interact system. Walk within
 **Menu → Touch controls → Shift key** adds a Shift key beside the toolbar in Play
 and Menus. It is off by default. Tap it and it turns blue, and Shift applies to
 the next tap, hold or drag. Tap it again to let go of Shift. To link an item,
@@ -427,6 +427,8 @@ open chat with **Menu → Chat**, tap Shift and tap the item. Move controls move
 the key like the others. In the editor it stays faded while it is off, and a tap
 turns it on. **Reset layout** turns it off.
 
+A short Target tap cycles living enemies. Holding Target for half a second
+selects the dead unit highlighted by WoW's nearby interact system. Walk within
 interaction range and face the corpse, then hold Target and tap Use to loot.
 Menu → Targeting → Nearby corpse provides the same selection. The hold never
 cycles a living enemy first. Without an eligible corpse, the current target

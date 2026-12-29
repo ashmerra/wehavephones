@@ -422,7 +422,7 @@ local function boot(enabled, scale, wheel, launch, wheelX, wheelY, density, full
     unitPostCalls={}
     local chunk=assert(load(ADDON,"Touch.lua"))
     local before=#all
-    chunk("WeHavePhonesTouch",{enabled=enabled,scale=scale,wheel=wheel,wheelLaunch=launch,wheelX=wheelX,wheelY=wheelY,density=density,fullControlScale=fullControlScale,extraBar=extraBar})
+    chunk("WeHavePhonesTouch",{enabled=enabled,scale=scale,wheel=wheel,wheelLaunch=launch,wheelX=wheelX,wheelY=wheelY,density=density,fullControlScale=fullControlScale,extraBar=extraBar,toolbarBottom=TOOLBAR_BOTTOM})
     active=all[before+1]
     active.scripts.OnEvent(active,"PLAYER_LOGIN")
 end
@@ -2111,6 +2111,28 @@ do
 end
 assert(held["CTRL-SHIFT-F6"]=="TOGGLEPROFESSIONBOOK","Forever opens its profession book")
 assert(held["CTRL-SHIFT-UP"]=="TOGGLELEGACYSYSTEM","Forever opens its Legacies")
+do
+    -- The app sends where the toolbar ends for each interface size, in game heights.
+    local function scoreTop()
+        local widget=UIWidgetTopCenterContainerFrame
+        return -widget.point[5]*widget:GetEffectiveScale()/UIParent:GetEffectiveScale()/UIParent:GetHeight()
+    end
+    boot(true)
+    flushLayout()
+    local percent=math.floor((WeHavePhonesTouchDB.touchScale or 1.5)*100+.5)
+    local band=scoreTop()
+    TOOLBAR_BOTTOM={[percent]=.05}
+    boot(true)
+    flushLayout()
+    assert(band>.1 and math.abs(scoreTop()-.05-4/UIParent:GetHeight())<.0001,"scores start right below the toolbar when the app says where it ends")
+    TOOLBAR_BOTTOM={[percent+1]=.05}
+    boot(true)
+    flushLayout()
+    assert(math.abs(scoreTop()-band)<.0001,"an interface size without a known toolbar keeps the band")
+    TOOLBAR_BOTTOM=nil
+    boot(true)
+    flushLayout()
+end
 -- Forever keeps Classic's keyring, as bag -1, beside Retail's reagent bag.
 KEYRING_CONTAINER=-1
 local stockSlots,stockItem=C_Container.GetContainerNumSlots,C_Container.GetContainerItemInfo

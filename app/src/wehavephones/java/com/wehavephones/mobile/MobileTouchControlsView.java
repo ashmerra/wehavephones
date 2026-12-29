@@ -339,7 +339,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         return control == STICK ? "stick" : ZONES[control].name().toLowerCase(Locale.ROOT);
     }
 
-    private static String positionKey(int control) {
+    static String positionKey(int control) {
         return POSITION_PREFIX + controlName(control);
     }
 

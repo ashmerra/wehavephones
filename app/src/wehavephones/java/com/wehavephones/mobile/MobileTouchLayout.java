@@ -246,6 +246,18 @@ public final class MobileTouchLayout {
         return new Bounds(left, top, width - left, height - top);
     }
 
+    /**
+     * Where the toolbar row ends, in game heights from the top of the game. A toolbar in the black
+     * bar above a letterboxed game takes less of it, or none. NaN when the toolbar is a column.
+     */
+    public static float toolbarBottom(float width, float height, float density, float insetLeft, float insetTop,
+                                      float insetRight, float insetBottom, float guestWidth, float guestHeight, float controls) {
+        Bounds game = viewport(width, height, guestWidth, guestHeight, false);
+        MobileTouchLayout layout = new MobileTouchLayout(width, height, density, insetLeft, insetTop, insetRight, insetBottom,
+                game, false, controls);
+        return layout.column ? Float.NaN : Math.max(0, (layout.toolbar.bottom - game.top) / game.height());
+    }
+
     /** Movable access to controls when a login screen or third-party panel needs the full view. */
     public static Bounds handle(float width, float height, float density, float x, float y,
                                 float insetLeft, float insetTop, float insetRight, float insetBottom) {
