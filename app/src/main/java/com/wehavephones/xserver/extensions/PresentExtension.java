@@ -207,9 +207,13 @@ public class PresentExtension implements Extension {
 
         if (!uploadWindowTexture && GPUImage.isSupported() && !mask.isEmpty()) {
             Drawable content = window.getContent();
-            final Texture oldTexture = content.getTexture();
-            client.xServer.getRenderer().xServerView.queueEvent(oldTexture::destroy);
-            content.setTexture(new GPUImage(content.width, content.height));
+            GPUImage newTexture = new GPUImage(content.width, content.height);
+            // Without a new buffer the window keeps its texture. Its pixels may live in the old buffer.
+            if (newTexture.getVirtualData() != null) {
+                final Texture oldTexture = content.getTexture();
+                content.setTexture(newTexture);
+                client.xServer.getRenderer().xServerView.queueEvent(oldTexture::destroy);
+            }
         }
 
         synchronized (events) {
