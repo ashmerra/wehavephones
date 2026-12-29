@@ -16,7 +16,8 @@ used across WeHavePhones.
 
 New sessions start with the **Controls** tab, which shows the WeHavePhones
 phone and an arrow. Drag it aside if it covers something, and tap it to open
-the toolbar. Tap **Play** after entering the world.
+the toolbar in Play, also after **Hide controls**. Tap **Menus** on the
+toolbar's switch when you need windows.
 
 The toolbar ends with one switch: **Play | Menus**. The current mode is the
 blue half. Tapping the other half switches. Each mode hint appears only

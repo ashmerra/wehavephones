@@ -1273,10 +1273,8 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case INSPECT:
                 if (!down) post(() -> {
                     if (key == MobileTouchInput.Key.HANDLE) {
-                        toolbarCollapsed = false;
-                        refreshLayout();
-                        modeBanner();
-                        maybeShowGuide();
+                        // Most players open the controls to play. Menus is one tap away on the switch.
+                        setWindows(false);
                     } else if (key == MobileTouchInput.Key.PLAY) {
                         if (input.isUiMode()) setWindows(false);
                         else modeBanner();

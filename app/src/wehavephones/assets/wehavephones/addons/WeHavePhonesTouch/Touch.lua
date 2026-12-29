@@ -2553,7 +2553,7 @@ local function Apply()
             end)
             corpse:Show()
             SetOverrideBindingClick(frame, true, "F10", "WeHavePhonesTouchCorpseTrigger")
-            print("WeHavePhones touch: tap Controls, then Play to move. Menu has every window and the touch guide. Hold a hotbar slot to change it.")
+            print("WeHavePhones touch: tap Controls to play. Menu has every window and the touch guide. Hold a hotbar slot to change it.")
         end
         UniformScale()
         Layout()
