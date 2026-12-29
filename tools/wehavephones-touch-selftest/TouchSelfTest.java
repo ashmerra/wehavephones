@@ -259,6 +259,7 @@ public final class TouchSelfTest {
                 "inspection cannot cast, equip, use, right-click or drag");
         input.setUiMode(false);
         check(!input.isInspectMode(), "Play exits inspection");
+        checkStickDirections();
         checkAutoRunAndFeedback();
         checkLayouts();
         checkMovedBounds();
@@ -329,6 +330,49 @@ public final class TouchSelfTest {
             }
         }
         System.out.println("TouchSelfTest PASS (" + checks + " checks)");
+    }
+
+    /** Pushes the stick to an angle, counterclockwise from right, and returns the held directions. */
+    private static String push(MobileTouchInput input, Sink sink, double angle, float distance) {
+        input.move(1, 200 + (float) Math.cos(Math.toRadians(angle)) * distance,
+                300 - (float) Math.sin(Math.toRadians(angle)) * distance, 200, 300, 60, 0);
+        StringBuilder held = new StringBuilder();
+        for (Key key : new Key[]{Key.FORWARD, Key.BACK, Key.LEFT, Key.RIGHT}) if (sink.held.contains(key)) held.append(key.name().charAt(0));
+        return held.toString();
+    }
+
+    private static void checkStickDirections() {
+        Sink sink = new Sink();
+        MobileTouchInput input = new MobileTouchInput(sink, 8);
+        String[] directions = {"R", "FR", "F", "FL", "L", "BL", "B", "BR"};
+        for (float distance : new float[]{20, 60, 200}) {
+            for (int angle = 0; angle < 360; angle++) {
+                double border = Math.abs((angle + 22.5) % 45);
+                if (Math.min(border, 45 - border) < .1) continue;
+                input.down(1, Zone.STICK, 200, 300, 0);
+                String expected = directions[(int) Math.round(angle / 45.0) % 8];
+                check(push(input, sink, angle, distance).equals(expected),
+                        angle + " degrees at " + distance + " px moves " + expected + " at any push length");
+                input.up(1);
+                check(sink.held.isEmpty(), "lifting the thumb stops every direction");
+            }
+        }
+        input.down(1, Zone.STICK, 200, 300, 0);
+        check(push(input, sink, 90, 14).isEmpty(), "the center of the stick does not move the character");
+        check(push(input, sink, 90, 60).equals("F"), "straight up runs forward");
+        check(push(input, sink, 66, 60).equals("F"), "a thumb just past a border keeps its direction");
+        check(push(input, sink, 63, 60).equals("FR"), "a clear push past the border turns into the diagonal");
+        check(push(input, sink, 69, 60).equals("FR"), "the diagonal holds just past the same border");
+        check(push(input, sink, 72, 60).equals("F"), "a clear push back returns to forward");
+        check(push(input, sink, 180, 60).equals("L"), "the stick turns left");
+        check(push(input, sink, -178, 60).equals("L"), "left holds across the angle wrap");
+        check(push(input, sink, 0, 60).equals("R"), "the stick turns right");
+        check(push(input, sink, -24, 60).equals("R"), "right holds just past its lower border");
+        check(push(input, sink, 0, 5).isEmpty(), "returning to the center stops");
+        input.cancel();
+        input.down(1, Zone.STICK, 200, 300, 0);
+        check(push(input, sink, 66, 60).equals("FR"), "a new touch never keeps the last direction");
+        input.up(1);
     }
 
     private static void checkAutoRunAndFeedback() {

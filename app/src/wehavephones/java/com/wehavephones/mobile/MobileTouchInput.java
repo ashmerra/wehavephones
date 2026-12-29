@@ -72,6 +72,14 @@ public final class MobileTouchInput {
     public static final float RING_STEP = 40;
     private float wheelX, wheelY, wheelMin, wheelAspect = 1;
     private final boolean[] keys = new boolean[Key.values().length];
+    /**
+     * The stick has eight equal directions, chosen only by the thumb's angle. The dead zone is in
+     * stick radii. A direction holds this many degrees past its border, so a resting thumb does
+     * not flicker between two.
+     */
+    private static final float STICK_DEAD_ZONE = .24f, STICK_BORDER_HOLD = 3;
+    /** Counterclockwise from right in steps of 45 degrees, or -1 in the dead zone. */
+    private int stickDirection = -1;
 
     public MobileTouchInput(Sink sink, float slop) { this.sink = sink; this.slop = slop; }
 
@@ -278,10 +286,7 @@ public final class MobileTouchInput {
         }
         if (id == stick) {
             time = now;
-            setKey(Key.LEFT, x - stickX < -radius * .24f);
-            setKey(Key.RIGHT, x - stickX > radius * .24f);
-            setKey(Key.FORWARD, y - stickY < -radius * .24f);
-            setKey(Key.BACK, y - stickY > radius * .24f);
+            steer(x - stickX, stickY - y, radius);
             float up = (stickY - y) / radius;
             boolean above = Math.abs(x - stickX) <= radius * RUN_LOCK_SIDE;
             runReach = above && up > .9f;
@@ -328,6 +333,22 @@ public final class MobileTouchInput {
         }
     }
 
+    private void steer(float right, float up, float radius) {
+        if (Math.hypot(right, up) <= radius * STICK_DEAD_ZONE) stickDirection = -1;
+        else {
+            float angle = (float) Math.toDegrees(Math.atan2(up, right));
+            float off = Math.abs(angle - stickDirection * 45) % 360;
+            if (stickDirection == -1 || Math.min(off, 360 - off) > 22.5f + STICK_BORDER_HOLD) {
+                stickDirection = Math.floorMod(Math.round(angle / 45), 8);
+            }
+        }
+        int d = stickDirection;
+        setKey(Key.LEFT, d >= 3 && d <= 5);
+        setKey(Key.RIGHT, d == 7 || d == 0 || d == 1);
+        setKey(Key.FORWARD, d >= 1 && d <= 3);
+        setKey(Key.BACK, d >= 5);
+    }
+
     private boolean movesInOppositeDirections(Finger a, Finger b) {
         float axisX = b.startX - a.startX, axisY = b.startY - a.startY;
         float minimum = slop * multiDistance;
@@ -347,7 +368,7 @@ public final class MobileTouchInput {
             drag = -1;
         }
         if (id == stick) {
-            stick = -1;
+            stick = stickDirection = -1;
             setKey(Key.FORWARD, false);
             setKey(Key.BACK, false);
             setKey(Key.LEFT, false);
@@ -423,7 +444,7 @@ public final class MobileTouchInput {
             if (finger != null) sink.drag(finger.x, finger.y, false);
         }
         fingers.clear();
-        stick = camera = drag = multiA = multiB = -1;
+        stick = stickDirection = camera = drag = multiA = multiB = -1;
         runReach = runArmed = false;
         setCamera(false);
         for (Key key : Key.values()) setKey(key, false);

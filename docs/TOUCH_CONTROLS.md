@@ -74,6 +74,11 @@ in Menus is a normal mouse drag. Over the world it turns only the camera, so
 WoW swings the camera back behind the character on the next step, as it does
 on a PC.
 
+The stick has eight equal directions, chosen by the angle of your thumb.
+Straight up, down, left and right each reach 22.5 degrees to either side, and
+the four diagonals cover the rest. How far you push does not change the
+direction.
+
 Push the stick past its ring toward the top and a runner appears high above
 it. Slide up toward the runner until it turns blue, then let go to lock auto
 run. There is no wait, and your thumb can stop a little short of the runner,
