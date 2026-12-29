@@ -632,7 +632,7 @@ public final class TouchSelfTest {
         for (int i = 0; i < layout.buttons.length; i++) {
             MobileTouchLayout.Bounds a = layout.buttons[i];
             if (a == null) continue;
-            count++;
+            if (i != MobileTouchLayout.SHIFT) count++;
             check(a.left >= inset - .01f && a.right <= width - inset + .01f && a.top >= 0 && a.bottom <= height - inset,
                     "every control stays inside cutout and navigation safe bounds");
             check(a.contains((a.left+a.right)/2, (a.top+a.bottom)/2), "visible controls own their hit targets");
@@ -667,6 +667,7 @@ public final class TouchSelfTest {
                 if (target != null) check(b.bottom <= target.top + .01f, "the column stays above Target, Use and Jump");
             }
         }
+        check(layout.buttons[MobileTouchLayout.SHIFT] != null, "both modes have a place for the Shift key");
         check(layout.stickX - layout.radius * 1.2f >= inset && layout.stickY + layout.radius * 1.2f < height - inset,
                 "the entire stick hit region stays reachable");
         for (float edge : new float[]{-1000, .5f, 1000}) {
@@ -834,7 +835,10 @@ public final class TouchSelfTest {
                     float right = left + w / rootWidth * viewport.width();
                     float top = viewport.bottom - (y + h) / rootHeight * viewport.height();
                     float bottom = top + h / rootHeight * viewport.height();
-                    for (MobileTouchLayout.Bounds button : nativeLayout.buttons) {
+                    for (int key = 0; key < nativeLayout.buttons.length; key++) {
+                        MobileTouchLayout.Bounds button = nativeLayout.buttons[key];
+                        // The Shift key is off by default and movable. The game does not make room for it.
+                        if (key == MobileTouchLayout.SHIFT) continue;
                         if (button != null) check(right <= button.left + .1f || button.right <= left + .1f
                                         || bottom <= button.top + .1f || button.bottom <= top + .1f,
                                 "actual Lua " + fields[6] + " geometry stays clear of native control hit regions at "

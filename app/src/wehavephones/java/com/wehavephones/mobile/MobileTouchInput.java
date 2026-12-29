@@ -5,8 +5,8 @@ import java.util.Map;
 
 /** Pointer ownership for simultaneous movement, camera and direct UI taps. No Android dependencies. */
 public final class MobileTouchInput {
-    public enum Key { FORWARD, BACK, LEFT, RIGHT, JUMP, TARGET, INTERACT, BAGS, MAP, ESCAPE, BAR, MORE, CORPSE, PLAY, MENUS, HANDLE, KEYBOARD, INSPECT, AUTORUN, RING_NEXT, RING_PREV }
-    public enum Zone { STICK, CAMERA, UI, JUMP, TARGET, INTERACT, BAGS, MAP, ESCAPE, BAR, MORE, PLAY, MENUS, HANDLE, KEYBOARD, INSPECT, WHEEL }
+    public enum Key { FORWARD, BACK, LEFT, RIGHT, JUMP, TARGET, INTERACT, BAGS, MAP, ESCAPE, BAR, MORE, CORPSE, PLAY, MENUS, HANDLE, KEYBOARD, INSPECT, SHIFT, AUTORUN, RING_NEXT, RING_PREV }
+    public enum Zone { STICK, CAMERA, UI, JUMP, TARGET, INTERACT, BAGS, MAP, ESCAPE, BAR, MORE, PLAY, MENUS, HANDLE, KEYBOARD, INSPECT, SHIFT, WHEEL }
     public interface Sink {
         void key(Key key, boolean down);
         void click(float x, float y);
@@ -447,6 +447,7 @@ public final class MobileTouchInput {
             if (finger.zone == Zone.MENUS) pulse(Key.MENUS);
             if (finger.zone == Zone.KEYBOARD) pulse(Key.KEYBOARD);
             if (finger.zone == Zone.INSPECT) pulse(Key.INSPECT);
+            if (finger.zone == Zone.SHIFT) pulse(Key.SHIFT);
             // The handle can be dragged aside. Only a still press expands it.
             if (finger.zone == Zone.HANDLE) pulse(Key.HANDLE);
         }
@@ -458,7 +459,7 @@ public final class MobileTouchInput {
             Key key = Key.values()[i];
             // Target is a tap or hold action. Never cycle a living enemy before a corpse hold.
             if (key == Key.TARGET || key == Key.CORPSE || key == Key.MORE || key == Key.PLAY || key == Key.MENUS
-                    || key == Key.HANDLE || key == Key.KEYBOARD || key == Key.INSPECT || key == Key.AUTORUN
+                    || key == Key.HANDLE || key == Key.KEYBOARD || key == Key.INSPECT || key == Key.SHIFT || key == Key.AUTORUN
                     || key == Key.RING_NEXT || key == Key.RING_PREV) continue;
             boolean held = false;
             for (Finger finger : fingers.values()) if (finger.zone.name().equals(key.name())) held = true;

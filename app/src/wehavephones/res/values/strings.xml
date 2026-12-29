@@ -546,6 +546,11 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_floating_stick_on">Floating stick on</string>
     <string name="wehavephones_touch_floating_stick_off">Floating stick off</string>
     <string name="wehavephones_touch_floating_stick_hint">Put your thumb anywhere near the stick. It centers where you touch.</string>
+    <string name="wehavephones_touch_shift">Shift</string>
+    <string name="wehavephones_touch_act_shift_key">Shift key</string>
+    <string name="wehavephones_touch_shift_key_on">Shift key on</string>
+    <string name="wehavephones_touch_shift_key_off">Shift key off</string>
+    <string name="wehavephones_touch_shift_key_hint">Tap Shift, then tap an item to link it. Move the key with Move controls.</string>
     <string name="wehavephones_touch_act_wide_stick">Wide stick area</string>
     <string name="wehavephones_touch_wide_stick_on">Wide stick area on</string>
     <string name="wehavephones_touch_wide_stick_off">Wide stick area off</string>

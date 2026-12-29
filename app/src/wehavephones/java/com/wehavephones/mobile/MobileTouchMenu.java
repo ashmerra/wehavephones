@@ -97,6 +97,7 @@ final class MobileTouchMenu {
         WHEEL(Category.TOUCH, R.drawable.wehavephones_touch_ic_squares_four, R.string.wehavephones_touch_act_wheel),
         FLOATING_STICK(Category.TOUCH, R.drawable.wehavephones_touch_ic_joystick, R.string.wehavephones_touch_act_floating_stick),
         WIDE_STICK(Category.TOUCH, R.drawable.wehavephones_touch_ic_joystick, R.string.wehavephones_touch_act_wide_stick),
+        SHIFT_KEY(Category.TOUCH, R.drawable.wehavephones_touch_ic_arrow_fat_up, R.string.wehavephones_touch_act_shift_key),
         HAPTICS(Category.TOUCH, R.drawable.wehavephones_touch_ic_vibrate, R.string.wehavephones_touch_act_haptics),
         EXTRA_BAR(Category.TOUCH, R.drawable.wehavephones_touch_ic_rows, R.string.wehavephones_touch_act_extra_bar);
 

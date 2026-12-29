@@ -3,7 +3,7 @@ package com.wehavephones.mobile;
 /** Screen geometry shared by drawing, hit testing and host checks. Coordinates are view pixels. */
 public final class MobileTouchLayout {
     public static final int ESCAPE = 0, MAP = 1, BAGS = 2, MORE = 3, TARGET = 4, INTERACT = 5, JUMP = 6,
-            PLAY = 7, MENUS = 8, KEYBOARD = 9, INSPECT = 10, HANDLE = 11, COUNT = 12;
+            PLAY = 7, MENUS = 8, KEYBOARD = 9, INSPECT = 10, HANDLE = 11, SHIFT = 12, COUNT = 13;
     /**
      * The touch addon keeps the stock HUD out of these regions, in fractions of the game's height.
      * Wide games: the toolbar band at the top, left of a minimap square in the top-right corner.
@@ -68,6 +68,18 @@ public final class MobileTouchLayout {
     public final boolean overflow;
     /** The area covered by the toolbar, for placing hints beside it. */
     public final Bounds toolbar;
+    /** The optional Shift key, beside the toolbar and in the same place in Play and Menus. */
+    private static Bounds shiftKey(Bounds toolbar, boolean column, float s, float thumbTop) {
+        float x = toolbar.left - s * (1 + GAP), y = toolbar.top;
+        if (column) {
+            // Below the column where it stays clear of Target, otherwise beside the column's end.
+            boolean below = toolbar.bottom + s * (1 + 2 * GAP) <= thumbTop;
+            if (below) x = toolbar.right - s;
+            y = below ? toolbar.bottom + s * GAP : toolbar.bottom - s;
+        }
+        return new Bounds(x, y, x + s, y + s);
+    }
+
     /** The control size from {@link #controlScale}. 1 at the default interface size. */
     public final float controls;
 
@@ -174,6 +186,7 @@ public final class MobileTouchLayout {
         side = s;
         overflow = less;
         toolbar = band;
+        buttons[SHIFT] = shiftKey(band, column, s, thumbTop);
         if (!windows) for (int i = TARGET; i <= JUMP; i++) {
             float y = thumbTop + (i - TARGET) * (thumb + thumb * GAP);
             buttons[i] = new Bounds(right - thumb, y, right, y + thumb);

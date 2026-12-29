@@ -61,18 +61,19 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private static final MobileTouchInput.Zone[] ZONES = {MobileTouchInput.Zone.ESCAPE, MobileTouchInput.Zone.MAP,
             MobileTouchInput.Zone.BAGS, MobileTouchInput.Zone.MORE, MobileTouchInput.Zone.TARGET, MobileTouchInput.Zone.INTERACT,
             MobileTouchInput.Zone.JUMP, MobileTouchInput.Zone.PLAY, MobileTouchInput.Zone.MENUS, MobileTouchInput.Zone.KEYBOARD,
-            MobileTouchInput.Zone.INSPECT, MobileTouchInput.Zone.HANDLE};
+            MobileTouchInput.Zone.INSPECT, MobileTouchInput.Zone.HANDLE, MobileTouchInput.Zone.SHIFT};
     private static final int[] ICONS = {R.drawable.wehavephones_touch_ic_x, R.drawable.wehavephones_touch_ic_map_trifold,
             R.drawable.wehavephones_touch_ic_backpack, R.drawable.wehavephones_touch_ic_squares_four,
             R.drawable.wehavephones_touch_ic_crosshair, R.drawable.wehavephones_touch_ic_hand_grabbing,
             R.drawable.wehavephones_touch_ic_arrow_fat_line_up, R.drawable.wehavephones_touch_ic_sword,
             R.drawable.wehavephones_touch_ic_cursor_click, R.drawable.wehavephones_touch_ic_keyboard,
-            R.drawable.wehavephones_touch_ic_magnifying_glass, R.drawable.wehavephones_flip_phone};
+            R.drawable.wehavephones_touch_ic_magnifying_glass, R.drawable.wehavephones_flip_phone,
+            R.drawable.wehavephones_touch_ic_arrow_fat_up};
     private static final int[] LABELS = {R.string.wehavephones_touch_menu, R.string.wehavephones_touch_map,
             R.string.wehavephones_touch_bags, R.string.wehavephones_touch_more, R.string.wehavephones_touch_target,
             R.string.wehavephones_touch_interact, R.string.wehavephones_touch_jump, R.string.wehavephones_touch_play,
             R.string.wehavephones_touch_menus, R.string.wehavephones_touch_keyboard, R.string.wehavephones_touch_inspect,
-            R.string.wehavephones_touch_handle};
+            R.string.wehavephones_touch_handle, R.string.wehavephones_touch_shift};
 
     private final XServer xServer;
     private final XServerDisplayActivity activity;
@@ -129,9 +130,9 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private static final int POINTER_REST = 2;
     private boolean guide, swallowing;
     private final MobileTouchMenu menu;
-    private final PointF[] positions = new PointF[STICK + 1];
     /** Whether the running game is Forever, which has windows the other games lack. */
     private volatile boolean forever;
+    private final PointF[] positions = new PointF[STICK + 1];
     /** Controls hidden in the layout editor. Play and Menus share the switch's entry. */
     private final boolean[] hidden = new boolean[STICK + 1];
     private final RectF editDone = new RectF(), editReset = new RectF();
@@ -188,13 +189,13 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         // Play explicitly returns to movement after entering the world.
         if (show) {
             sessionHints.clear();
-            bannerAt = -BANNER_MS;
             forever = false;
             // Reading every process is too slow for the UI thread. The menu opens much later.
             new Thread(() -> {
                 ProcessScanner.Entry wow = ProcessScanner.findWowProcess();
                 forever = wow != null && WowFlavor.forExecutable(wow.argv0).family == WowFlavor.Family.FOREVER;
             }, "wehavephones-touch-game").start();
+            bannerAt = -BANNER_MS;
             input.setUiMode(true);
             chord(XKeycode.KEY_SHIFT_L, XKeycode.KEY_F9);
             toolbarCollapsed = true;
@@ -344,6 +345,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     private boolean isHidden(int control) {
         if (control == WHEEL_CONTROL) return !WeHavePhonesConfig.isMobileTouchWheel(getContext());
+        if (control == MobileTouchLayout.SHIFT) return !WeHavePhonesConfig.isMobileTouchShiftKey(getContext());
         return hidden[control == MobileTouchLayout.MENUS ? MobileTouchLayout.PLAY : control];
     }
 
@@ -356,12 +358,17 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     /**
      * A tap in the editor hides or shows a control. A hidden wheel turns the Action wheel setting
-     * off, so the stock action grid returns, the same as the menu entry.
+     * off, so the stock action grid returns, the same as the menu entry. The Shift key follows
+     * its setting too.
      */
     private void toggleHidden(int control) {
         if (!MobileTouchLayout.canHide(control)) return;
         if (control == WHEEL_CONTROL) {
             setWheel(isHidden(WHEEL_CONTROL), false);
+            return;
+        }
+        if (control == MobileTouchLayout.SHIFT) {
+            setShiftKey(isHidden(control));
             return;
         }
         hidden[control] = !hidden[control];
@@ -441,6 +448,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         Arrays.fill(positions, null);
         Arrays.fill(hidden, false);
         if (wheel != null && isHidden(WHEEL_CONTROL)) setWheel(true, false);
+        setShiftKey(false);
         if (wheelPosition != null) {
             wheelPosition = null;
             WeHavePhonesConfig.setMobileTouchWheelPosition(getContext(), null);
@@ -598,6 +606,12 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         paint.setAlpha(255);
     }
 
+    private void centerStick() {
+        stickPointer = -1;
+        stickX = knobX = homeX;
+        stickY = knobY = homeY;
+    }
+
     private MobileTouchInput.Zone zone(float x, float y) {
         int key = buttonAt(x, y);
         if (key != -1) return ZONES[key];
@@ -614,12 +628,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private void checkRunLock() {
         boolean armed = input.isRunLockArmed();
         if (armed && !runLockArmed) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-    private void centerStick() {
-        stickPointer = -1;
-        stickX = knobX = homeX;
-        stickY = knobY = homeY;
-    }
-
         runLockArmed = armed;
     }
 
@@ -667,6 +675,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                     input.setRunLockRoom((stickY - safeArea.top) / radius);
                 }
                 input.down(id, zone, event.getX(index), event.getY(index), SystemClock.uptimeMillis());
+                if (stickPointer != -1 && !input.isStickHeld()) centerStick();
                 postDelayed(holdCheck, MobileTouchInput.HOLD_MS);
                 break;
             case MotionEvent.ACTION_MOVE:
@@ -683,7 +692,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                         updateHandle();
                         handleX = buttons[MobileTouchLayout.HANDLE].left / Math.max(1, getWidth());
                         handleY = buttons[MobileTouchLayout.HANDLE].top / Math.max(1, getHeight());
-                if (stickPointer != -1 && !input.isStickHeld()) centerStick();
                         handleLastX = x; handleLastY = y;
                     }
                     if (pointer == stickPointer) {
@@ -889,7 +897,9 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private boolean isActive(int key) {
         switch (key) {
             case MobileTouchLayout.INSPECT: return input.isInspectMode();
-            case MobileTouchLayout.MORE: return nextModifier != null;
+            // An armed Shift lights its own key where there is one.
+            case MobileTouchLayout.MORE: return nextModifier != null && !(shiftKeyShown() && nextModifier == XKeycode.KEY_SHIFT_L);
+            case MobileTouchLayout.SHIFT: return nextModifier == XKeycode.KEY_SHIFT_L;
             case MobileTouchLayout.JUMP: return diving;
             default: return false;
         }
@@ -900,7 +910,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         boolean active = isActive(key), pressed = input.isPressed(ZONES[key]);
         drawFace(canvas, rect, active, pressed);
         Drawable icon = key == MobileTouchLayout.JUMP && diving ? dive : icons[key];
-        String label = key == MobileTouchLayout.MORE && nextModifier != null ? modifierName() : labels[key];
+        String label = key == MobileTouchLayout.MORE && active ? modifierName() : labels[key];
         drawIconLabel(canvas, face, icon, label, active || pressed);
         if (key == MobileTouchLayout.TARGET) {
             // Holding Target selects a nearby corpse. Show that second action on the key.
@@ -1076,13 +1086,16 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         text.setTextAlign(Paint.Align.LEFT);
         text.setTextSize(h * .46f);
         float w = pad * 2.4f + iconSize + text.measureText(label);
-        MobileTouchLayout.Bounds toolbar = layout.toolbar;
+        MobileTouchLayout.Bounds toolbar = layout.toolbar, shift = layout.buttons[MobileTouchLayout.SHIFT];
+        // Leave room for a Shift key that is still in its own place.
+        boolean beside = shiftKeyShown() && positions[MobileTouchLayout.SHIFT] == null;
         float left, top;
         if (layout.column) {
             left = toolbar.right - w;
-            top = toolbar.bottom + layout.side * MobileTouchLayout.GAP;
+            top = (beside && shift.top >= toolbar.bottom ? Math.max(toolbar.bottom, shift.bottom) : toolbar.bottom)
+                    + layout.side * MobileTouchLayout.GAP;
         } else {
-            left = toolbar.left - layout.side * MobileTouchLayout.GAP - w;
+            left = (beside ? shift.left : toolbar.left) - layout.side * MobileTouchLayout.GAP - w;
             top = (toolbar.top + toolbar.bottom - h) / 2;
         }
         left = Math.max(insetLeft + 4 * density, left);
@@ -1302,6 +1315,9 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         switch (key) {
             case MORE:
                 if (!down) post(this::showMenu);
+                return;
+            case SHIFT:
+                if (!down) post(this::toggleShift);
                 return;
             case PLAY:
             case MENUS:
@@ -1547,6 +1563,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case WHEEL: return WeHavePhonesConfig.isMobileTouchWheel(getContext());
             case FLOATING_STICK: return WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
             case WIDE_STICK: return WeHavePhonesConfig.isMobileTouchWideStick(getContext());
+            case SHIFT_KEY: return WeHavePhonesConfig.isMobileTouchShiftKey(getContext());
             case HAPTICS: return WeHavePhonesConfig.isMobileTouchHaptics(getContext());
             case EXTRA_BAR: return WeHavePhonesConfig.isMobileTouchExtraBar(getContext());
             case DIVE: return diving;
@@ -1566,6 +1583,10 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         return action != MobileTouchMenu.Action.EXTRA_BAR || WeHavePhonesConfig.isMobileTouchWheel(getContext());
     }
 
+    @Override public boolean isShown(MobileTouchMenu.Action action) {
+        return action != MobileTouchMenu.Action.LEGACY || forever;
+    }
+
     @Override public String modeName() {
         return labels[input.isInspectMode() ? MobileTouchLayout.INSPECT : input.isUiMode() ? MobileTouchLayout.MENUS : MobileTouchLayout.PLAY];
     }
@@ -1576,6 +1597,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case CHARACTER: chord(ctrl, shift, XKeycode.KEY_F1); setWindows(true); break;
             case SPELLBOOK: chord(ctrl, shift, XKeycode.KEY_F2); setWindows(true); break;
             case TALENTS: chord(ctrl, shift, XKeycode.KEY_F3); setWindows(true); break;
+            case LEGACY: chord(ctrl, shift, XKeycode.KEY_UP); setWindows(true); break;
             case QUESTS: chord(ctrl, shift, XKeycode.KEY_F4); setWindows(true); break;
             case SOCIAL: chord(ctrl, shift, XKeycode.KEY_F5); setWindows(true); break;
             case GUILD: chord(ctrl, shift, XKeycode.KEY_HOME); setWindows(true); break;
@@ -1583,10 +1605,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case REPUTATION: chord(ctrl, shift, XKeycode.KEY_F7); setWindows(true); break;
             case HONOR: chord(ctrl, shift, XKeycode.KEY_F8); setWindows(true); break;
             case GROUP_FINDER: chord(ctrl, shift, XKeycode.KEY_INSERT); setWindows(true); break;
-    @Override public boolean isShown(MobileTouchMenu.Action action) {
-        return action != MobileTouchMenu.Action.LEGACY || forever;
-    }
-
             case PET_SPELLS: chord(ctrl, shift, XKeycode.KEY_F9); setWindows(true); break;
             case GAME_MENU: chord(ctrl, shift, XKeycode.KEY_F10); setWindows(true); break;
             case MACROS: chord(shift, XKeycode.KEY_F1); setWindows(true); break;
@@ -1597,7 +1615,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             case PARTY1: tap(XKeycode.KEY_F2); break;
             case PARTY2: tap(XKeycode.KEY_F3); break;
             case PARTY3: tap(XKeycode.KEY_F4); break;
-            case LEGACY: chord(ctrl, shift, XKeycode.KEY_UP); setWindows(true); break;
             case PARTY4: tap(XKeycode.KEY_F5); break;
             case FRIEND: tap(XKeycode.KEY_F6); break;
             case ASSIST: tap(XKeycode.KEY_G); break;
@@ -1693,6 +1710,15 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                                 : R.string.wehavephones_touch_wide_stick_off),
                         getContext().getString(wide ? R.string.wehavephones_touch_wide_stick_on_hint
                                 : R.string.wehavephones_touch_wide_stick_off_hint));
+                break;
+            }
+            case SHIFT_KEY: {
+                boolean shown = !WeHavePhonesConfig.isMobileTouchShiftKey(getContext());
+                setShiftKey(shown);
+                refreshLayout();
+                banner(icons[MobileTouchLayout.SHIFT],
+                        getContext().getString(shown ? R.string.wehavephones_touch_shift_key_on : R.string.wehavephones_touch_shift_key_off),
+                        shown ? getContext().getString(R.string.wehavephones_touch_shift_key_hint) : null);
                 break;
             }
             case HAPTICS: {
@@ -1813,8 +1839,23 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     private void armModifier(XKeycode code) {
         nextModifier = code;
-        banner(icons[MobileTouchLayout.MORE], getContext().getString(R.string.wehavephones_touch_next_modifier, modifierName()),
+        banner(icons[code == XKeycode.KEY_SHIFT_L ? MobileTouchLayout.SHIFT : MobileTouchLayout.MORE],
+                getContext().getString(R.string.wehavephones_touch_next_modifier, modifierName()),
                 getContext().getString(R.string.wehavephones_touch_modifier_hint));
+    }
+
+    private boolean shiftKeyShown() { return !buttons[MobileTouchLayout.SHIFT].isEmpty(); }
+
+    private void setShiftKey(boolean shown) {
+        WeHavePhonesConfig.setMobileTouchShiftKey(getContext(), shown);
+        if (!shown && nextModifier == XKeycode.KEY_SHIFT_L) nextModifier = null;
+    }
+
+    /** The Shift key arms Shift for one tap, hold or drag. A second tap lets go of it. */
+    private void toggleShift() {
+        if (nextModifier == XKeycode.KEY_SHIFT_L) nextModifier = null;
+        else armModifier(XKeycode.KEY_SHIFT_L);
+        invalidate();
     }
 
     private void releaseModifier() {
