@@ -32,6 +32,7 @@
   "timeouts": {
     "sessionStartSeconds": 90,
     "readySeconds": 420,
+    "signInStallSeconds": 45,
     "updateSeconds": 3600,
     "settleSeconds": 5,
     "spawnSeconds": 30,

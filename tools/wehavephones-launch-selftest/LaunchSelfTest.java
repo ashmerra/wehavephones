@@ -43,6 +43,7 @@ public final class LaunchSelfTest {
         readinessUpdate(fixtures);
         updateFailure(fixtures);
         updateStall(fixtures, products);
+        signInStall(products);
         readinessAnniversary(products, fixtures);
         forwarderAndFields(fixtures);
         logFiles(fixtures);
@@ -268,6 +269,29 @@ public final class LaunchSelfTest {
         synthetic.feed("D 2026-09-25 21:59:02.000000 [ProductState] {Main} InstallState (wow): currentStage=Complete");
         check("synthetic: ready", BattleNetLauncherLog.Phase.READY, synthetic.phase("wow"));
         check("synthetic: checking when uid unknown", BattleNetLauncherLog.Phase.CHECKING_UPDATES, synthetic.phase("wow_classic"));
+    }
+
+    private static void signInStall(String products) throws Exception {
+        WeHavePhonesLaunchPlan plan = WeHavePhonesLaunchPlan.parse(products, null);
+        // S23 2026-12-28: the security check page began loading and nothing followed for 7 minutes.
+        BattleNetLauncherLog log = new BattleNetLauncherLog();
+        log.feed("D 2026-12-29 04:58:42.329548 [UnifiedAuth] {} UAuth: browser state changed: Challenge");
+        log.feed("D 2026-12-29 04:58:43.181014 [UnifiedAuth] {Main} UAuth: begin loading: https://us.account.battle.net/login/en/challenge/x?app=app");
+        log.feed("D 2026-12-29 04:58:43.181676 [UnifiedAuth] {Main} UAuth: status changed: RequestingToken");
+        check("sign-in stall: page still loading", false, log.isLoginPageLoaded());
+        check("sign-in stall: waits first", false, plan.signInStalled(44_000, log.isLoginPageLoaded()));
+        check("sign-in stall: restarts after the wait", true, plan.signInStalled(45_000, log.isLoginPageLoaded()));
+        // A loaded page may ask the player for a code, however long that takes.
+        log.feed("D 2026-12-29 04:58:47.000000 [UnifiedAuth] {Main} UAuth: finished loading. statusCode=200 state=Challenge");
+        check("sign-in stall: loaded page may wait for a code", false, plan.signInStalled(600_000, log.isLoginPageLoaded()));
+        log.feed("D 2026-12-29 04:58:48.000000 [UnifiedAuth] {Main} UAuth: browser state changed: Done");
+        check("sign-in stall: counts again after the check", true, plan.signInStalled(45_000, log.isLoginPageLoaded()));
+        log.feed("D 2026-12-29 04:58:49.000000 [UnifiedAuth] {Main} UAuth: finished loading. statusCode=200 state=Challenge");
+        log.feed("D 2026-12-29 05:10:00.000000 [UnifiedAuth] {Main} UAuth: begin loading: https://account.battle.net/login/en/password?app=app");
+        check("sign-in stall: the next page counts again", true, plan.signInStalled(45_000, log.isLoginPageLoaded()));
+        check("sign-in stall: before any page", true, plan.signInStalled(45_000, new BattleNetLauncherLog().isLoginPageLoaded()));
+        WeHavePhonesLaunchPlan off = WeHavePhonesLaunchPlan.parse(products, "{\"timeouts\":{\"signInStallSeconds\":0}}");
+        check("sign-in stall: 0 turns it off", false, off.signInStalled(600_000, false));
     }
 
     private static void updateStall(File fixtures, String products) throws Exception {

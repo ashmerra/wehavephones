@@ -134,6 +134,11 @@ public final class WeHavePhonesLaunchPlan {
     public static final class Timeouts {
         public int sessionStartSeconds = 90;
         public int readySeconds = 420;
+        /**
+         * Battle.net restarts when its log stays silent this long before
+         * sign-in. See {@link #signInStalled}. 0 turns it off.
+         */
+        public int signInStallSeconds = 45;
         public int updateSeconds = 3600;
         public int settleSeconds = 5;
         public int spawnSeconds = 30;
@@ -144,6 +149,7 @@ public final class WeHavePhonesLaunchPlan {
             if (json == null) return;
             sessionStartSeconds = json.optInt("sessionStartSeconds", sessionStartSeconds);
             readySeconds = json.optInt("readySeconds", readySeconds);
+            signInStallSeconds = Math.max(0, json.optInt("signInStallSeconds", signInStallSeconds));
             updateSeconds = json.optInt("updateSeconds", updateSeconds);
             settleSeconds = json.optInt("settleSeconds", settleSeconds);
             spawnSeconds = json.optInt("spawnSeconds", spawnSeconds);
@@ -364,6 +370,16 @@ public final class WeHavePhonesLaunchPlan {
     public boolean restartUnpainted(long sinceReadyMs, long readyTookMs, boolean painted, boolean restartLeft) {
         if (painted || !restartLeft || unpaintedRestartSeconds <= 0 || sinceReadyMs < 0) return false;
         return sinceReadyMs >= Math.max(unpaintedRestartSeconds * 1000L, readyTookMs);
+    }
+
+    /**
+     * True when Battle.net hung while signing in. In 74 good sign-ins on the
+     * S23 its log was never silent for more than 9 s. A page that finished
+     * loading may be waiting for the player and never counts as hung.
+     */
+    public boolean signInStalled(long logSilentMs, boolean pageLoaded) {
+        if (timeouts.signInStallSeconds <= 0 || pageLoaded) return false;
+        return logSilentMs >= timeouts.signInStallSeconds * 1000L;
     }
 
     /**

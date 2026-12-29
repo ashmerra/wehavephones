@@ -133,8 +133,10 @@ public final class OneButtonLauncher {
     /** Update operations Battle.net had started before the last retry click, or -1 when none is pending. */
     private int startsBeforeRetry = -1;
     private long retryClickedAt;
-    private boolean updateStalled;
+    /** The ready gate ended because Battle.net stopped responding, so it needs a restart. */
+    private boolean restartStalled;
     private int stalledUpdateRestarts;
+    private int stalledSignInRestarts;
     /** Play is pressed although Battle.net still lists an update it never began. */
     private boolean playingStalledUpdate;
 
@@ -305,8 +307,8 @@ public final class OneButtonLauncher {
         LinkedHashSet<String> tried = new LinkedHashSet<>();
         for (int start = 0; ; start++) {
             while (!waitUntilReady(logsDir)) {
-                if (!running || !updateStalled) return;
-                updateStalled = false;
+                if (!running || !restartStalled) return;
+                restartStalled = false;
                 if (!restartBattleNet(logsDir)) {
                     bringSessionToFront();
                     fail(appContext.getString(R.string.wehavephones_stage_launch_failed));
@@ -456,6 +458,16 @@ public final class OneButtonLauncher {
                         event("Battle.net shows its login form; the player signs in");
                         bringSessionToFront();
                     }
+                    // The last start keeps the whole wait, like the Play clicks.
+                    if (!needsUser && log != null && stalledSignInRestarts < plan.launcherRestarts
+                            && plan.signInStalled(now - logActiveAt, log.isLoginPageLoaded())) {
+                        stalledSignInRestarts++;
+                        put("signInRestarts", stalledSignInRestarts);
+                        event("Battle.net stopped while signing in (log silent " + (now - logActiveAt) / 1000
+                                + " s); restarting it (" + stalledSignInRestarts + "/" + plan.launcherRestarts + ")");
+                        restartStalled = true;
+                        return false;
+                    }
                     stage(needsUser ? Stage.NEEDS_USER : Stage.SIGNING_IN, appContext.getString(needsUser
                             ? R.string.wehavephones_launch_sign_in_yourself : R.string.wehavephones_launch_signing_in));
                     break;
@@ -492,7 +504,7 @@ public final class OneButtonLauncher {
                         }
                         stalledUpdateRestarts++;
                         event("restarting Battle.net for the update (" + stalledUpdateRestarts + "/" + plan.launcherRestarts + ")");
-                        updateStalled = true;
+                        restartStalled = true;
                         return false;
                     }
                     double progress = log.progress(product.uid);

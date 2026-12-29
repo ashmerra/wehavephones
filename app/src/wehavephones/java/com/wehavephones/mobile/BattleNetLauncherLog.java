@@ -123,6 +123,7 @@ public final class BattleNetLauncherLog {
     private String loginUrl = "";
     private boolean loginFormShown;
     private boolean webLoginComplete;
+    private boolean loginPageLoaded;
     private int loginFormLoads;
     private final ArrayList<String> authenticationEvents = new ArrayList<>();
 
@@ -143,6 +144,7 @@ public final class BattleNetLauncherLog {
             loggedIn = false;
             webLoginComplete = false;
             loginFormShown = false;
+            loginPageLoaded = false;
             return;
         }
         if (line.contains("UAuth: ")) {
@@ -227,16 +229,20 @@ public final class BattleNetLauncherLog {
         if (matcher.find()) {
             loginUrl = matcher.group(1);
             loginFormShown = false;
+            loginPageLoaded = false;
             return;
         }
         matcher = UAUTH_FINISHED.matcher(line);
         if (matcher.find()) {
+            loginPageLoaded = true;
             loginFormShown = "200".equals(matcher.group(1)) && isCredentialState(matcher.group(2));
             if (loginFormShown) loginFormLoads++;
             return;
         }
         matcher = UAUTH_STATE.matcher(line);
-        if (matcher.find() && !isCredentialState(matcher.group(1))) loginFormShown = false;
+        if (!matcher.find()) return;
+        if (!isCredentialState(matcher.group(1))) loginFormShown = false;
+        if ("Done".equals(matcher.group(1))) loginPageLoaded = false;
     }
 
     private boolean isCredentialState(String state) {
@@ -354,6 +360,15 @@ public final class BattleNetLauncherLog {
         int query = path.indexOf('?');
         if (query >= 0) path = path.substring(0, query);
         return path.endsWith("/password") ? LoginForm.PASSWORD : LoginForm.EMAIL;
+    }
+
+    /**
+     * The newest sign-in page finished loading and is not done, whatever it
+     * is. It may be waiting for the player: a login form, or a security check
+     * that asks for a code.
+     */
+    public boolean isLoginPageLoaded() {
+        return loginPageLoaded;
     }
 
     /** How many times a login page finished loading; a new page (e.g. after a wrong password) counts again. */

@@ -524,6 +524,11 @@ saved or entered password into it. That path is gone.)
      **and** `playable=1`, stable for `settleSeconds` (5 s). `Update`/`Install`
      or a missing `playable=1` shows *Updating…* (timeout 60 min). No sign-in
      within 420 s fails with a hint to sign in.
+     When Battle.net's log is silent for `timeouts.signInStallSeconds` (45)
+     before sign-in, it has hung and is restarted, up to twice. A healthy
+     sign-in was never silent for more than 9 s on the S23. A page that
+     finished loading may be waiting for a password or a code, so Battle.net
+     is left alone then.
      Battle.net can also queue an update and never begin it: its status stays
      `New` and the log goes silent for `updateRetry.stallSeconds` (150). If the
      game is `playable=1`, Play is pressed anyway, since Battle.net's own page
