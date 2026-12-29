@@ -72,11 +72,8 @@ public class GPUImage extends Texture {
         super.allocateTexture(width, height, null);
         if (hardwareBufferPtr != 0) {
             imageKHRPtr = createImageKHR(hardwareBufferPtr, textureId);
-            if (imageKHRPtr == 0) {
-                System.err.println("Error: Failed to create EGL image");
-                destroyHardwareBuffer(hardwareBufferPtr, virtualData != null);
-                hardwareBufferPtr = 0;
-            }
+            // The buffer stays until destroy(), because the drawable still writes its pixels there.
+            if (imageKHRPtr == 0) System.err.println("Error: Failed to create EGL image");
         }
     }
 
