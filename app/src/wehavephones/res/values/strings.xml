@@ -545,6 +545,11 @@ World of Warcraft, Warcraft, Battle.net and Blizzard Entertainment are trademark
     <string name="wehavephones_touch_floating_stick_on">Floating stick on</string>
     <string name="wehavephones_touch_floating_stick_off">Floating stick off</string>
     <string name="wehavephones_touch_floating_stick_hint">Put your thumb anywhere near the stick. It centers where you touch.</string>
+    <string name="wehavephones_touch_act_wide_stick">Wide stick area</string>
+    <string name="wehavephones_touch_wide_stick_on">Wide stick area on</string>
+    <string name="wehavephones_touch_wide_stick_off">Wide stick area off</string>
+    <string name="wehavephones_touch_wide_stick_on_hint">The stick catches your thumb up to a third of the way across the screen.</string>
+    <string name="wehavephones_touch_wide_stick_off_hint">The stick only catches your thumb close to it. Taps beside it reach the game.</string>
     <string name="wehavephones_touch_act_haptics">Haptic feedback</string>
     <string name="wehavephones_touch_haptics_on">Haptic feedback on</string>
     <string name="wehavephones_touch_haptics_off">Haptic feedback off</string>

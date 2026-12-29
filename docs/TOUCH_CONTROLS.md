@@ -95,6 +95,12 @@ The stick centers itself where your thumb lands and returns to its resting
 position when you let go. The wider area catches touches that would otherwise
 go to the camera or chat beside the stick. The setting is off by default.
 
+**Menu → Touch controls → Wide stick area** controls that reach. It is on by
+default and greyed out while Floating stick is off. Turn it off to keep the
+area close to the stick on every side, so taps on chat links and bags beside
+it reach the game. The new area shows on screen for a moment after a change in
+Play.
+
 Hold Jump to swim up. **Menu → Movement → Dive key** turns Jump into Dive for
 swimming down.
 
@@ -111,7 +117,7 @@ items in Menus.
 | Targeting | Self, Party 1–4, Next friend, Assist, Previous enemy, Nearby corpse, Enemy nameplates |
 | Movement | Auto run, Follow target, Walk or run, Sit or stand, Dive key |
 | Typing and items | Chat, Reply, Keyboard, Inspect, Shift, Ctrl, Alt, No modifier |
-| Touch controls | Touch camera sensitivity, Interface size 75%, 90%, 110%, 125%, 150% or 175%, Move controls, Touch guide, Hide controls, Undo hotbar edit, Next action page, Action wheel, Floating stick, Haptic feedback, Extra action bar |
+| Touch controls | Touch camera sensitivity, Interface size 75%, 90%, 110%, 125%, 150% or 175%, Move controls, Touch guide, Hide controls, Undo hotbar edit, Next action page, Action wheel, Floating stick, Wide stick area, Haptic feedback, Extra action bar |
 
 **Touch camera sensitivity** adjusts Play-mode camera swipes from 50% to 200%.
 The app saves the slider on this device. WoW applies its own Mouse Look

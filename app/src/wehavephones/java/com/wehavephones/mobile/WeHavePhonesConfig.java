@@ -37,6 +37,7 @@ public final class WeHavePhonesConfig {
     static final int MIN_CAMERA_SENSITIVITY = 50, DEFAULT_CAMERA_SENSITIVITY = 100, MAX_CAMERA_SENSITIVITY = 200;
     private static final String KEY_MOBILE_TOUCH_WHEEL = "wehavephones_mobile_touch_wheel";
     private static final String KEY_MOBILE_TOUCH_FLOATING_STICK = "wehavephones_mobile_touch_floating_stick";
+    private static final String KEY_MOBILE_TOUCH_WIDE_STICK = "wehavephones_mobile_touch_wide_stick";
     private static final String KEY_MOBILE_TOUCH_HAPTICS = "wehavephones_mobile_touch_haptics";
     private static final String KEY_MOBILE_TOUCH_EXTRA_BAR = "wehavephones_mobile_touch_extra_bar";
     private static final String KEY_MOBILE_TOUCH_WHEEL_POSITION = "wehavephones_mobile_touch_position_wheel";
@@ -278,6 +279,15 @@ public final class WeHavePhonesConfig {
 
     public static void setMobileTouchFloatingStick(Context context, boolean floating) {
         prefs(context).edit().putBoolean(KEY_MOBILE_TOUCH_FLOATING_STICK, floating).apply();
+    }
+
+    /** Whether the floating stick reaches a third of the way across the screen instead of staying close. */
+    public static boolean isMobileTouchWideStick(Context context) {
+        return prefs(context).getBoolean(KEY_MOBILE_TOUCH_WIDE_STICK, true);
+    }
+
+    public static void setMobileTouchWideStick(Context context, boolean wide) {
+        prefs(context).edit().putBoolean(KEY_MOBILE_TOUCH_WIDE_STICK, wide).apply();
     }
 
     /** Short vibrations from the touch controls. Android's own touch vibration setting still applies. */
