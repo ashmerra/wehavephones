@@ -63,13 +63,13 @@ EXPECTED_TOP = {
 EXPECTED_P10_GE34_NTDLL = [
     ("ntdll/ntdll-grace-copysafe-10.0-34.dll",
      "opt/{wineVersion}/lib/wine/aarch64-windows/ntdll.dll",
-     "09adc21f8400fe3d2c46e227d1c423e0e06a91b338b5343beddc0da014df9cd8"),
+     "0bfb245738837261e0b01c60272f2bcf28b1a8f9a7dc1284ad481fd815440b73"),
     ("ntdll/ntdll-grace-copysafe-10.0-34.dll",
      "container:.wine/drive_c/windows/system32/ntdll.dll",
-     "09adc21f8400fe3d2c46e227d1c423e0e06a91b338b5343beddc0da014df9cd8"),
+     "0bfb245738837261e0b01c60272f2bcf28b1a8f9a7dc1284ad481fd815440b73"),
     ("ntdll/ntdll-grace-copysafe-reuse-10.0-34.so",
      "opt/{wineVersion}/lib/wine/aarch64-unix/ntdll.so",
-     "fd31602334a62563509f868f451b84ac21aab62486f064ee1ff9ea16d7dd2a38"),
+     "3fef7f0598f1fb55207b7619937d6b82c353ec8cf40c0fcef8a0ee98dcfa332d"),
 ]
 
 EXPECTED_P10_GE34_FILES = [

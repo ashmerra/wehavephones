@@ -78,11 +78,11 @@ public final class RuntimeProfileParseSelfTest {
         check(p10.ntdll.size() == 3, "p10-ge34 has 3 ntdll artifacts");
         check("ntdll/ntdll-grace-copysafe-10.0-34.dll".equals(p10.ntdll.get(0).asset),
                 "p10-ge34 PE asset name");
-        check("09adc21f8400fe3d2c46e227d1c423e0e06a91b338b5343beddc0da014df9cd8"
+        check("0bfb245738837261e0b01c60272f2bcf28b1a8f9a7dc1284ad481fd815440b73"
                 .equals(p10.ntdll.get(0).sha256), "p10-ge34 PE sha256");
         check("ntdll/ntdll-grace-copysafe-reuse-10.0-34.so".equals(p10.ntdll.get(2).asset),
                 "p10-ge34 unix asset name");
-        check("fd31602334a62563509f868f451b84ac21aab62486f064ee1ff9ea16d7dd2a38"
+        check("3fef7f0598f1fb55207b7619937d6b82c353ec8cf40c0fcef8a0ee98dcfa332d"
                 .equals(p10.ntdll.get(2).sha256), "p10-ge34 unix sha256");
         check(p10.files.size() == 7, "p10-ge34 has 7 generic files");
         check("container:.wine/drive_c/arm64-vkd3d.dll".equals(p10.files.get(0).target),

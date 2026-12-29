@@ -656,17 +656,17 @@ below is kept (only `WeHavePhonesRuntimeProfiles` needs touching otherwise).
         {
           "asset": "ntdll/ntdll-grace-copysafe-10.0-34.dll",
           "target": "opt/{wineVersion}/lib/wine/aarch64-windows/ntdll.dll",
-          "sha256": "09adc21f…"
+          "sha256": "0bfb2457…"
         },
         {
           "asset": "ntdll/ntdll-grace-copysafe-10.0-34.dll",
           "target": "container:.wine/drive_c/windows/system32/ntdll.dll",
-          "sha256": "09adc21f…"
+          "sha256": "0bfb2457…"
         },
         {
           "asset": "ntdll/ntdll-grace-copysafe-reuse-10.0-34.so",
           "target": "opt/{wineVersion}/lib/wine/aarch64-unix/ntdll.so",
-          "sha256": "fd316023…"
+          "sha256": "3fef7f05…"
         }
       ],
       "files": [
@@ -718,8 +718,8 @@ Semantics:
 
 | Asset | Size | sha256 (prefix) |
 | --- | --- | --- |
-| `ntdll/ntdll-grace-copysafe-10.0-34.dll` | 1 658 880 | `09adc21f…` |
-| `ntdll/ntdll-grace-copysafe-reuse-10.0-34.so` | 632 584 | `fd316023…` |
+| `ntdll/ntdll-grace-copysafe-10.0-34.dll` | 1 658 880 | `0bfb2457…` |
+| `ntdll/ntdll-grace-copysafe-reuse-10.0-34.so` | 632 584 | `3fef7f05…` |
 | `dll/arm64-vkd3d.dll` | 2 105 344 | `f1c11399…` |
 | `dll/arm64-libc++.dll` | 1 853 440 | `ed9edb58…` |
 | `dll/arm64-libunwind.dll` | 90 624 | `535c6c86…` |

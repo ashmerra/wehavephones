@@ -40,8 +40,8 @@ Artifacts it installs:
 | Artifact | Target | sha256 |
 | --- | --- | --- |
 | layer `GE-proton-10.0-34-arm64ec.wcp` | `files/imagefs/opt/proton-10.0-34-arm64ec` | `50344ec9…` |
-| `ntdll-grace-copysafe-10.0-34.dll` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-windows/ntdll.dll` and prefix `drive_c/windows/system32/ntdll.dll` | `09adc21f…` |
-| `ntdll-grace-copysafe-reuse-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/ntdll.so` | `fd316023…` |
+| `ntdll-grace-copysafe-10.0-34.dll` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-windows/ntdll.dll` and prefix `drive_c/windows/system32/ntdll.dll` | `0bfb2457…` |
+| `ntdll-grace-copysafe-reuse-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/ntdll.so` | `3fef7f05…` |
 | `arm64-vkd3d.dll`, `arm64-libc++.dll`, `arm64-libunwind.dll` | `C:\arm64-*.dll` in the prefix | `f1c11399…`, `ed9edb58…`, `535c6c86…` |
 | `wineserver-android-owner-10.0-34` | `opt/proton-10.0-34-arm64ec/bin/wineserver` | `a2b4a4f0…` |
 | `win32u-copydata-textfield-10.0-34.so` | `opt/proton-10.0-34-arm64ec/lib/wine/aarch64-unix/win32u.so` | `32f652d2…` |
@@ -115,9 +115,10 @@ available for an explicit rollback trial.
 - **FEX.** The profile turns multiblock on (`FEX_MULTIBLOCK=1`). Container
   values win over every preset, so the Stability shortcuts get it too. On the S23
   Battle.net signed in about 4 s sooner and painted Play about 7 s sooner with it
-  (5 against 5 starts, November 2026). With both changes 19 of 20 Play starts
-  reached WoW. The one failure was a freeze before sign-in that also happens
-  with multiblock off. WoW is native ARM64 and does not use FEX.
+  (5 against 5 starts, November 2026). WoW is native ARM64 and does not use FEX.
+  The freezes before and during sign-in that became more frequent with it came
+  from a lost wake-up in `ntdll` (see
+  [Separate alerts for 32-bit code](#separate-alerts-for-32-bit-code)).
   The archive's asset ID is `2508`, but both bundled bridges identify as
   `FEX-2601-116-g1268a39` ([source revision](https://github.com/FEX-Emu/FEX/tree/1268a3910cae02ceb1f3854b647a2397a24f7df7)).
   Use that revision when checking supported controls. In particular, code
@@ -269,7 +270,38 @@ WoW starts and Battle.net still renders.
   `libunwind.a` had to be moved out of the way.
 - The resulting `ntdll.dll` is pinned by SHA-256 in the runtime profile. The
   `ntdll.so` from this build was later replaced by the one described in
-  [Event reuse in ntdll](#event-reuse-in-ntdll).
+  [Event reuse in ntdll](#event-reuse-in-ntdll), and both files were rebuilt
+  for [Separate alerts for 32-bit code](#separate-alerts-for-32-bit-code).
+
+## Separate alerts for 32-bit code
+
+`patches/wine/wow64-native-alert-wine10.patch` changes both `ntdll.dll` and
+`ntdll.so`. Battle.net and its browser are 32-bit programs, so each of their
+threads runs two copies of `ntdll`, the 32-bit one for the program and the
+native one that FEX and Wine use. Both put a waiting thread to sleep with
+`NtWaitForAlertByThreadId`, and a thread has only one alert.
+
+FEX takes native locks when it translates code. That can happen after 32-bit
+code has queued itself for a lock and before it goes to sleep. If the lock was
+released in that moment, the native wait consumed the alert and the 32-bit
+code then slept forever, next to a lock that nobody held. Battle.net froze
+before its first page or stopped during sign-in. Multiblock made the
+translations longer, so it happened more often.
+
+With the patch the native `ntdll` of a 32-bit program marks its waits and
+wake-ups with the low bit of the address and the thread ID, and `ntdll.so`
+keeps those alerts apart. 64-bit programs such as WoW behave as before.
+
+A 32-bit stress test on the S23+ handed a token between pairs of threads while
+other threads made FEX translate the wait code again. All four pairs stopped
+within a few hundred hand-offs on the previous `ntdll`. With the patch the same test
+made 2.8 million hand-offs in 40 seconds without losing one.
+
+Both files come from the same trees as before with only this patch added. The
+`ntdll.dll` is built from the event reuse tree with
+`--enable-archs=arm64ec,aarch64` and the target
+`dlls/ntdll/aarch64-windows/ntdll.dll`. Without the patch that build has the
+same code as the earlier `ntdll.dll`, and the `ntdll.so` is identical.
 
 ## Event reuse in ntdll
 
