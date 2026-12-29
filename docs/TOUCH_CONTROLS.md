@@ -402,6 +402,7 @@ Action Bar 2 when that bar is turned on there.
 | Scroll a list | Two fingers in Menus, at any distance apart. Over windows and chat they always scroll |
 | Jump, nearest enemy, interact with the selected target | Jump, Target and Use |
 | Select a nearby corpse for looting | Face it, hold Target, then tap Use |
+| Scroll chat while playing | Two fingers close together on chat, also where chat lies under the stick |
 | Previous enemy, follow, sit or stand, walk or run | Menu → Targeting or Movement |
 | Select yourself or a party member, cycle friends, assist | Menu → Targeting, or tap the stock unit frame |
 | Ascend in water | Hold Jump |

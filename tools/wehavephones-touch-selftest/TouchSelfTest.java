@@ -35,7 +35,8 @@ public final class TouchSelfTest {
         public void contextClick(float x, float y) { check(!camera, "hold releases camera before context click"); contexts++; }
         public void drag(float x, float y, boolean down) { check(!camera, "UI drag releases camera grab"); dragging = down; }
         public void hover(float x, float y) { hovers++; }
-        public void scroll(float x, float y, int clicks) { scrolls += clicks; }
+        float scrollX, scrollY;
+        public void scroll(float x, float y, int clicks) { scrolls += clicks; scrollX = x; scrollY = y; }
     }
     public static void main(String[] args) throws Exception {
         check(MobileTouchInput.isCameraArea(370, 690, 1000, 1000), "compact camera strip reaches the lower middle");
@@ -260,6 +261,7 @@ public final class TouchSelfTest {
         input.setUiMode(false);
         check(!input.isInspectMode(), "Play exits inspection");
         checkStickDirections();
+        checkStickScroll();
         checkAutoRunAndFeedback();
         checkLayouts();
         checkMovedBounds();
@@ -349,6 +351,68 @@ public final class TouchSelfTest {
             for (int angle = 0; angle < 360; angle++) {
                 double border = Math.abs((angle + 22.5) % 45);
                 if (Math.min(border, 45 - border) < .1) continue;
+    /** Two fingers land {@code gap} pixels and {@code late} ms apart, then both move down. */
+    private static MobileTouchInput land(Sink sink, Zone first, Zone second, float gap, long late) {
+        MobileTouchInput input = new MobileTouchInput(sink, 8);
+        input.down(1, first, 100, 300, 1000);
+        input.down(2, second, 100 + gap, 300, 1000 + late);
+        for (int y = 304; y <= 400; y += 4) {
+            input.updateMultiPosition(1, 100, y);
+            input.updateMultiPosition(2, 100 + gap, y);
+            input.move(1, 100, y, 100, 300, 60, 1000 + late + y);
+            input.move(2, 100 + gap, y, 100, 300, 60, 1000 + late + y);
+        }
+        return input;
+    }
+
+    private static void checkStickScroll() {
+        Zone[][] pairs = {{Zone.STICK, Zone.STICK}, {Zone.STICK, Zone.UI}, {Zone.UI, Zone.STICK}, {Zone.STICK, Zone.CAMERA}, {Zone.CAMERA, Zone.STICK}};
+        for (Zone[] zones : pairs) {
+            for (long late : new long[]{0, 30, 150}) {
+                String name = zones[0] + " and " + zones[1] + " " + late + " ms apart";
+                Sink sink = new Sink();
+                MobileTouchInput input = land(sink, zones[0], zones[1], 50, late);
+                check(sink.scrolls > 0 && !input.isStickHeld(), "fingers together on the stick scroll: " + name);
+                check(sink.scrollX == 125 && sink.scrollY == 300, "the scroll stays where the fingers landed: " + name);
+                input.up(1);
+                input.up(2);
+                check(sink.events.isEmpty() && sink.clicks == 0, "scrolling over the stick never moves, turns or clicks: " + name);
+                input.down(3, Zone.STICK, 100, 300, 3000);
+                input.move(3, 100, 250, 100, 300, 60, 3050);
+                check(sink.held.contains(Key.FORWARD), "the stick works after a scroll: " + name);
+            }
+        }
+        Sink late = new Sink();
+        check(land(late, Zone.STICK, Zone.STICK, 50, 200).isStickHeld() && late.scrolls == 0 && late.held.contains(Key.BACK),
+                "a later finger leaves the stick alone");
+        Sink far = new Sink();
+        check(land(far, Zone.STICK, Zone.UI, 400, 0).isStickHeld() && far.scrolls == 0, "two thumbs landing apart move and act");
+        Sink moving = new Sink();
+        MobileTouchInput input = new MobileTouchInput(moving, 8);
+        input.down(1, Zone.STICK, 100, 300, 1000);
+        input.move(1, 100, 250, 100, 300, 60, 1040);
+        input.down(2, Zone.STICK, 150, 300, 1080);
+        input.move(2, 150, 400, 100, 300, 60, 1120);
+        check(moving.held.contains(Key.FORWARD) && moving.scrolls == 0, "a finger beside a pushed stick never scrolls");
+        // One finger of a close pair on the camera area trails the other.
+        Sink trail = new Sink();
+        MobileTouchInput camera = new MobileTouchInput(trail, 8);
+        camera.down(1, Zone.CAMERA, 600, 300, 1000);
+        camera.down(2, Zone.CAMERA, 612, 340, 1000);
+        camera.updateMultiPosition(2, 612, 352);
+        camera.move(2, 612, 352, 100, 100, 60, 1010);
+        camera.updateMultiPosition(1, 600, 310);
+        camera.updateMultiPosition(2, 612, 378);
+        camera.move(1, 600, 310, 100, 100, 60, 1020);
+        camera.move(2, 612, 378, 100, 100, 60, 1020);
+        for (int y = 315; y <= 420; y += 5) {
+            camera.updateMultiPosition(1, 600, y);
+            camera.updateMultiPosition(2, 612, y + 60);
+            camera.move(1, 600, y, 100, 100, 60, 1030);
+        }
+        check(trail.scrolls >= 2, "a close scroll whose upper finger trails is not a pinch, got " + trail.scrolls);
+    }
+
                 input.down(1, Zone.STICK, 200, 300, 0);
                 String expected = directions[(int) Math.round(angle / 45.0) % 8];
                 check(push(input, sink, angle, distance).equals(expected),

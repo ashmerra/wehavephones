@@ -78,6 +78,12 @@ public final class MobileTouchInput {
      * not flicker between two.
      */
     private static final float STICK_DEAD_ZONE = .24f, STICK_BORDER_HOLD = 3;
+    /**
+     * Two fingers that land on the stick within this time and distance are a scroll of whatever
+     * lies under it, like chat. The distance is in touch slops, about 2 cm.
+     */
+    private static final long PAIR_MS = 150;
+    private static final float PAIR_REACH = 16;
     /** Counterclockwise from right in steps of 45 degrees, or -1 in the dead zone. */
     private int stickDirection = -1;
 
@@ -130,6 +136,7 @@ public final class MobileTouchInput {
     public void down(int id, Zone zone, float x, float y, long now) {
         if (fingers.containsKey(id)) return;
         if (uiMode && zone == Zone.CAMERA) zone = Zone.UI;
+        if (pairOnStick(id, zone, x, y, now)) return;
         // A second thumb in the stick must never click or drag the game underneath it.
         if (zone == Zone.STICK && stick != -1) {
             Finger ignored = new Finger(zone, x, y, now);
@@ -156,11 +163,7 @@ public final class MobileTouchInput {
                 // A fresh pinch can span the camera boundary. Keep a tap beside an
                 // active camera drag independent so it can still cast a spell.
                 if (mixed && (uiMode || other.dragged || (other.zone != Zone.CAMERA && other.zone != Zone.UI))) continue;
-                multiA = entry.getKey();
-                multiB = id;
-                multiDistance = (float)Math.hypot(other.x - x, other.y - y);
-                multiY = (other.y + y) / 2;
-                multiMode = mixed ? MULTI_MIXED : MULTI_PENDING;
+                startPair(entry.getKey(), other, id, x, y, mixed ? MULTI_MIXED : MULTI_PENDING);
                 if (!mixed) {
                     other.consumed = fingers.get(id).consumed = true;
                     setCamera(false);
@@ -170,6 +173,43 @@ public final class MobileTouchInput {
         }
         refreshKeys();
     }
+
+    /**
+     * Turns two fingers that land together on or beside the stick into a scroll. The first has not
+     * moved yet, so the stick has pressed nothing. Later fingers leave a held stick alone.
+     */
+    private boolean pairOnStick(int id, Zone zone, float x, float y, long now) {
+        if (uiMode || multiA != -1 || drag != -1) return false;
+        for (Map.Entry<Integer, Finger> entry : fingers.entrySet()) {
+            Finger other = entry.getValue();
+            if (zone != Zone.STICK && other.zone != Zone.STICK) continue;
+            if (!scrollable(zone) || !scrollable(other.zone) || other.dragged || other.consumed
+                    || now - other.downAt > PAIR_MS || Math.hypot(other.x - x, other.y - y) > slop * PAIR_REACH) continue;
+            Finger finger = new Finger(zone, x, y, now);
+            fingers.put(id, finger);
+            other.consumed = finger.consumed = true;
+            stick = stickDirection = -1;
+            if (camera == entry.getKey()) camera = -1;
+            startPair(entry.getKey(), other, id, x, y, MULTI_PENDING);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean scrollable(Zone zone) {
+        return zone == Zone.STICK || zone == Zone.UI || zone == Zone.CAMERA;
+    }
+
+    private void startPair(int first, Finger other, int second, float x, float y, int mode) {
+        multiA = first;
+        multiB = second;
+        multiDistance = (float)Math.hypot(other.x - x, other.y - y);
+        multiY = (other.y + y) / 2;
+        multiMode = mode;
+    }
+
+    /** Whether a finger holds the stick. */
+    public boolean isStickHeld() { return stick != -1; }
 
     public void advanceTime(long now) {
         time = now;
@@ -272,13 +312,14 @@ public final class MobileTouchInput {
                 // fingers. In Play, require them to move in opposite directions to pinch there.
                 boolean cameraPair = a.zone == Zone.CAMERA;
                 if (!uiMode && Math.abs(distance - multiDistance) > slop * 3
-                        && (cameraPair || movesInOppositeDirections(a, b))) multiMode = MULTI_PINCH;
+                        && (cameraPair ? !movesTogether(a, b) : movesInOppositeDirections(a, b))) multiMode = MULTI_PINCH;
                 else if (Math.abs(centerY - multiY) > slop * (cameraPair ? 3 : 1)) multiMode = MULTI_SCROLL;
             }
             float delta = multiMode == MULTI_PINCH ? distance - multiDistance : centerY - multiY;
             int clicks = multiMode == MULTI_PENDING ? 0 : (int)(delta / (slop * 4));
             if (clicks != 0) {
-                sink.scroll((a.x + b.x) / 2, centerY, Math.max(-4, Math.min(4, clicks)));
+                // Where the fingers landed, which they may have left by the first click.
+                sink.scroll((a.startX + b.startX) / 2, (a.startY + b.startY) / 2, Math.max(-4, Math.min(4, clicks)));
                 if (multiMode == MULTI_PINCH) multiDistance = distance;
                 else multiY = centerY;
             }
@@ -347,6 +388,12 @@ public final class MobileTouchInput {
         setKey(Key.RIGHT, d == 7 || d == 0 || d == 1);
         setKey(Key.FORWARD, d >= 1 && d <= 3);
         setKey(Key.BACK, d >= 5);
+    }
+
+    /** Both fingers left where they landed, the same way up or down. One may trail the other. */
+    private boolean movesTogether(Finger a, Finger b) {
+        float moveA = a.y - a.startY, moveB = b.y - b.startY;
+        return Math.min(Math.abs(moveA), Math.abs(moveB)) > slop && moveA > 0 == moveB > 0;
     }
 
     private boolean movesInOppositeDirections(Finger a, Finger b) {

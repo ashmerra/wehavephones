@@ -606,6 +606,12 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private void checkRunLock() {
         boolean armed = input.isRunLockArmed();
         if (armed && !runLockArmed) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    private void centerStick() {
+        stickPointer = -1;
+        stickX = knobX = homeX;
+        stickY = knobY = homeY;
+    }
+
         runLockArmed = armed;
     }
 
@@ -669,6 +675,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                         updateHandle();
                         handleX = buttons[MobileTouchLayout.HANDLE].left / Math.max(1, getWidth());
                         handleY = buttons[MobileTouchLayout.HANDLE].top / Math.max(1, getHeight());
+                if (stickPointer != -1 && !input.isStickHeld()) centerStick();
                         handleLastX = x; handleLastY = y;
                     }
                     if (pointer == stickPointer) {
@@ -686,11 +693,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 input.advanceTime(SystemClock.uptimeMillis());
                 input.up(id);
                 if (id == handlePointer) handlePointer = -1;
-                if (id == stickPointer) {
-                    stickPointer = -1;
-                    stickX = knobX = homeX;
-                    stickY = knobY = homeY;
-                }
+                if (id == stickPointer) centerStick();
                 break;
             case MotionEvent.ACTION_CANCEL:
                 cancelTouches();
