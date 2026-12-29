@@ -1066,7 +1066,8 @@ import java.util.concurrent.Executors;
         if ((container != null && container.isShowFPS()) || performanceOverlay) {
             frameRating = new FrameRating(this);
             frameRating.setShowDetails(performanceOverlay);
-            rootView.addView(frameRating);
+            rootView.addView(frameRating, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             renderer.setOnFrameRendered(frameRating::onHostFrame);
             PresentExtension presentExtension = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
             if (presentExtension != null) presentExtension.setOnFramePresented(frameRating::onWindowFrame);

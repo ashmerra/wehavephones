@@ -880,7 +880,9 @@ FPS overlay (2026-12-29):
     host also draws for the pointer and other windows, and it merges game
     frames it has not drawn yet. Host frames only stand in while no window
     presents, as with Battle.net's pages. `FrameCounter` holds the logic. Host
-    test: `scripts/test-wehavephones-runtime.sh` §3.
+    test: `scripts/test-wehavephones-runtime.sh` §3. The stats sit in a nearly
+    opaque box. Drag it to move it. `FrameRating` saves its place in the
+    `performance_overlay_position_x` and `_y` preferences.
 
 Everything else reuses existing public APIs: `ImageFs`, `ContainerManager`,
 `Container`, `Shortcut`, `WinHandler`, `ProcessHelper`, `HttpUtils`.
