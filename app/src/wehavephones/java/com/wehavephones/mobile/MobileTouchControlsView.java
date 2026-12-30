@@ -52,8 +52,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             SILVER_LIGHT = 0xFFEFF4F8, SILVER = 0xFFBAC7D6, BLUE_LIGHT = 0xFF2C91E5, WHITE = 0xFFFFFFFF,
             SHADE = 0x9906162D, PANEL = 0xF20B2344;
     private static final long BANNER_MS = 3400, RIPPLE_MS = 260, PULSE_MS = 380, HOLD_DELAY_MS = 120;
-    /** Floating stick reach in stick radii, with extra room to the right. */
-    private static final float FLOAT_REACH = 1.6f, FLOAT_RIGHT_REACH = 1.9f;
     private static final int STICK = MobileTouchLayout.COUNT, WHEEL_CONTROL = STICK + 1,
             EDIT_DONE = WHEEL_CONTROL + 1, EDIT_RESET = WHEEL_CONTROL + 2;
     private static final String POSITION_PREFIX = "wehavephones_mobile_touch_position_",
@@ -142,6 +140,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         density = getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
         input = new MobileTouchInput(this, touchSlop);
+        input.setCardinalTolerance(WeHavePhonesConfig.getMobileTouchStickTolerance(activity));
         SharedPreferences prefs = WeHavePhonesConfig.prefs(activity);
         wheelPosition = WeHavePhonesConfig.getMobileTouchWheelPosition(activity);
         for (int i = 0; i < positions.length; i++) {
@@ -561,11 +560,10 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
      */
     private float stickReach(boolean right) {
         if (!editing && WeHavePhonesConfig.isMobileTouchFloatingStick(getContext())) {
-            // Extend the right edge to the left third of the screen while keeping the
-            // local reach around sticks that have been moved farther to the right.
-            return right ? Math.max(radius * FLOAT_RIGHT_REACH, getWidth() / 3f - homeX) : radius * FLOAT_REACH;
+            return MobileTouchLayout.floatingStickReach(radius, homeX, getWidth(), right,
+                    WeHavePhonesConfig.getMobileTouchFloatingStickArea(getContext()));
         }
-        return radius * 1.2f;
+        return radius * MobileTouchLayout.STICK_BASE_REACH;
     }
 
     private MobileTouchInput.Zone zone(float x, float y) {
@@ -1501,6 +1499,10 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     @Override public boolean isAvailable(MobileTouchMenu.Action action) {
         // The extra action bar sits beside the wheel and goes with it.
         return action != MobileTouchMenu.Action.EXTRA_BAR || WeHavePhonesConfig.isMobileTouchWheel(getContext());
+    }
+
+    @Override public void onStickToleranceChanged(int degrees) {
+        input.setCardinalTolerance(degrees);
     }
 
     @Override public String modeName() {

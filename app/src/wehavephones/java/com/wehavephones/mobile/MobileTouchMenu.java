@@ -119,6 +119,7 @@ final class MobileTouchMenu {
         boolean isActive(Action action);
         /** Options that depend on another one, greyed out while it is off. */
         default boolean isAvailable(Action action) { return true; }
+        default void onStickToleranceChanged(int degrees) {}
         String modeName();
     }
 
@@ -265,7 +266,11 @@ final class MobileTouchMenu {
         title.setText(selected.title);
         hint.setText(selected.hint);
         grid.removeAllViews();
-        if (selected == Category.TOUCH) grid.addView(cameraSensitivityControl());
+        if (selected == Category.TOUCH) {
+            grid.addView(cameraSensitivityControl());
+            grid.addView(stickToleranceControl());
+            grid.addView(floatingStickAreaControl());
+        }
         float widthDp = activity.getResources().getDisplayMetrics().widthPixels / density - 184 - 60;
         int columns = Math.max(3, Math.min(6, (int)(widthDp / 128)));
         LinearLayout row = null;
@@ -287,11 +292,63 @@ final class MobileTouchMenu {
     }
 
     private View cameraSensitivityControl() {
+        NumberFormat percent = NumberFormat.getPercentInstance();
+        return sliderControl(
+                R.string.wehavephones_touch_camera_sensitivity,
+                WeHavePhonesConfig.MIN_CAMERA_SENSITIVITY,
+                WeHavePhonesConfig.MAX_CAMERA_SENSITIVITY,
+                WeHavePhonesConfig.DEFAULT_CAMERA_SENSITIVITY,
+                WeHavePhonesConfig.getMobileTouchCameraSensitivity(activity),
+                5,
+                R.string.wehavephones_touch_camera_reset,
+                true,
+                progress -> percent.format(progress / 100.0),
+                progress -> WeHavePhonesConfig.setMobileTouchCameraSensitivity(activity, progress));
+    }
+
+    private View stickToleranceControl() {
+        return sliderControl(
+                R.string.wehavephones_touch_stick_tolerance,
+                WeHavePhonesConfig.MIN_STICK_TOLERANCE,
+                WeHavePhonesConfig.MAX_STICK_TOLERANCE,
+                WeHavePhonesConfig.DEFAULT_STICK_TOLERANCE,
+                WeHavePhonesConfig.getMobileTouchStickTolerance(activity),
+                1,
+                R.string.wehavephones_touch_stick_tolerance_reset,
+                true,
+                progress -> activity.getString(R.string.wehavephones_touch_degrees, progress),
+                progress -> {
+                    WeHavePhonesConfig.setMobileTouchStickTolerance(activity, progress);
+                    host.onStickToleranceChanged(progress);
+                });
+    }
+
+    private View floatingStickAreaControl() {
+        NumberFormat percent = NumberFormat.getPercentInstance();
+        return sliderControl(
+                R.string.wehavephones_touch_floating_stick_area,
+                WeHavePhonesConfig.MIN_FLOATING_STICK_AREA,
+                WeHavePhonesConfig.MAX_FLOATING_STICK_AREA,
+                WeHavePhonesConfig.DEFAULT_FLOATING_STICK_AREA,
+                WeHavePhonesConfig.getMobileTouchFloatingStickArea(activity),
+                5,
+                R.string.wehavephones_touch_camera_reset,
+                WeHavePhonesConfig.isMobileTouchFloatingStick(activity),
+                progress -> percent.format(progress / 100.0),
+                progress -> WeHavePhonesConfig.setMobileTouchFloatingStickArea(activity, progress));
+    }
+
+    private interface IntFormatter { String format(int value); }
+    private interface IntConsumer { void accept(int value); }
+
+    private View sliderControl(int titleRes, int min, int max, int defaultValue, int current, int step,
+                               int resetRes, boolean enabled, IntFormatter formatter, IntConsumer onChanged) {
         LinearLayout panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(8), dp(4), dp(4), dp(4));
+        if (!enabled) panel.setAlpha(.4f);
         TextView label = new TextView(activity, null, 0, R.style.WeHavePhonesSectionLabel);
-        label.setText(R.string.wehavephones_touch_camera_sensitivity);
+        label.setText(titleRes);
         panel.addView(label);
 
         LinearLayout row = new LinearLayout(activity);
@@ -300,28 +357,28 @@ final class MobileTouchMenu {
         SeekBar slider = new SeekBar(activity);
         slider.setId(View.generateViewId());
         label.setLabelFor(slider.getId());
-        slider.setMin(WeHavePhonesConfig.MIN_CAMERA_SENSITIVITY);
-        slider.setMax(WeHavePhonesConfig.MAX_CAMERA_SENSITIVITY);
-        slider.setKeyProgressIncrement(5);
+        slider.setMin(min);
+        slider.setMax(max);
+        slider.setKeyProgressIncrement(step);
+        slider.setEnabled(enabled);
         ColorStateList blue = ColorStateList.valueOf(activity.getColor(R.color.wehavephones_blue_dark));
         slider.setThumbTintList(blue);
         slider.setProgressTintList(blue);
         slider.setProgressBackgroundTintList(ColorStateList.valueOf(activity.getColor(R.color.wehavephones_lcd_edge)));
-        slider.setProgress(WeHavePhonesConfig.getMobileTouchCameraSensitivity(activity));
+        slider.setProgress(current);
         row.addView(slider, new LinearLayout.LayoutParams(0, dp(48), 1));
 
         TextView value = new TextView(activity, null, 0, R.style.WeHavePhonesSectionLabel);
         value.setGravity(Gravity.CENTER);
         value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(value, new LinearLayout.LayoutParams(dp(55), dp(48)));
-        NumberFormat percent = NumberFormat.getPercentInstance();
-        value.setText(percent.format(slider.getProgress() / 100.0));
+        value.setText(formatter.format(slider.getProgress()));
         if (Build.VERSION.SDK_INT >= 30) slider.setStateDescription(value.getText());
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                value.setText(percent.format(progress / 100.0));
+                value.setText(formatter.format(progress));
                 if (Build.VERSION.SDK_INT >= 30) bar.setStateDescription(value.getText());
-                WeHavePhonesConfig.setMobileTouchCameraSensitivity(activity, progress);
+                onChanged.accept(progress);
             }
 
             @Override public void onStartTrackingTouch(SeekBar bar) {}
@@ -329,9 +386,11 @@ final class MobileTouchMenu {
         });
 
         Button reset = new Button(activity, null, 0, R.style.WeHavePhonesButtonSmall);
-        reset.setText(R.string.wehavephones_touch_camera_reset);
+        reset.setText(resetRes);
         reset.setGravity(Gravity.CENTER);
-        reset.setOnClickListener(view -> slider.setProgress(WeHavePhonesConfig.DEFAULT_CAMERA_SENSITIVITY));
+        reset.setMinWidth(dp(124));
+        reset.setEnabled(enabled);
+        reset.setOnClickListener(view -> slider.setProgress(defaultValue));
         row.addView(reset, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
         return panel;
     }

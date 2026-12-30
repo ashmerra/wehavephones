@@ -35,6 +35,14 @@ public final class WeHavePhonesConfig {
     private static final String KEY_MOBILE_TOUCH_SCALE = "wehavephones_mobile_touch_scale";
     private static final String KEY_MOBILE_TOUCH_CAMERA_SENSITIVITY = "wehavephones_mobile_touch_camera_sensitivity";
     static final int MIN_CAMERA_SENSITIVITY = 50, DEFAULT_CAMERA_SENSITIVITY = 100, MAX_CAMERA_SENSITIVITY = 200;
+    private static final String KEY_MOBILE_TOUCH_STICK_TOLERANCE = "wehavephones_mobile_touch_stick_tolerance";
+    static final int MIN_STICK_TOLERANCE = MobileTouchInput.MIN_CARDINAL_TOLERANCE,
+            DEFAULT_STICK_TOLERANCE = MobileTouchInput.DEFAULT_CARDINAL_TOLERANCE,
+            MAX_STICK_TOLERANCE = MobileTouchInput.MAX_CARDINAL_TOLERANCE;
+    private static final String KEY_MOBILE_TOUCH_FLOATING_STICK_AREA = "wehavephones_mobile_touch_floating_stick_area";
+    static final int MIN_FLOATING_STICK_AREA = MobileTouchLayout.MIN_FLOATING_STICK_AREA,
+            DEFAULT_FLOATING_STICK_AREA = MobileTouchLayout.DEFAULT_FLOATING_STICK_AREA,
+            MAX_FLOATING_STICK_AREA = MobileTouchLayout.MAX_FLOATING_STICK_AREA;
     private static final String KEY_MOBILE_TOUCH_WHEEL = "wehavephones_mobile_touch_wheel";
     private static final String KEY_MOBILE_TOUCH_FLOATING_STICK = "wehavephones_mobile_touch_floating_stick";
     private static final String KEY_MOBILE_TOUCH_HAPTICS = "wehavephones_mobile_touch_haptics";
@@ -251,6 +259,26 @@ public final class WeHavePhonesConfig {
 
     static void setMobileTouchCameraSensitivity(Context context, int percent) {
         prefs(context).edit().putInt(KEY_MOBILE_TOUCH_CAMERA_SENSITIVITY, percent).apply();
+    }
+
+    static int getMobileTouchStickTolerance(Context context) {
+        int degrees = prefs(context).getInt(KEY_MOBILE_TOUCH_STICK_TOLERANCE, DEFAULT_STICK_TOLERANCE);
+        return Math.max(MIN_STICK_TOLERANCE, Math.min(MAX_STICK_TOLERANCE, degrees));
+    }
+
+    static void setMobileTouchStickTolerance(Context context, int degrees) {
+        int clamped = Math.max(MIN_STICK_TOLERANCE, Math.min(MAX_STICK_TOLERANCE, degrees));
+        prefs(context).edit().putInt(KEY_MOBILE_TOUCH_STICK_TOLERANCE, clamped).apply();
+    }
+
+    static int getMobileTouchFloatingStickArea(Context context) {
+        int percent = prefs(context).getInt(KEY_MOBILE_TOUCH_FLOATING_STICK_AREA, DEFAULT_FLOATING_STICK_AREA);
+        return Math.max(MIN_FLOATING_STICK_AREA, Math.min(MAX_FLOATING_STICK_AREA, percent));
+    }
+
+    static void setMobileTouchFloatingStickArea(Context context, int percent) {
+        int clamped = Math.max(MIN_FLOATING_STICK_AREA, Math.min(MAX_FLOATING_STICK_AREA, percent));
+        prefs(context).edit().putInt(KEY_MOBILE_TOUCH_FLOATING_STICK_AREA, clamped).apply();
     }
 
     /** Whether the game shows the action wheel instead of the stock action grid. Its rings use Action Bars 6 to 8, and its stance pages Action Bars 3 to 5. */

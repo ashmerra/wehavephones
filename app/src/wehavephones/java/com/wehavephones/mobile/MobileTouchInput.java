@@ -65,6 +65,10 @@ public final class MobileTouchInput {
     public static final float RUN_LOCK_OFFSET = 3.6f, RUN_LOCK_MIN_OFFSET = 2.4f, RUN_LOCK_RADIUS = .45f;
     /** The lock starts this far below the target, but never closer to the stick than the floor. */
     private static final float RUN_LOCK_REACH = .9f, RUN_LOCK_FLOOR = 2, RUN_LOCK_SIDE = 1.5f;
+    /** Cardinal dead zone half-angle in degrees, keeping straight pushes from misfiring diagonals. */
+    public static final int MIN_CARDINAL_TOLERANCE = 0, DEFAULT_CARDINAL_TOLERANCE = 10, MAX_CARDINAL_TOLERANCE = 30;
+    private int cardinalTolerance = DEFAULT_CARDINAL_TOLERANCE;
+    private float cardinalSlope = slopeForDegrees(DEFAULT_CARDINAL_TOLERANCE);
     /**
      * Degrees of travel around the wheel's hub before a swipe changes ring. Toward the top is the
      * next ring. One swipe changes one ring, however far it goes.
@@ -74,6 +78,18 @@ public final class MobileTouchInput {
     private final boolean[] keys = new boolean[Key.values().length];
 
     public MobileTouchInput(Sink sink, float slop) { this.sink = sink; this.slop = slop; }
+
+    private static float slopeForDegrees(int degrees) {
+        return (float) Math.tan(Math.toRadians(degrees));
+    }
+
+    /** Half-angle around each cardinal direction kept free of diagonal strafing, in degrees. */
+    public void setCardinalTolerance(int degrees) {
+        cardinalTolerance = Math.max(MIN_CARDINAL_TOLERANCE, Math.min(MAX_CARDINAL_TOLERANCE, degrees));
+        cardinalSlope = slopeForDegrees(cardinalTolerance);
+    }
+
+    public int getCardinalTolerance() { return cardinalTolerance; }
 
     /** The wheel's hub, and the distance from it inside which a swipe has no steady angle. */
     public void setWheel(float x, float y, float minimum, float aspect) {
@@ -278,10 +294,13 @@ public final class MobileTouchInput {
         }
         if (id == stick) {
             time = now;
-            setKey(Key.LEFT, x - stickX < -radius * .24f);
-            setKey(Key.RIGHT, x - stickX > radius * .24f);
-            setKey(Key.FORWARD, y - stickY < -radius * .24f);
-            setKey(Key.BACK, y - stickY > radius * .24f);
+            float dxStick = x - stickX, dyStick = y - stickY, dead = radius * .24f;
+            float xThreshold = Math.max(dead, Math.abs(dyStick) * cardinalSlope);
+            float yThreshold = Math.max(dead, Math.abs(dxStick) * cardinalSlope);
+            setKey(Key.LEFT, dxStick < -xThreshold);
+            setKey(Key.RIGHT, dxStick > xThreshold);
+            setKey(Key.FORWARD, dyStick < -yThreshold);
+            setKey(Key.BACK, dyStick > yThreshold);
             float up = (stickY - y) / radius;
             boolean above = Math.abs(x - stickX) <= radius * RUN_LOCK_SIDE;
             runReach = above && up > .9f;

@@ -260,6 +260,7 @@ public final class TouchSelfTest {
         input.setUiMode(false);
         check(!input.isInspectMode(), "Play exits inspection");
         checkAutoRunAndFeedback();
+        checkStickToleranceAndReach();
         checkLayouts();
         checkMovedBounds();
         checkWheel();
@@ -430,6 +431,67 @@ public final class TouchSelfTest {
                 check(rect[0] >= 0 && rect[2] <= 1 && rect[1] >= 0 && rect[3] <= 1, "camera areas stay inside the game");
             }
         }
+    }
+
+    private static void checkStickToleranceAndReach() {
+        Sink sink = new Sink();
+        MobileTouchInput input = new MobileTouchInput(sink, 8);
+        float radius = 60, push = radius * 2.5f;
+        // Worked example from #70: 5 deg tolerance holds straight forward at 4 deg and diagonals at 6 deg.
+        input.setCardinalTolerance(5);
+        check(input.getCardinalTolerance() == 5, "cardinal tolerance stores valid degrees");
+        input.down(1, Zone.STICK, 200, 300, 0);
+        input.move(1, 200 + push * (float) Math.sin(Math.toRadians(4)),
+                300 - push * (float) Math.cos(Math.toRadians(4)), 200, 300, radius, 0);
+        check(sink.held.contains(Key.FORWARD) && !sink.held.contains(Key.RIGHT),
+                "4 deg deviation stays straight forward under 5 deg tolerance");
+        input.move(1, 200 + push * (float) Math.sin(Math.toRadians(6)),
+                300 - push * (float) Math.cos(Math.toRadians(6)), 200, 300, radius, 0);
+        check(sink.held.contains(Key.FORWARD) && sink.held.contains(Key.RIGHT),
+                "6 deg deviation triggers forward-right under 5 deg tolerance");
+
+        // All four cardinals stay clean at 12 deg under 15 deg tolerance, and 40 deg still moves diagonally.
+        input.setCardinalTolerance(15);
+        input.move(1, 200 - push * (float) Math.sin(Math.toRadians(12)),
+                300 + push * (float) Math.cos(Math.toRadians(12)), 200, 300, radius, 0);
+        check(sink.held.contains(Key.BACK) && !sink.held.contains(Key.LEFT), "12 deg off back stays pure back under 15 deg");
+        input.move(1, 200 + push * (float) Math.cos(Math.toRadians(12)),
+                300 - push * (float) Math.sin(Math.toRadians(12)), 200, 300, radius, 0);
+        check(sink.held.contains(Key.RIGHT) && !sink.held.contains(Key.FORWARD), "12 deg off right stays pure right under 15 deg");
+        input.move(1, 200 - push * (float) Math.cos(Math.toRadians(12)),
+                300 + push * (float) Math.sin(Math.toRadians(12)), 200, 300, radius, 0);
+        check(sink.held.contains(Key.LEFT) && !sink.held.contains(Key.BACK), "12 deg off left stays pure left under 15 deg");
+        input.move(1, 200 + push * (float) Math.sin(Math.toRadians(40)),
+                300 - push * (float) Math.cos(Math.toRadians(40)), 200, 300, radius, 0);
+        check(sink.held.contains(Key.FORWARD) && sink.held.contains(Key.RIGHT), "40 deg stays diagonal under 15 deg");
+
+        // Zero tolerance restores the flat 0.24*radius axis check; small center touches stay dead.
+        input.setCardinalTolerance(0);
+        input.move(1, 200 + radius * .25f, 300 - push, 200, 300, radius, 0);
+        check(sink.held.contains(Key.FORWARD) && sink.held.contains(Key.RIGHT), "0 deg tolerance uses flat 0.24*radius threshold");
+        input.move(1, 200 + radius * .2f, 300 - radius * .2f, 200, 300, radius, 0);
+        check(sink.held.isEmpty(), "center dead zone still releases all directions");
+        input.setCardinalTolerance(-5);
+        check(input.getCardinalTolerance() == MobileTouchInput.MIN_CARDINAL_TOLERANCE, "tolerance clamps at minimum");
+        input.setCardinalTolerance(90);
+        check(input.getCardinalTolerance() == MobileTouchInput.MAX_CARDINAL_TOLERANCE, "tolerance clamps at maximum");
+        input.up(1);
+
+        // Floating stick activation area scales smoothly and never shrinks below the fixed stick hitbox.
+        float r = 70, homeX = 200, width = 2400;
+        float defaultRight = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 100);
+        check(Math.abs(defaultRight - 600f) < .01f, "100% floating stick right reach matches left third of screen");
+        float halfRight = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 50);
+        check(Math.abs(halfRight - 300f) < .01f, "50% floating stick right reach halves horizontal capture area");
+        float minLeft = MobileTouchLayout.floatingStickReach(r, homeX, width, false, 30);
+        check(Math.abs(minLeft - r * MobileTouchLayout.STICK_BASE_REACH) < .01f,
+                "compact floating stick never shrinks below the base stick radius");
+        float clampedLow = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 1);
+        float atMin = MobileTouchLayout.floatingStickReach(r, homeX, width, true, MobileTouchLayout.MIN_FLOATING_STICK_AREA);
+        check(Math.abs(clampedLow - atMin) < .01f, "floating stick area clamps below minimum");
+        float clampedHigh = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 500);
+        float atMax = MobileTouchLayout.floatingStickReach(r, homeX, width, true, MobileTouchLayout.MAX_FLOATING_STICK_AREA);
+        check(Math.abs(clampedHigh - atMax) < .01f && atMax > defaultRight, "floating stick area clamps above maximum");
     }
 
     private static void checkLayouts() {
