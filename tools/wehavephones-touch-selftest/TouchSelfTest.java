@@ -263,6 +263,7 @@ public final class TouchSelfTest {
         checkStickDirections();
         checkStickScroll();
         checkAutoRunAndFeedback();
+        checkStickReach();
         checkLayouts();
         checkToolbarBottom();
         checkMovedBounds();
@@ -546,6 +547,24 @@ public final class TouchSelfTest {
                 check(rect[0] >= 0 && rect[2] <= 1 && rect[1] >= 0 && rect[3] <= 1, "camera areas stay inside the game");
             }
         }
+    }
+
+    private static void checkStickReach() {
+        // Floating stick activation area scales smoothly and never shrinks below the fixed stick hitbox.
+        float r = 70, homeX = 200, width = 2400;
+        float defaultRight = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 100);
+        check(Math.abs(defaultRight - 600f) < .01f, "100% floating stick right reach matches left third of screen");
+        float halfRight = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 50);
+        check(Math.abs(halfRight - 300f) < .01f, "50% floating stick right reach halves horizontal capture area");
+        float minLeft = MobileTouchLayout.floatingStickReach(r, homeX, width, false, 30);
+        check(Math.abs(minLeft - r * MobileTouchLayout.STICK_BASE_REACH) < .01f,
+                "compact floating stick never shrinks below the base stick radius");
+        float clampedLow = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 1);
+        float atMin = MobileTouchLayout.floatingStickReach(r, homeX, width, true, MobileTouchLayout.MIN_FLOATING_STICK_AREA);
+        check(Math.abs(clampedLow - atMin) < .01f, "floating stick area clamps below minimum");
+        float clampedHigh = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 500);
+        float atMax = MobileTouchLayout.floatingStickReach(r, homeX, width, true, MobileTouchLayout.MAX_FLOATING_STICK_AREA);
+        check(Math.abs(clampedHigh - atMax) < .01f && atMax > defaultRight, "floating stick area clamps above maximum");
     }
 
     private static void checkLayouts() {
