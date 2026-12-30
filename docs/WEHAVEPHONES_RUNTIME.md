@@ -442,6 +442,14 @@ ASCII executable name. The app only accepts it from loopback and only acts on
 WoW executables. `WEHAVEPHONES_TEXT_FIELD_FOCUS=0` in the container
 environment turns the report off.
 
+While the field has focus the app keeps a hidden Android text editor focused,
+also with a hardware keyboard. Android offers hardware keys to the input method
+only then. Keys the input method leaves alone and that type nothing, such as
+Ctrl shortcuts and function keys, still go to WoW as they are. Once the field
+loses focus every key goes to WoW again. Text without a key, such as Hangul, is
+pasted, and `GuestInputQueue` holds Space, Backspace and Enter until the paste
+before them is done.
+
 The idea comes from DroidDeck, whose Proton reports the same input context
 change from `winex11`. Wine 10 has no `EnableIMEContext` driver call, so the
 report lives in `win32u` instead, and `user32.dll` is unchanged.

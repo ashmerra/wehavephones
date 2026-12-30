@@ -26,6 +26,10 @@ public class ImeBridgeEditText extends AppCompatEditText {
         void onEditorAction(int actionCode);
         /** Whether the keyboard's unfinished word may be shown in the guest before it is committed. */
         default boolean forwardsComposingText(CharSequence composing) { return false; }
+        /** A key press before the input method sees it. True keeps it from the input method. */
+        default boolean onKeyBeforeIme(KeyEvent event) { return false; }
+        /** Whether a key the input method left alone belongs to the guest instead of this editor. */
+        default boolean isGuestKey(KeyEvent event) { return false; }
     }
 
     private Listener listener;
@@ -142,6 +146,10 @@ public class ImeBridgeEditText extends AppCompatEditText {
                 || keyCode == KeyEvent.KEYCODE_FORWARD_DEL;
     }
 
+    @Override public boolean onKeyPreIme(int keyCode, KeyEvent event) {
+        return (listener != null && listener.onKeyBeforeIme(event)) || super.onKeyPreIme(keyCode, event);
+    }
+
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (listener != null) {
             if (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
@@ -153,6 +161,15 @@ public class ImeBridgeEditText extends AppCompatEditText {
             if (isGuestNavigation(keyCode)) {
                 finishComposition();
                 resetText();
+                listener.onSendKeyEvent(event);
+                return true;
+            }
+            if (listener.isGuestKey(event)) {
+                // A modifier alone must not end a syllable that is still being composed.
+                if (!KeyEvent.isModifierKey(keyCode)) {
+                    finishComposition();
+                    resetText();
+                }
                 listener.onSendKeyEvent(event);
                 return true;
             }

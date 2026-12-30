@@ -236,15 +236,18 @@ and returns the input to its stock anchor beside the compact chat frame.
 **Keyboard** leaves the pointer where you last tapped, which is normally the
 text field you want to type in.
 
-The Android keyboard also opens by itself whenever a WoW text field gets
-focus, such as chat opened with Enter, a whisper reply, a search box or a
-character name. It closes again when the field loses focus, for example after
-a chat message is sent or Escape closes the box. Nothing opens while a
-hardware keyboard is connected. A field that takes focus without a tap just
-before it is chat that WoW opened itself, so it gets the same Menus switch and
-pointer position as the touch menu's Chat. After a tap the pointer stays on the
-tapped field, but the game does not move for that spot. Tapping the input of
-expanded chat raises it below the toolbar, away from where you tapped.
+The Android keyboard also opens by itself whenever a WoW text field gets focus,
+such as chat opened with Enter, a whisper reply, a search box or a character
+name. It closes again when the field loses focus, for example after a chat
+message is sent or Escape closes the box. With a hardware keyboard the field
+still connects to Android's input method, so the language key and Korean,
+Chinese or Japanese typing work in chat, but the on-screen keyboard stays
+hidden. The session menu's **Keyboard** still opens it. A field that takes
+focus without a tap just before it is chat that WoW opened itself, so it gets
+the same Menus switch and pointer position as the touch menu's Chat. After a
+tap the pointer stays on the tapped field, but the game does not move for that
+spot. Tapping the input of expanded chat raises it below the toolbar, away from
+where you tapped.
 
 While the Android keyboard is up, the game holds still as long as the pointer
 stays in the part shown above the keyboard. A lower pointer moves the game up

@@ -8,6 +8,8 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
@@ -78,6 +80,7 @@ import com.wehavephones.renderer.GLRenderer;
 import com.wehavephones.renderer.GPUImage;
 import com.wehavephones.widget.ExternalMouseCapture;
 import com.wehavephones.widget.FrameRating;
+import com.wehavephones.widget.GuestInputQueue;
 import com.wehavephones.widget.ImeBridgeEditText;
 import com.wehavephones.widget.InputControlsView;
 import com.wehavephones.widget.MagnifierView;
@@ -95,6 +98,7 @@ import com.wehavephones.xenvironment.components.PulseAudioComponent;
 import com.wehavephones.xenvironment.components.SysVSharedMemoryComponent;
 import com.wehavephones.xenvironment.components.VirGLRendererComponent;
 import com.wehavephones.xenvironment.components.XServerComponent;
+import com.wehavephones.xserver.Keyboard;
 import com.wehavephones.xserver.ScreenInfo;
 import com.wehavephones.xserver.Window;
 import com.wehavephones.xserver.WindowManager;
@@ -109,9 +113,11 @@ import org.json.JSONObject;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executors;
 
     public class XServerDisplayActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
@@ -196,7 +202,17 @@ import java.util.concurrent.Executors;
     private FrameLayout imeBridgeHost;
     private boolean wowImeFocused = false;
     private static final long TEXT_FIELD_SETTLE_MS = 150L;
+    /** Shorter with a hardware keyboard: letters typed before the editor opens skip the input method. */
+    private static final long TEXT_FIELD_HARDWARE_SETTLE_MS = 30L;
     private boolean gameTextFieldFocused = false;
+    /** The open editor belongs to a WoW text field, so it only takes keys while that field has focus. */
+    private boolean editorFollowsGameField = false;
+    /** False when chat opened the editor only to give a hardware keyboard its input method. */
+    private boolean onScreenKeyboardWanted = true;
+    /** Android key codes that are down in the guest, so their release always reaches it. */
+    private final Set<Integer> guestKeysDown = new HashSet<>();
+    private final GuestInputQueue guestInput = new GuestInputQueue(
+            new Handler(Looper.getMainLooper())::postDelayed, text -> sendImeTextToBridge(text, false));
     private KeyCharacterMap virtualKeyCharacterMap;
     private final Runnable applyGameTextFieldFocus = this::applyGameTextFieldFocus;
     private boolean battleNetSignInShown = false;
@@ -1140,7 +1156,17 @@ import java.util.concurrent.Executors;
             public void onSendKeyEvent(KeyEvent event) {
                 if (event == null) return;
                 // Only non-text navigation is sent here. Text and composition stay in the editor.
-                if (xServer != null) xServer.keyboard.onKeyEvent(event);
+                sendKeyToGuest(event);
+            }
+
+            @Override
+            public boolean onKeyBeforeIme(KeyEvent event) {
+                return handleKeyBeforeIme(event);
+            }
+
+            @Override
+            public boolean isGuestKey(KeyEvent event) {
+                return isGuestOnlyKey(event);
             }
 
             @Override
@@ -1185,13 +1211,13 @@ import java.util.concurrent.Executors;
         // A focused WoW text field takes key presses, which stay in order with Backspace and
         // Enter. Pasting waits on the clipboard, so Enter could send chat before its last words.
         if (!wowImeFocused && typesGameText(value)) {
-            typeKeys(value);
+            if (!guestInput.appendToWaitingPaste(value)) typeKeys(value);
             return;
         }
 
         // Keep legacy behavior for non-WoW paths (notepad etc): send text as-is.
         if (!wowImeFocused) {
-            sendImeTextToBridge(value, false);
+            guestInput.paste(value);
             return;
         }
 
@@ -1232,7 +1258,7 @@ import java.util.concurrent.Executors;
     private void typeSignInText(CharSequence text) {
         if (!typeKeys(text)) {
             // Characters without a key on the virtual keyboard keep the paste path.
-            sendImeTextToBridge(text.toString(), false);
+            guestInput.paste(text.toString());
         }
     }
 
@@ -1240,8 +1266,65 @@ import java.util.concurrent.Executors;
     private boolean typeKeys(CharSequence text) {
         KeyEvent[] events = keyEventsFor(text);
         if (events == null) return false;
-        for (KeyEvent event : events) xServer.keyboard.onKeyEvent(event);
+        guestInput.press(() -> {
+            // The guest's own Caps Lock flips the case of every letter key.
+            boolean capsLock = xServer.keyboard.getModifiersMask().isSet(
+                    Keyboard.getModifierFlag(XKeycode.KEY_CAPS_LOCK.id));
+            KeyEvent[] keys = capsLock ? keyEventsFor(swapCase(text)) : events;
+            for (KeyEvent event : keys != null ? keys : events) xServer.keyboard.onKeyEvent(event);
+        });
         return true;
+    }
+
+    private static String swapCase(CharSequence text) {
+        StringBuilder swapped = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            swapped.append(Character.isUpperCase(ch) ? Character.toLowerCase(ch) : Character.toUpperCase(ch));
+        }
+        return swapped.toString();
+    }
+
+    /** Sends a key press or release as it is. Returns false for a key the guest does not have. */
+    private boolean sendKeyToGuest(KeyEvent event) {
+        if (xServer == null || ExternalController.isGameController(event.getDevice())
+                || !xServer.keyboard.hasKey(event.getKeyCode())) return false;
+        // A repeat never presses a key again. One that began in the text field, such as the Enter
+        // that sent a message, must not reach the game after the field closes.
+        if (event.getRepeatCount() > 0) return true;
+        if (event.getAction() == KeyEvent.ACTION_DOWN) guestKeysDown.add(event.getKeyCode());
+        else guestKeysDown.remove(event.getKeyCode());
+        guestInput.press(() -> xServer.keyboard.onKeyEvent(event));
+        return true;
+    }
+
+    /**
+     * Keys around the moment a WoW text field opens or closes. A key pressed in the game is
+     * released there even if chat opened in between, and once the field has closed the game
+     * gets its keys back without waiting for the editor to go away.
+     */
+    private boolean handleKeyBeforeIme(KeyEvent event) {
+        if (ExternalController.isGameController(event.getDevice())) return false;
+        boolean heldInGuest = guestKeysDown.contains(event.getKeyCode());
+        if (editorFollowsGameField && !gameTextFieldFocused) return sendKeyToGuest(event);
+        // The input method still sees the release, since a modifier can switch its language.
+        if (heldInGuest && event.getAction() == KeyEvent.ACTION_UP) sendKeyToGuest(event);
+        return heldInGuest && event.getRepeatCount() > 0;
+    }
+
+    /** Shortcuts, modifiers and function keys that type nothing keep working in a WoW text field. */
+    private boolean isGuestOnlyKey(KeyEvent event) {
+        if (!editorFollowsGameField || xServer == null || !xServer.keyboard.hasKey(event.getKeyCode())) return false;
+        switch (event.getKeyCode()) {
+            case KeyEvent.KEYCODE_SHIFT_LEFT:
+            case KeyEvent.KEYCODE_SHIFT_RIGHT:
+                // Typed text brings its own Shift.
+                return false;
+            case KeyEvent.KEYCODE_DEL:
+                return event.isCtrlPressed() || event.isAltPressed();
+            default:
+                return event.getUnicodeChar() == 0;
+        }
     }
 
     private KeyEvent[] keyEventsFor(CharSequence text) {
@@ -1277,10 +1360,12 @@ import java.util.concurrent.Executors;
     }
 
     private void pressKey(XKeycode keycode, int count) {
-        for (int i = 0; i < count; i++) {
-            xServer.injectKeyPress(keycode);
-            xServer.injectKeyRelease(keycode);
-        }
+        guestInput.press(() -> {
+            for (int i = 0; i < count; i++) {
+                xServer.injectKeyPress(keycode);
+                xServer.injectKeyRelease(keycode);
+            }
+        });
     }
 
     /** A controller asked for the keyboard (Battle.net's controller bridge). */
@@ -1351,6 +1436,8 @@ import java.util.concurrent.Executors;
             return;
         }
 
+        editorFollowsGameField = gameTextFieldFocused;
+        onScreenKeyboardWanted = !reason.equals("text_field") || !hasHardwareKeyboard();
         imeBridgeView.resetText();
         boolean privateInput = battleNetSignInShown && !wowImeFocused;
         boolean modeChanged = imeBridgeView.isPrivateInput() != privateInput;
@@ -1364,6 +1451,7 @@ import java.util.concurrent.Executors;
     }
 
     private void requestImeKeyboard(ImeBridgeEditText view) {
+        if (!onScreenKeyboardWanted) return;
         // Wait for the focused editor to be served, including after DeX changes window focus.
         view.post(() -> {
             if (view != imeBridgeView || !view.hasFocus() || !hasWindowFocus()) return;
@@ -1387,9 +1475,15 @@ import java.util.concurrent.Executors;
         // WoW switches the context on and off many times while it loads, and a field can hand
         // focus straight to another one. Act on the state once it has settled.
         gameTextFieldFocused = focused;
+        if (!focused) guestInput.dropWaitingPastes();
         View root = getWindow().getDecorView();
         root.removeCallbacks(applyGameTextFieldFocus);
-        root.postDelayed(applyGameTextFieldFocus, TEXT_FIELD_SETTLE_MS);
+        root.postDelayed(applyGameTextFieldFocus, focused && hasHardwareKeyboard()
+                ? TEXT_FIELD_HARDWARE_SETTLE_MS : TEXT_FIELD_SETTLE_MS);
+    }
+
+    private boolean hasHardwareKeyboard() {
+        return getResources().getConfiguration().hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO;
     }
 
     private void applyGameTextFieldFocus() {
@@ -1398,9 +1492,14 @@ import java.util.concurrent.Executors;
             if (imeBridgeView != null && !imeBridgeView.isPrivateInput()) hideSoftKeyboard();
             return;
         }
-        if (getResources().getConfiguration().hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO) return;
-        SessionInputExtras.onGameTextField(this);
-        if (imeBridgeView != null && imeBridgeView.hasFocus()) return;
+        // Hardware keys reach Android's input method only through a focused editor. Without one
+        // the language key does nothing and Korean, Chinese or Japanese cannot be composed.
+        // The on-screen keyboard stays away then. The menu's Keyboard still opens it.
+        if (!hasHardwareKeyboard()) SessionInputExtras.onGameTextField(this);
+        if (imeBridgeView != null && imeBridgeView.hasFocus()) {
+            editorFollowsGameField = true;
+            return;
+        }
         suppressImeUntilFocusReset = false;
         showSoftKeyboard("text_field");
     }
@@ -1436,6 +1535,7 @@ import java.util.concurrent.Executors;
         if (parent != null) parent.removeView(view);
 
         imeBridgeView = null;
+        editorFollowsGameField = false;
         wowImeFocused = false;
     }
 
@@ -1882,7 +1982,7 @@ import java.util.concurrent.Executors;
         boolean handledByInputControls = inputControlsView.onKeyEvent(event);
         boolean handledByWinHandler = !handledByInputControls && winHandler.onKeyEvent(event);
         if (handledByWinHandler) SessionInputExtras.onControllerInput(this);
-        boolean handledByKeyboard = !handledByInputControls && !handledByWinHandler && xServer.keyboard.onKeyEvent(event);
+        boolean handledByKeyboard = !handledByInputControls && !handledByWinHandler && sendKeyToGuest(event);
         boolean handledByControllers = handledByInputControls || handledByWinHandler || handledByKeyboard;
         boolean handledBySystem = !ExternalController.isGameController(event.getDevice()) && super.dispatchKeyEvent(event);
         return handledByControllers || handledBySystem;

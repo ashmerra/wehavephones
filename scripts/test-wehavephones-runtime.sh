@@ -218,6 +218,10 @@ echo
 echo "[test-wehavephones-runtime] == 11. concurrent native connector isolation =="
 "$ROOT_DIR/scripts/test-wehavephones-xconnector.sh" || fail "XConnectorIsolationSelfTest"
 
+echo
+echo "[test-wehavephones-runtime] == 12. typing order of pasted text and keys =="
+"$ROOT_DIR/scripts/test-wehavephones-guest-input.sh" || fail "GuestInputQueueSelfTest"
+
 if [[ $FAILURES -ne 0 ]]; then
   echo "[test-wehavephones-runtime] FAIL ($FAILURES failing checks)"
   exit 1
