@@ -34,13 +34,17 @@ public final class MobileTouchLayout {
 
     /** Floating stick reach in stick radii, with extra room to the right. */
     public static final float FLOAT_REACH = 1.6f, FLOAT_RIGHT_REACH = 1.9f, STICK_BASE_REACH = 1.2f;
-    public static final int MIN_FLOATING_STICK_AREA = 30, DEFAULT_FLOATING_STICK_AREA = 100, MAX_FLOATING_STICK_AREA = 150;
+    public static final int MIN_FLOATING_STICK_AREA = 0, DEFAULT_FLOATING_STICK_AREA = 100, MAX_FLOATING_STICK_AREA = 150;
 
-    /** Floating stick reach in view pixels for the chosen activation area percentage. */
+    /**
+     * Floating stick reach in view pixels. The percentage scales the extra room around the
+     * stick, so 0 is the stick itself and every step up to the maximum makes the area larger.
+     */
     public static float floatingStickReach(float radius, float homeX, float width, boolean right, int areaPercent) {
         float scale = Math.max(MIN_FLOATING_STICK_AREA, Math.min(MAX_FLOATING_STICK_AREA, areaPercent)) / 100f;
         float base = right ? Math.max(radius * FLOAT_RIGHT_REACH, width / 3f - homeX) : radius * FLOAT_REACH;
-        return Math.max(radius * STICK_BASE_REACH, base * scale);
+        float stick = radius * STICK_BASE_REACH;
+        return stick + (base - stick) * scale;
     }
 
     /** The wheel's size relative to a wide game's, for a game aspect ratio. */

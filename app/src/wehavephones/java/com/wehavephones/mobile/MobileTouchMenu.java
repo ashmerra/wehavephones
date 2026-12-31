@@ -123,13 +123,21 @@ final class MobileTouchMenu {
         default boolean isAvailable(Action action) { return true; }
         /** Entries for something only some games have. */
         default boolean isShown(Action action) { return true; }
+        /** The floating stick's area changed. Shows the new area behind the see-through menu. */
+        default void onStickAreaChanged(long showMs) {}
         String modeName();
     }
+
+    /** How long the menu stays see-through after a change to the floating stick's area. */
+    private static final long PEEK_MS = 1500;
+    private static final float PEEK_ALPHA = .35f;
 
     private final Activity activity;
     private final Host host;
     private final float density;
     private Dialog dialog;
+    private View content;
+    private final Runnable endPeek = () -> content.animate().alpha(1).setDuration(200);
     private Category category;
     private TextView title, hint;
     private LinearLayout grid;
@@ -149,7 +157,8 @@ final class MobileTouchMenu {
         if (activity.isFinishing() || isShowing()) return;
         category = initial;
         dialog = new Dialog(activity, R.style.WeHavePhonesTouchMenu);
-        dialog.setContentView(build());
+        content = build();
+        dialog.setContentView(content);
         Window window = dialog.getWindow();
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -320,7 +329,18 @@ final class MobileTouchMenu {
                 R.string.wehavephones_touch_camera_reset,
                 WeHavePhonesConfig.isMobileTouchFloatingStick(activity),
                 progress -> percent.format(progress / 100.0),
-                progress -> WeHavePhonesConfig.setMobileTouchFloatingStickArea(activity, progress));
+                progress -> {
+                    WeHavePhonesConfig.setMobileTouchFloatingStickArea(activity, progress);
+                    host.onStickAreaChanged(PEEK_MS);
+                    peek();
+                });
+    }
+
+    /** Lets the game and the controls show through the menu for a moment. */
+    private void peek() {
+        content.removeCallbacks(endPeek);
+        content.animate().alpha(PEEK_ALPHA).setDuration(120);
+        content.postDelayed(endPeek, PEEK_MS);
     }
 
     private interface IntFormatter { String format(int value); }

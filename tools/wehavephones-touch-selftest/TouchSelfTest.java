@@ -555,11 +555,19 @@ public final class TouchSelfTest {
         float defaultRight = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 100);
         check(Math.abs(defaultRight - 600f) < .01f, "100% floating stick right reach matches left third of screen");
         float halfRight = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 50);
-        check(Math.abs(halfRight - 300f) < .01f, "50% floating stick right reach halves horizontal capture area");
-        float minLeft = MobileTouchLayout.floatingStickReach(r, homeX, width, false, 30);
+        check(Math.abs(halfRight - 342f) < .01f, "50% floating stick right reach halves the room beside the stick");
+        float minLeft = MobileTouchLayout.floatingStickReach(r, homeX, width, false, 0);
         check(Math.abs(minLeft - r * MobileTouchLayout.STICK_BASE_REACH) < .01f,
-                "compact floating stick never shrinks below the base stick radius");
-        float clampedLow = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 1);
+                "the smallest floating stick area is the stick itself");
+        check(MobileTouchLayout.floatingStickReach(r, homeX, width, true, 0) == minLeft,
+                "the smallest floating stick area is the same on both sides");
+        for (int area = 1; area <= MobileTouchLayout.MAX_FLOATING_STICK_AREA; area++) {
+            for (boolean right : new boolean[]{false, true}) {
+                check(MobileTouchLayout.floatingStickReach(r, homeX, width, right, area)
+                        > MobileTouchLayout.floatingStickReach(r, homeX, width, right, area - 1), "every step changes the floating stick area");
+            }
+        }
+        float clampedLow = MobileTouchLayout.floatingStickReach(r, homeX, width, true, -20);
         float atMin = MobileTouchLayout.floatingStickReach(r, homeX, width, true, MobileTouchLayout.MIN_FLOATING_STICK_AREA);
         check(Math.abs(clampedLow - atMin) < .01f, "floating stick area clamps below minimum");
         float clampedHigh = MobileTouchLayout.floatingStickReach(r, homeX, width, true, 500);

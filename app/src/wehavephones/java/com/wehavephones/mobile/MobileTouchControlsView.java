@@ -107,6 +107,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private String bannerTitle, bannerHint;
     private final Set<String> sessionHints = new HashSet<>();
     private Drawable bannerIcon;
+    private long stickAreaUntil;
     private long bannerAt = -BANNER_MS, rippleAt = -RIPPLE_MS, pulseAt = -PULSE_MS;
     private float rippleX, rippleY, pulseX, pulseY;
     // The keyboard pan when the gesture began, and when a touch last placed the pointer.
@@ -583,6 +584,25 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         return radius * MobileTouchLayout.STICK_BASE_REACH;
     }
 
+    /** Shows where a touch starts the stick, while the player changes that area. */
+    private void drawStickArea(Canvas canvas, float strength) {
+        float left = stickReach(false), right = stickReach(true);
+        Path area = new Path();
+        area.addArc(homeX - left, homeY - left, homeX + left, homeY + left, 90, 180);
+        area.arcTo(homeX - right, homeY - left, homeX + right, homeY + left, 270, 180, false);
+        area.close();
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(BLUE_LIGHT);
+        paint.setAlpha((int)(90 * strength));
+        canvas.drawPath(area, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(3 * density);
+        paint.setColor(ACTIVE_EDGE);
+        paint.setAlpha((int)(255 * strength));
+        canvas.drawPath(area, paint);
+        paint.setAlpha(255);
+    }
+
     private void centerStick() {
         stickPointer = -1;
         stickX = knobX = homeX;
@@ -710,6 +730,10 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         boolean menus = input.isUiMode();
         if (menus && !toolbarCollapsed) drawModeBadge(canvas);
         drawControls(canvas);
+        if (now < stickAreaUntil && !hidden[STICK]) {
+            drawStickArea(canvas, Math.min(1, (stickAreaUntil - now) / 300f));
+            animating = true;
+        }
         // Keep animating from the first touch: a still finger sends no move events.
         MobileTouchInput.Hold hold = input.pendingHold(now, 0);
         if (hold != null) animating = true;
@@ -1555,6 +1579,11 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
 
     @Override public boolean isShown(MobileTouchMenu.Action action) {
         return action != MobileTouchMenu.Action.LEGACY || forever;
+    }
+
+    @Override public void onStickAreaChanged(long showMs) {
+        stickAreaUntil = SystemClock.uptimeMillis() + showMs;
+        invalidate();
     }
 
     @Override public String modeName() {
