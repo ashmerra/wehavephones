@@ -51,7 +51,7 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
             ACTIVE_TOP = 0xF22272BA, ACTIVE_BOTTOM = 0xF21059AF, ACTIVE_EDGE = 0xFF75BDF4,
             SILVER_LIGHT = 0xFFEFF4F8, SILVER = 0xFFBAC7D6, BLUE_LIGHT = 0xFF2C91E5, WHITE = 0xFFFFFFFF,
             SHADE = 0x9906162D, PANEL = 0xF20B2344;
-    private static final long BANNER_MS = 3400, STICK_AREA_MS = 2400, RIPPLE_MS = 260, PULSE_MS = 380, HOLD_DELAY_MS = 120;
+    private static final long BANNER_MS = 3400, RIPPLE_MS = 260, PULSE_MS = 380, HOLD_DELAY_MS = 120;
     /** Floating stick reach in stick radii, with extra room to the right. */
     private static final float FLOAT_REACH = 1.6f, FLOAT_RIGHT_REACH = 1.9f;
     private static final int STICK = MobileTouchLayout.COUNT, WHEEL_CONTROL = STICK + 1,
@@ -109,7 +109,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     private String bannerTitle, bannerHint;
     private final Set<String> sessionHints = new HashSet<>();
     private Drawable bannerIcon;
-    private long stickAreaAt = -STICK_AREA_MS;
     private long bannerAt = -BANNER_MS, rippleAt = -RIPPLE_MS, pulseAt = -PULSE_MS;
     private float rippleX, rippleY, pulseX, pulseY;
     // The keyboard pan when the gesture began, and when a touch last placed the pointer.
@@ -580,30 +579,11 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
      */
     private float stickReach(boolean right) {
         if (!editing && WeHavePhonesConfig.isMobileTouchFloatingStick(getContext())) {
-            // The wide area extends the right edge to the left third of the screen while keeping
-            // the local reach around sticks that have been moved farther to the right.
-            return right && WeHavePhonesConfig.isMobileTouchWideStick(getContext()) ? Math.max(radius * FLOAT_RIGHT_REACH, getWidth() / 3f - homeX) : radius * FLOAT_REACH;
+            // Extend the right edge to the left third of the screen while keeping the
+            // local reach around sticks that have been moved farther to the right.
+            return right ? Math.max(radius * FLOAT_RIGHT_REACH, getWidth() / 3f - homeX) : radius * FLOAT_REACH;
         }
         return radius * 1.2f;
-    }
-
-    /** Shows where a touch starts the stick, after the player changes that area. */
-    private void drawStickArea(Canvas canvas, float strength) {
-        float left = stickReach(false), right = stickReach(true);
-        Path area = new Path();
-        area.addArc(homeX - left, homeY - left, homeX + left, homeY + left, 90, 180);
-        area.arcTo(homeX - right, homeY - left, homeX + right, homeY + left, 270, 180, false);
-        area.close();
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(BLUE_LIGHT);
-        paint.setAlpha((int)(60 * strength));
-        canvas.drawPath(area, paint);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(2 * density);
-        paint.setColor(ACTIVE_EDGE);
-        paint.setAlpha((int)(230 * strength));
-        canvas.drawPath(area, paint);
-        paint.setAlpha(255);
     }
 
     private void centerStick() {
@@ -733,10 +713,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
         boolean menus = input.isUiMode();
         if (menus && !toolbarCollapsed) drawModeBadge(canvas);
         drawControls(canvas);
-        if (now - stickAreaAt < STICK_AREA_MS && !menus && !hidden[STICK]) {
-            drawStickArea(canvas, Math.min(1, (STICK_AREA_MS - (now - stickAreaAt)) / 400f));
-            animating = true;
-        }
         // Keep animating from the first touch: a still finger sends no move events.
         MobileTouchInput.Hold hold = input.pendingHold(now, 0);
         if (hold != null) animating = true;
@@ -1562,7 +1538,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                 return WeHavePhonesConfig.getMobileTouchScale(getContext()) == action.arg / 100f;
             case WHEEL: return WeHavePhonesConfig.isMobileTouchWheel(getContext());
             case FLOATING_STICK: return WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
-            case WIDE_STICK: return WeHavePhonesConfig.isMobileTouchWideStick(getContext());
             case SHIFT_KEY: return WeHavePhonesConfig.isMobileTouchShiftKey(getContext());
             case HAPTICS: return WeHavePhonesConfig.isMobileTouchHaptics(getContext());
             case EXTRA_BAR: return WeHavePhonesConfig.isMobileTouchExtraBar(getContext());
@@ -1577,8 +1552,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
     }
 
     @Override public boolean isAvailable(MobileTouchMenu.Action action) {
-        // Only a floating stick has an area to choose.
-        if (action == MobileTouchMenu.Action.WIDE_STICK) return WeHavePhonesConfig.isMobileTouchFloatingStick(getContext());
         // The extra action bar sits beside the wheel and goes with it.
         return action != MobileTouchMenu.Action.EXTRA_BAR || WeHavePhonesConfig.isMobileTouchWheel(getContext());
     }
@@ -1698,18 +1671,6 @@ public final class MobileTouchControlsView extends View implements MobileTouchIn
                         getContext().getString(floating ? R.string.wehavephones_touch_floating_stick_on
                                 : R.string.wehavephones_touch_floating_stick_off),
                         floating ? getContext().getString(R.string.wehavephones_touch_floating_stick_hint) : null);
-                break;
-            }
-            case WIDE_STICK: {
-                if (!WeHavePhonesConfig.isMobileTouchFloatingStick(getContext())) break;
-                boolean wide = !WeHavePhonesConfig.isMobileTouchWideStick(getContext());
-                WeHavePhonesConfig.setMobileTouchWideStick(getContext(), wide);
-                stickAreaAt = SystemClock.uptimeMillis();
-                banner(activity.getDrawable(R.drawable.wehavephones_touch_ic_joystick).mutate(),
-                        getContext().getString(wide ? R.string.wehavephones_touch_wide_stick_on
-                                : R.string.wehavephones_touch_wide_stick_off),
-                        getContext().getString(wide ? R.string.wehavephones_touch_wide_stick_on_hint
-                                : R.string.wehavephones_touch_wide_stick_off_hint));
                 break;
             }
             case SHIFT_KEY: {
