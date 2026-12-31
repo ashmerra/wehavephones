@@ -995,13 +995,6 @@ The opt-in LOW memory mode is gone. What remains is default behavior:
   This covers a never-played client and another edition installed into that
   root during the session. No absent install root is created. A first install
   or an install into a different root receives the policy through the app's Play.
-- DXVK uses 16 MB allocation chunks to limit unused memory held by the
-  graphics runtime. On phones GPU memory shares system RAM.
-- `ProcessScanner.leftoverProcesses` also matches a zombie leader whose comm
-  was renamed (Battle.net shows `Main`) by the command line its remaining
-  threads report.
-- `WeHavePhonesLauncherReaper` closes Battle.net/Agent/CEF on every launch path
-  when Battle.net has not closed itself within 60 s of the game starting.
 - `MaxCharacterComponentLoadStartsPerFrame` limits how many nearby players the
   game starts to dress per frame. The game's default is 4. It paints each
   player's skin and armor into uncompressed textures in its own memory, then
@@ -1018,6 +1011,13 @@ The opt-in LOW memory mode is gone. What remains is default behavior:
   `Fonts/*.slug` files, up to 54 MB each. The game reads the setting but does
   not save it to `Config.wtf`, so the app writes it at every Play. Only Forever
   was measured.
+- DXVK uses 16 MB allocation chunks to limit unused memory held by the
+  graphics runtime. On phones GPU memory shares system RAM.
+- `ProcessScanner.leftoverProcesses` also matches a zombie leader whose comm
+  was renamed (Battle.net shows `Main`) by the command line its remaining
+  threads report.
+- `WeHavePhonesLauncherReaper` closes Battle.net/Agent/CEF on every launch path
+  when Battle.net has not closed itself within 60 s of the game starting.
   `WeHavePhonesMemoryDiagnostics` feeds the diagnostics panel and the JSONL report.
 - `scripts/profile-wehavephones-memory.py` samples a session's memory from the
   host, and `scripts/test-wehavephones-memory.sh` with
