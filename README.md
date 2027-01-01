@@ -13,7 +13,7 @@ Built-in addon manager, with optional CurseForge and WowUp apps.
 
 > **Alpha build:** WeHavePhones is still in development. Expect bugs, rough edges, and compatibility differences between phones. Report problems through Diagnostics in the app.
 
-[![WeHavePhones demo video](website/assets/gameplay-60s.jpg)](https://www.youtube.com/watch?v=4wet8as_QfA)
+[Watch the demo video](https://www.youtube.com/watch?v=4wet8as_QfA)
 
 ![World of Warcraft: Forever with the touch controls and action wheel](docs/images/forever-touch-controls.jpg)
 
