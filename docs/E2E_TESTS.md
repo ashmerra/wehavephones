@@ -11,7 +11,7 @@ scripts/e2e-wehavephones.py run --serial <adb serial>  # versions + touch
 scripts/e2e-wehavephones.py run forever-touch classic-era
 scripts/e2e-wehavephones.py run wheel --touch-scale 0.75  # action wheel at 75%
 scripts/e2e-wehavephones.py run apps                  # WowUp and CurseForge
-scripts/e2e-wehavephones.py run release-dev           # release games except Forever
+scripts/e2e-wehavephones.py run release-dev           # Retail and Forever, before a release
 scripts/e2e-wehavephones.py restore                   # after an interrupted run
 scripts/e2e-wehavephones.py selftest                  # host check, no phone
 ```
@@ -21,16 +21,17 @@ Enter World detector and the settings round trip on synthetic data.
 
 ## Release validation
 
-Use the standard Dev build for every WoW version except Forever, then test
-Forever in the actual signed release candidate. Keep the other game installs
-in Dev. They do not need to be installed in the release app.
+Releases are validated on Retail and Forever. Test both in the standard Dev
+build, then test Forever again in the actual signed release candidate. Retail
+does not need to be installed in the release app. The other WoW versions are
+not tested for a release unless the maintainer asks for them. Say so in the
+release notes.
 
 1. Install the standard Dev build with `scripts/deploy-wehavephones.sh --serial
    <serial>`. Do not use the private login module for release E2E tests.
 2. Run `scripts/e2e-wehavephones.py run release-dev --serial <serial>`. This
-   selects the default, touch and action wheel scenarios for Classic Era,
-   Anniversary, MoP, Titan and Retail, excluding every Forever scenario.
-   Confirm each intended game passed. A skipped game is not validation.
+   selects the default, touch and action wheel scenarios for Retail and
+   Forever. Confirm all six passed. A skipped game is not validation.
 3. Build and install the signed candidate with `scripts/deploy-wehavephones.sh
    --release --serial <serial>`. This updates `com.wehavephones` in place and
    preserves its data. Check for a live session before deployment and ask
@@ -51,10 +52,10 @@ same signed APK for validation and publication. Rebuilds require a new RC check.
 
 Keep release evidence under `out/investigations/` and E2E results under
 `out/e2e/`. Record the source revision, APK checksum, device, game versions,
-passes, skips and failures. If the maintainer explicitly confirms the other
-versions are already tested for a release, retain that confirmation and run
-only the remaining Forever RC checks. Do not describe the confirmation as a
-new automated run.
+passes, skips and failures. If the maintainer explicitly confirms the Dev
+checks are already done for a release, retain that confirmation and run only
+the remaining Forever RC checks. Do not describe the confirmation as a new
+automated run.
 
 ## Before a run
 
@@ -65,6 +66,11 @@ new automated run.
   character selected at character select. If a game opens on a realm without
   your characters, it shows character creation and the test fails. Choose
   your realm and character in that game once and run it again.
+- The tests act on that character. It jumps and runs a few steps, and the
+  wheel scenarios click one action slot, which casts or uses what is on it.
+  Leave the character in a safe place first.
+- Close the game everywhere else. The Dev and release apps can share one
+  Battle.net account, but only one of them can be in the game at a time.
 - Keep the phone unlocked, awake and preferably charging. A Battle.net
   security challenge or a pending game update needs the player.
 
@@ -89,14 +95,17 @@ new automated run.
 Groups: `versions` (one per game line), `touch` (the same games with touch
 controls), `wheel` (the same games with the action wheel), `extra`, `apps` (`wowup` and `curseforge`), `default` (`versions`,
 `touch` and `apps`) and `all`. A game that is not installed is skipped.
-`release-dev` selects `versions`, `touch` and `wheel` without Forever.
+`release-dev` selects the default, touch and wheel scenarios of Retail and
+Forever.
 `--touch-scale` runs the touch and wheel scenarios at one interface size,
 from 0.75 to 1.75. Without it they use the app's default size.
 
 "App defaults" means the settings a new install starts with. The runner
 removes the player's touch controls, performance overlay, runtime profile,
-game resolution, Save memory, voice chat, action wheel and graphics driver choices for the run. It keeps the game
-choice, region, setup state and touch guide flags.
+game resolution, Save memory, voice chat, action wheel, camera sensitivity,
+floating stick, Shift key, extra bar, haptics and graphics driver choices for
+the run. It keeps the game choice, game account, region, setup state and touch
+guide flags.
 
 ## How a scenario runs
 

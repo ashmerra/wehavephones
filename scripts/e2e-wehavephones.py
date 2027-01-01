@@ -92,7 +92,10 @@ DEFAULT_MAIN = ['wehavephones_mobile_touch', 'wehavephones_mobile_touch_scale',
                 'wehavephones_runtime_profile', 'wehavephones_game_screen_size',
                 'wehavephones_game_screen_size_', 'wehavephones_keep_running_in_background',
                 'wehavephones_start_input_bridge', 'wehavephones_save_memory', 'wehavephones_mobile_touch_wheel',
-                'wehavephones_disable_wow_voice_chat']
+                'wehavephones_disable_wow_voice_chat', 'wehavephones_mobile_touch_camera_sensitivity',
+                'wehavephones_mobile_touch_floating_stick', 'wehavephones_mobile_touch_floating_stick_area',
+                'wehavephones_mobile_touch_shift_key', 'wehavephones_mobile_touch_extra_bar',
+                'wehavephones_mobile_touch_haptics']
 DEFAULT_DEVICES = ['driver_choice']
 # Every key a scenario may write; restore covers exactly these.
 TOUCHED_MAIN = DEFAULT_MAIN + ['wehavephones_product_dir']
@@ -173,9 +176,9 @@ GROUPS = {
 }
 GROUPS['all'] = GROUPS['versions'] + GROUPS['touch'] + GROUPS['wheel'] + GROUPS['extra'] + GROUPS['apps']
 GROUPS['default'] = GROUPS['versions'] + GROUPS['touch'] + GROUPS['apps']
-# Release validation keeps the other games in Dev and tests Forever in the signed RC.
-GROUPS['release-dev'] = [name for group in ('versions', 'touch', 'wheel') for name in GROUPS[group]
-                         if not name.startswith('forever')]
+# The games each release is validated on. Forever is checked again in the signed RC.
+RELEASE_GAMES = ('retail', 'forever')
+GROUPS['release-dev'] = [name + suffix for name in RELEASE_GAMES for suffix in ('', '-touch', '-wheel')]
 
 
 def say(message):
