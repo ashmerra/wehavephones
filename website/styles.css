@@ -84,7 +84,7 @@ h1 { font-size: clamp(42px, 5.3vw, 72px); line-height: 1.05; letter-spacing: -.0
 .demo { margin: 0; min-width: 0; }
 .demo-image { display: block; border-radius: var(--radius); overflow: hidden; background: var(--surface); }
 .demo-image picture { display: block; }
-.demo-image img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.demo-image img { width: 100%; height: auto; aspect-ratio: 1920 / 886; object-fit: cover; }
 .demo-image:hover img { transform: scale(1.035); }
 figcaption { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; font-size: 12px; color: var(--muted); }
 figcaption a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--accent); font-weight: 550; }

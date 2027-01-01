@@ -40,7 +40,7 @@ GitHub's API is unavailable. Update that fallback when publishing a new release.
   with that key.
 - `assets/og-image.jpg` (1200x630) is the social preview. The hero image is
   served as AVIF and WebP at 640, 960, 1280 and 1920 px, with the JPEG as the
-  fallback. Regenerate all of them if the demo frame changes.
+  fallback. Regenerate the hero files if the screenshot changes.
 
 The website follows the local taste skill with `DESIGN_VARIANCE: 6`,
 `MOTION_INTENSITY: 4`, and `VISUAL_DENSITY: 3`. It uses native HTML and CSS for
@@ -49,7 +49,10 @@ imagery, and a single radius scale. Light and dark themes follow the system
 preference until the visitor chooses a theme. Entry motion establishes the
 reading order. Hover motion provides feedback. Reduced motion disables both.
 
-`assets/gameplay-60s.jpg` is a frame at 1:00 from the project's own YouTube demo,
+`assets/forever-touch-controls*` is the hero image, a full screen capture of
+Forever with the touch controls. The project README uses the same capture.
+`assets/gameplay-60s.jpg` is the demo video's thumbnail and the source of the
+social preview. It is a frame at 1:00 from the project's own YouTube demo,
 chosen to show the whole screen without a hand covering the gameplay.
 The icon and logo come from `docs/brand/`. The font's license is included in
 `assets/geist-LICENSE.txt`.
