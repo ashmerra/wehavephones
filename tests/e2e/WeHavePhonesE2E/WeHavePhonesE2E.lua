@@ -167,6 +167,23 @@ local function closeChat()
     if editBox and type(ChatEdit_DeactivateChat) == "function" then ChatEdit_DeactivateChat(editBox) end
 end
 
+-- Retail's tutorial tips ("You have unopened items in your collection") can lie over
+-- the action wheel and take its taps. Make them see-through to touches without closing
+-- them, because closing one marks it as read for the player.
+local function passTouches(frame)
+    frame:EnableMouse(false)
+    for _, child in ipairs({ frame:GetChildren() }) do passTouches(child) end
+end
+
+local function clearTips()
+    local pool = HelpTip and HelpTip.framePool
+    if not pool or not pool.EnumerateActive or InCombatLockdown() then return end
+    for tip in pool:EnumerateActive() do
+        tip:SetAlpha(0)
+        passTouches(tip)
+    end
+end
+
 -- JumpOrAscendStart is what the JUMP binding runs from the keyboard or the
 -- touch controls' Jump key. Gamepad bindings may jump without it.
 if type(JumpOrAscendStart) == "function" then
@@ -208,6 +225,7 @@ end
 strip:SetScript("OnUpdate", function()
     local since = GetTime() - (enteredAt or GetTime())
     if since < 8 then closeChat() end
+    clearTips()
     local falling = IsFalling()
     if falling and not wasFalling then fellAt = GetTime() end
     wasFalling = falling

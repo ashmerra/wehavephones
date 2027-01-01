@@ -69,6 +69,9 @@ automated run.
 - The tests act on that character. It jumps and runs a few steps, and the
   wheel scenarios click one action slot, which casts or uses what is on it.
   Leave the character in a safe place first.
+- If WoW asks about out-of-date addons at character select, choose Load Anyway
+  once. The dialog swallows the Enter press and comes back after a game patch
+  until ConsolePort lists the new version.
 - Close the game everywhere else. The Dev and release apps can share one
   Battle.net account, but only one of them can be in the game at a time.
 - Keep the phone unlocked, awake and preferably charging. A Battle.net
@@ -185,6 +188,10 @@ at the right or bottom edge, so the runner can steer a mouse cursor.
 For its first eight seconds in the world the addon also closes the chat box,
 so a late Enter press cannot swallow the jump key. The magenta and cyan ends
 let the runner find the strip at any resolution.
+
+On Retail the addon makes WoW's tutorial tips see-through to touches, because
+one can lie over the action wheel. It does not close them, so the player still
+sees them later.
 
 ## The external mouse scenario
 
